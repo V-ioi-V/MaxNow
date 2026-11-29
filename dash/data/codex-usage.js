@@ -1,5 +1,5 @@
 window.MAXNOW_CODEX_USAGE_DATA = {
-  "updatedAt": "2026-11-29 18:04",
+  "updatedAt": "2026-11-29 19:04",
   "timezone": "Asia/Shanghai",
   "currency": "USD",
   "pricingBasis": "openai-api-equivalent",
@@ -7,32 +7,84 @@ window.MAXNOW_CODEX_USAGE_DATA = {
   "pricingStale": false,
   "sinceDays": 3650,
   "summary": {
-    "inputTokens": 9538300,
-    "outputTokens": 28383,
-    "cacheReadTokens": 9068416,
-    "cacheBaseTokens": 9538300,
-    "totalTokens": 9566683,
-    "estimatedCostUsd": 7.735118,
-    "runs": 4,
-    "activeSeconds": 1186,
-    "completedTurns": 13
+    "inputTokens": 11418351,
+    "outputTokens": 31902,
+    "cacheReadTokens": 10889216,
+    "cacheBaseTokens": 11418351,
+    "totalTokens": 11450253,
+    "estimatedCostUsd": 9.047343,
+    "runs": 5,
+    "activeSeconds": 1526,
+    "completedTurns": 14
   },
   "sources": [
     {
       "key": "codex-windows",
       "label": "Codex Windows",
-      "inputTokens": 9538300,
-      "outputTokens": 28383,
-      "cacheReadTokens": 9068416,
-      "cacheBaseTokens": 9538300,
-      "totalTokens": 9566683,
-      "estimatedCostUsd": 7.735118,
-      "runs": 4,
-      "activeSeconds": 1186,
-      "completedTurns": 13
+      "inputTokens": 11418351,
+      "outputTokens": 31902,
+      "cacheReadTokens": 10889216,
+      "cacheBaseTokens": 11418351,
+      "totalTokens": 11450253,
+      "estimatedCostUsd": 9.047343,
+      "runs": 5,
+      "activeSeconds": 1526,
+      "completedTurns": 14
     }
   ],
   "days": [
+    {
+      "date": "2026-11-29",
+      "sources": [
+        "codex-windows"
+      ],
+      "inputTokens": 1880051,
+      "outputTokens": 3519,
+      "cacheReadTokens": 1820800,
+      "cacheBaseTokens": 1880051,
+      "totalTokens": 1883570,
+      "estimatedCostUsd": 1.312225,
+      "runs": 1,
+      "activeSeconds": 340,
+      "completedTurns": 1,
+      "byModel": [
+        {
+          "model": "gpt-5.5",
+          "provider": "openai",
+          "openrouterModel": null,
+          "inputTokens": 1880051,
+          "outputTokens": 3519,
+          "cacheReadTokens": 1820800,
+          "cacheBaseTokens": 1880051,
+          "totalTokens": 1883570,
+          "estimatedCostUsd": 1.312225,
+          "runs": 1,
+          "activeSeconds": 340,
+          "completedTurns": 1,
+          "pricingEstimated": true,
+          "pricingModel": "gpt-5.5"
+        }
+      ],
+      "byTask": [
+        {
+          "kind": "codex-session",
+          "label": "MaxNow",
+          "model": "gpt-5.5",
+          "inputTokens": 1880051,
+          "outputTokens": 3519,
+          "cacheReadTokens": 1820800,
+          "cacheBaseTokens": 1880051,
+          "totalTokens": 1883570,
+          "estimatedCostUsd": 1.312225,
+          "runs": 1,
+          "activeSeconds": 340,
+          "completedTurns": 1,
+          "pricingEstimated": true,
+          "pricingModel": "gpt-5.5"
+        }
+      ],
+      "pricingEstimated": true
+    },
     {
       "date": "2026-11-28",
       "sources": [
@@ -191,6 +243,38 @@ window.MAXNOW_CODEX_USAGE_DATA = {
     }
   ],
   "recentRuns": [
+    {
+      "date": "2026-11-29",
+      "timestamp": "2026-11-29T18:20:32+08:00",
+      "source": "codex-windows",
+      "provider": "openai",
+      "model": "gpt-5.5",
+      "openrouterModel": null,
+      "sessionId": "01a226cc-e6e4-7ed0-b024-041f00ffddc9",
+      "runId": "01a226cc-e6e4-7ed0-b024-041f00ffddc9:2026-11-29",
+      "kind": "codex-session",
+      "label": "MaxNow",
+      "inputTokens": 1880051,
+      "outputTokens": 3519,
+      "cacheReadTokens": 1820800,
+      "cacheBaseTokens": 1880051,
+      "reasoningOutputTokens": 179,
+      "totalTokens": 1883570,
+      "pricingEstimated": true,
+      "pricingModel": "gpt-5.5",
+      "contextWindow": 475000,
+      "tokenCountEvents": 33,
+      "activeSeconds": 340,
+      "completedTurns": 1,
+      "activeByDate": [
+        {
+          "date": "2026-11-29",
+          "activeSeconds": 340,
+          "completedTurns": 1
+        }
+      ],
+      "estimatedCostUsd": 1.312225
+    },
     {
       "date": "2026-11-28",
       "timestamp": "2026-11-28T19:56:33+08:00",
