@@ -602,6 +602,13 @@ class BalletSyncTests(unittest.TestCase):
                 self.assertEqual([c["cardStatus"] for c in model["membership"]["cards"]], ["unactivated", "expired", "active"])
                 ballet.validate_read_model(model)
 
+                cards = model["membership"]["cards"]
+                cards[1], cards[2] = cards[2], cards[1]
+                ballet.validate_read_model(model)
+                cards[1]["pace"]["openDayNumber"] = -1
+                with self.assertRaisesRegex(ballet.SyncFailure, ballet.SAFE_ERROR_MESSAGES["parse_error"]):
+                    ballet.validate_read_model(model)
+
     def test_timetable_course_is_parsed_into_safe_fields(self):
         parsed = ballet.parse_timetable(
             timetable_html(

@@ -1,14 +1,19 @@
 window.MAXNOW_PROJECT_META_DATA = {
   "schemaVersion": 1,
-  "updatedAt": "2026-11-24 22:10",
-  "version": "1.0.12.15",
-  "versionLabel": "v1.0.12.15",
-  "branch": "bugfix/ballet-snapshot-read",
-  "commit": "0b5c488a",
+  "updatedAt": "2026-11-30 23:05",
+  "version": "1.0.12.16",
+  "versionLabel": "v1.0.12.16",
+  "branch": "bugfix/ballet-membership-card-validation",
+  "commit": "c24e6f45",
   "dirty": true,
   "dirtyLevel": "code",
-  "deployNote": "bugfix/ballet-snapshot-read · commit 0b5c488a · 有未提交代码改动",
+  "deployNote": "bugfix/ballet-membership-card-validation · commit c24e6f45 · 有未提交代码改动",
   "recentUpdates": [
+    {
+      "date": "2026-11-30",
+      "title": "修复已失效课程卡阻塞芭蕾刷新",
+      "summary": "芭蕾同步逐张校验会员卡。闻道仅返回剩余次数的已失效卡可以正常发布，使用中卡继续校验完整课次和期限数据。版本 `1.0.12.16`。"
+    },
     {
       "date": "2026-11-24",
       "title": "改善芭蕾快照读取",
@@ -28,11 +33,6 @@ window.MAXNOW_PROJECT_META_DATA = {
       "date": "2026-11-23",
       "title": "课表头像区分报名和排队",
       "summary": "本周课程表和周安排的悬停提示按课程容量分开展示「已报名」和「排队」头像，组内沿用报名顺序。版本 `1.0.12.12`。"
-    },
-    {
-      "date": "2026-11-23",
-      "title": "停用服务器 Codex CLI 和用量采集",
-      "summary": "服务器 Codex CLI 已退出登录并卸载。移除手动采集入口和云服务页的任务卡片，每小时源采集仅刷新 OpenClaw，历史 Codex Server 用量继续纳入总账。版本 `1.0.12.11`。"
     }
   ]
 };

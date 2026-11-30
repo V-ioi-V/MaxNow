@@ -2437,6 +2437,22 @@ def validate_read_model(model: dict[str, Any]) -> None:
             or remaining + used != total
         ):
             raise SyncFailure("parse_error")
+        if card_status == "unactivated":
+            continue
+        pace = card.get("pace")
+        if (
+            not isinstance(pace, dict)
+            or not isinstance(pace.get("validityDays"), int)
+            or not isinstance(pace.get("openDayNumber"), int)
+            or pace["validityDays"] <= 0
+            or not 0 <= pace["openDayNumber"] <= pace["validityDays"]
+            or not isinstance(pace.get("sampleSufficient"), bool)
+            or (
+                not pace["sampleSufficient"]
+                and pace.get("observedClassesPerWeek") is not None
+            )
+        ):
+            raise SyncFailure("parse_error")
     timetable_days = timetable.get("days")
     if not isinstance(timetable_days, list) or len(timetable_days) > 8:
         raise SyncFailure("parse_error")
@@ -2499,23 +2515,6 @@ def validate_read_model(model: dict[str, Any]) -> None:
                 )
             ):
                 raise SyncFailure("parse_error")
-        pace = card.get("pace")
-        if (
-            not isinstance(card.get("remainingClasses"), int)
-            or not isinstance(card.get("totalClasses"), int)
-            or card["remainingClasses"] > card["totalClasses"]
-            or not isinstance(pace, dict)
-            or not isinstance(pace.get("validityDays"), int)
-            or not isinstance(pace.get("openDayNumber"), int)
-            or pace["validityDays"] <= 0
-            or not 0 <= pace["openDayNumber"] <= pace["validityDays"]
-            or not isinstance(pace.get("sampleSufficient"), bool)
-            or (
-                not pace["sampleSufficient"]
-                and pace.get("observedClassesPerWeek") is not None
-            )
-        ):
-            raise SyncFailure("parse_error")
     serialized = json.dumps(model, ensure_ascii=False)
     forbidden = (
         "PHPSESSID=",
