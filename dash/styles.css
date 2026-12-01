@@ -4430,10 +4430,10 @@ body[data-view="ricky"] .topbar-ricky-status {
 
 .ballet-achievement-card header {
   display: grid;
-  grid-template-columns: 38px minmax(0, 1fr);
-  align-items: center;
-  gap: 1px 8px;
-  margin-bottom: 2px;
+  justify-items: center;
+  gap: 3px;
+  margin-bottom: 4px;
+  text-align: center;
 }
 
 .ballet-achievement-card h4 {
@@ -4443,10 +4443,10 @@ body[data-view="ricky"] .topbar-ricky-status {
 }
 
 .ballet-achievement-emblem {
-  grid-row: span 2;
   display: grid;
-  width: 38px;
-  height: 38px;
+  width: 46px;
+  height: 46px;
+  margin-bottom: 4px;
   place-items: center;
   border: 1px solid var(--tier-edge);
   border-radius: var(--emblem-radius, 50%);
@@ -4456,8 +4456,8 @@ body[data-view="ricky"] .topbar-ricky-status {
 }
 
 .ballet-achievement-emblem svg {
-  width: 22px;
-  height: 22px;
+  width: 26px;
+  height: 26px;
 }
 
 .ballet-achievement-card[data-unlocked="false"] .ballet-achievement-emblem {
@@ -4570,7 +4570,6 @@ body[data-view="ricky"] .topbar-ricky-status {
 }
 
 .ballet-achievement-rank {
-  grid-column: 2;
   font-size: 11px;
   font-weight: 700;
 }
