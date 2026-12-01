@@ -1,14 +1,19 @@
 window.MAXNOW_PROJECT_META_DATA = {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-02 00:00",
-  "version": "1.0.12.24",
-  "versionLabel": "v1.0.12.24",
-  "branch": "bugfix/ballet-emblem-above-details",
-  "commit": "c3793cdb",
-  "dirty": false,
-  "dirtyLevel": "clean",
-  "deployNote": "bugfix/ballet-emblem-above-details · commit c3793cdb · 干净",
+  "updatedAt": "2026-12-02 00:05",
+  "version": "1.0.12.25",
+  "versionLabel": "v1.0.12.25",
+  "branch": "bugfix/ballet-achievement-alignment",
+  "commit": "b2cfc856",
+  "dirty": true,
+  "dirtyLevel": "generated",
+  "deployNote": "bugfix/ballet-achievement-alignment · commit b2cfc856 · 运行数据已更新",
   "recentUpdates": [
+    {
+      "date": "2026-12-02",
+      "title": "对齐芭蕾成就卡",
+      "summary": "标题栏和卡片网格使用同一内容宽度，同行徽章、名称、状态、进度文字和控件共享行轨道。版本 `1.0.12.25`。"
+    },
     {
       "date": "2026-12-01",
       "title": "芭蕾成就徽章移至卡顶",
@@ -28,11 +33,6 @@ window.MAXNOW_PROJECT_META_DATA = {
       "date": "2026-12-01",
       "title": "调整待达成动作的成就档位",
       "summary": "横叉和竖叉未达成时采用最低档灰卡并排在末尾，手动确认达成后升为深紫鎏金并排到高档。版本 `1.0.12.21`。"
-    },
-    {
-      "date": "2026-12-01",
-      "title": "芭蕾课型成就改为单卡升级",
-      "summary": "每个课型只显示一张卡，随已达到的最高课次档位改变配色，同时显示下一档进度与奖励。五档奖励可在卡内展开，兼容已有领取状态与置顶。版本 `1.0.12.20`。"
     }
   ]
 };
