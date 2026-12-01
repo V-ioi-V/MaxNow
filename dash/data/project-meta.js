@@ -1,14 +1,19 @@
 window.MAXNOW_PROJECT_META_DATA = {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-01 21:38",
-  "version": "1.0.12.17",
-  "versionLabel": "v1.0.12.17",
-  "branch": "feature/ballet-course-plan-layout",
-  "commit": "7a69ffbb",
+  "updatedAt": "2026-12-01 21:56",
+  "version": "1.0.12.18",
+  "versionLabel": "v1.0.12.18",
+  "branch": "feature/ballet-achievements",
+  "commit": "3736b601",
   "dirty": true,
-  "dirtyLevel": "code",
-  "deployNote": "feature/ballet-course-plan-layout · commit 7a69ffbb · 有未提交代码改动",
+  "dirtyLevel": "generated",
+  "deployNote": "feature/ballet-achievements · commit 3736b601 · 运行数据已更新",
   "recentUpdates": [
+    {
+      "date": "2026-12-01",
+      "title": "新增芭蕾成就",
+      "summary": "在概览与课程计划之间新增成就卡。各课型和芭蕾级别独立累计 10、20、50、100、200 节，达标后从雾银逐档进阶到深紫鎏金，软开 100 节的奖励为一件 lululemon。"
+    },
     {
       "date": "2026-12-01",
       "title": "调整芭蕾课程计划布局",
@@ -28,11 +33,6 @@ window.MAXNOW_PROJECT_META_DATA = {
       "date": "2026-11-23",
       "title": "调整芭蕾课表头像分组标题",
       "summary": "报名头像分组标题改为「已预约」和「排队中」。版本 `1.0.12.14`。"
-    },
-    {
-      "date": "2026-11-23",
-      "title": "修复浏览器继续加载旧版页面",
-      "summary": "MaxNow 页面 HTML 每次导航都向服务器验证，确保部署后能加载新版资源。版本 `1.0.12.13`。"
     }
   ]
 };
