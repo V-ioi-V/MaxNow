@@ -3584,40 +3584,6 @@ function getBalletBookingStatusLabel(record = {}) {
   return label === "排队中" && position > 0 ? `排队第 ${position} 位` : label;
 }
 
-function formatBalletDateTime(value) {
-  const parsed = parseLocalDateTime(value);
-  if (!parsed) return "";
-  return new Intl.DateTimeFormat("zh-CN", {
-    month: "numeric",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  }).format(parsed);
-}
-
-function formatBalletCancellation(record = {}) {
-  const deadline = formatBalletDateTime(record.cancelDeadlineAt);
-  const hours = balletNumber(record.cancelHoursBefore, NaN);
-  if (deadline) {
-    return `最晚 ${deadline} 取消${Number.isFinite(hours) && hours > 0 ? `（课前 ${hours} 小时）` : ""}`;
-  }
-  const raw = String(record.cancelRuleText || "").trim();
-  return raw ? `取消规则：${raw}` : "";
-}
-
-function getBalletCancellationDisplay(record = {}) {
-  const knownCancellation = formatBalletCancellation(record);
-  if (knownCancellation) return knownCancellation;
-  if (record._planSource === "timetable" && balletRecordDate(record) === localDateKey()) {
-    const classBoundary = balletClassBoundary(record);
-    return Number.isFinite(classBoundary) && classBoundary < Date.now()
-      ? "课程已结束"
-      : "已过可取消时段";
-  }
-  return "取消时间未提供";
-}
-
 function getBalletUiState() {
   const sync = balletData.sync || {};
   const cacheState = String(sync.cacheState || "").toLowerCase();
@@ -4897,8 +4863,7 @@ function renderBalletGrowth() {
   renderBalletSwanLevel(growth.current.level);
 }
 
-function createBalletUpcomingItem(record, isNearest = false) {
-  const isManualPlan = record.recordOrigin === "manual" && record.attendanceStatus === "planned";
+function createBalletManualPlanItem(record) {
   const article = document.createElement("article");
   article.className = "ballet-upcoming-item";
   const main = document.createElement("div");
@@ -4913,38 +4878,22 @@ function createBalletUpcomingItem(record, isNearest = false) {
     balletTeacher(record),
     venue,
   ].filter(Boolean).join(" · ") || "课程详情待补";
-  const cancellation = document.createElement("small");
-  cancellation.className = "ballet-upcoming-note";
-  cancellation.textContent = isManualPlan ? "仅手动登记，待课后确认；尚未计入训练统计。" : getBalletCancellationDisplay(record);
+  const note = document.createElement("small");
+  note.className = "ballet-upcoming-note";
+  note.textContent = "仅手动登记，待课后确认；尚未计入训练统计。";
   main.append(title, meta);
   const tags = document.createElement("div");
   tags.className = "ballet-history-meta";
-  const bookingLabel = isManualPlan ? "手动待上课" : getBalletBookingStatusLabel(record);
-  [
-    {
-      label: bookingLabel,
-      status: bookingLabel.startsWith("排队第") || bookingLabel === "排队中" ? "waitlist" : bookingLabel === "已预约" ? "booked" : "",
-    },
-    {
-      label: balletTrainingLevelLabel(record),
-      status: "",
-    },
-  ]
-    .filter((item) => item.label)
-    .forEach((item) => {
-      const span = document.createElement("span");
-      span.textContent = item.label;
-      if (item.status) span.dataset.bookingStatus = item.status;
-      tags.appendChild(span);
-    });
-  if (isNearest) {
-    article.classList.add("is-nearest");
-  }
-  article.append(main, tags, cancellation);
+  ["手动待上课", balletTrainingLevelLabel(record)].filter(Boolean).forEach((label) => {
+    const span = document.createElement("span");
+    span.textContent = label;
+    tags.appendChild(span);
+  });
+  article.append(main, tags, note);
   return article;
 }
 
-function createBalletUpcomingDayGroup(dateText, records, nearestRecord) {
+function createBalletManualPlanDayGroup(dateText, records) {
   const group = document.createElement("article");
   group.className = "ballet-upcoming-day-group";
   const date = document.createElement("time");
@@ -4962,7 +4911,7 @@ function createBalletUpcomingDayGroup(dateText, records, nearestRecord) {
   date.append(dateLabel, weekdayLabel);
   const courses = document.createElement("div");
   courses.className = "ballet-upcoming-day-courses";
-  courses.append(...records.map((record) => createBalletUpcomingItem(record, record === nearestRecord)));
+  courses.append(...records.map(createBalletManualPlanItem));
   group.append(date, courses);
   return group;
 }
@@ -4981,37 +4930,8 @@ function renderBalletManualPlans() {
     groups.get(date).push(record);
   });
   [...groups.entries()].sort(([a], [b]) => a.localeCompare(b)).forEach(([date, items]) => {
-    list.appendChild(createBalletUpcomingDayGroup(date, items, null));
+    list.appendChild(createBalletManualPlanDayGroup(date, items));
   });
-}
-
-function renderBalletUpcoming() {
-  renderBalletManualPlans();
-  const panel = qs("#ballet-upcoming-panel");
-  const container = qs("#ballet-upcoming-list");
-  if (!panel || !container) return;
-  const records = getBalletUpcomingSummaryRecords();
-  panel.hidden = false;
-  setText("#ballet-upcoming-count", `${records.length} 节`);
-  container.replaceChildren();
-  if (!records.length) {
-    container.appendChild(emptyTemplate.content.cloneNode(true));
-    return;
-  }
-  const nearestRecord = records.find((record) => {
-    const boundary = balletClassBoundary(record);
-    return !Number.isFinite(boundary) || boundary >= Date.now();
-  });
-  const dayGroups = new Map();
-  records.forEach((record) => {
-    const dateText = balletRecordDate(record);
-    if (!dayGroups.has(dateText)) dayGroups.set(dateText, []);
-    dayGroups.get(dateText).push(record);
-  });
-  container.append(
-    ...[...dayGroups.entries()].map(([dateText, dayRecords]) =>
-      createBalletUpcomingDayGroup(dateText, dayRecords, nearestRecord)),
-  );
 }
 
 function getBalletTimetableDayState(dateText) {
@@ -5777,7 +5697,7 @@ function renderBallet() {
   renderBalletMembership();
   renderBalletWeek();
   renderBalletGrowth();
-  renderBalletUpcoming();
+  renderBalletManualPlans();
   renderBalletTimetable();
   renderBalletTraining();
   renderBalletHome();

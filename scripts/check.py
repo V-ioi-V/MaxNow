@@ -520,14 +520,14 @@ def check_ballet_booking_fast():
         'id="ballet-booking-average-detail"',
         '>抢课平均耗时</span>',
         '<p class="eyebrow">This Run</p>',
-        'id="ballet-booking-results-title">本次抢课',
+        'id="ballet-booking-results-title">本次约课',
         'id="ballet-booking-result-booked"',
         'id="ballet-booking-result-waitlist"',
         'id="ballet-booking-result-missed"',
         'id="ballet-booking-result-duration"',
         'id="ballet-booking-result-duration-detail"',
-        ".ballet-course-plan-summary {\n  min-width: 0;\n  display: grid;\n  grid-template-columns: repeat(2, minmax(0, 1fr));",
-        ".ballet-booking-summary,\n.ballet-booking-result-summary {",
+        "grid-template-columns: minmax(280px, 1fr) minmax(0, 3fr);",
+        ".ballet-booking-summary,\n.ballet-booking-result-summary {\n  min-width: 0;\n  display: grid;\n  grid-template-columns: repeat(2, minmax(0, 1fr));",
         ".ballet-booking-result-summary {",
         "grid-auto-rows: minmax(96px, 1fr);",
         ".ballet-booking-summary-card,\n.ballet-booking-result-summary > article {",
@@ -772,23 +772,18 @@ def check_ballet_read_model():
     if (
         'date.className = "ballet-upcoming-date"' not in dashboard_js
         or 'weekday: "long"' not in dashboard_js
-        or 'function createBalletUpcomingDayGroup(dateText, records, nearestRecord)' not in dashboard_js
+        or 'function createBalletManualPlanDayGroup(dateText, records)' not in dashboard_js
         or 'courses.className = "ballet-upcoming-day-courses"' not in dashboard_js
-        or 'const dayGroups = new Map();' not in dashboard_js
-        or 'dayGroups.get(dateText).push(record);' not in dashboard_js
         or 'const venue = String(record.venue || "").trim();' not in dashboard_js
-        or "span.dataset.bookingStatus = item.status" not in dashboard_js
-        or '[data-booking-status="waitlist"]' not in dashboard_css
         or ".ballet-upcoming-day-group {" not in dashboard_css
         or ".ballet-upcoming-day-courses {" not in dashboard_css
         or "justify-items: center;\n  text-align: center;\n  padding-right: 10px;" not in dashboard_css
         or ".ballet-plan-group .ballet-upcoming-day-group > .ballet-upcoming-date {\n    justify-content: center;" not in dashboard_css
         or "grid-template-columns: 1fr;\n  gap: 8px;\n}\n\n.ballet-plan-group .ballet-upcoming-item" not in dashboard_css
     ):
-        raise ValueError("ballet: booking date grouping, weekday, or status color contract is incomplete")
+        raise ValueError("ballet: manual plan date grouping or weekday layout is incomplete")
     if (
-        "function formatBalletCancellation(" not in dashboard_js
-        or "function renderBalletMembership()" not in dashboard_js
+        "function renderBalletMembership()" not in dashboard_js
         or "function renderBalletWeek()" not in dashboard_js
         or "pace.sampleSufficient" not in dashboard_js
         or "近 28 天节奏" in dashboard_js
@@ -1503,7 +1498,6 @@ def check_secondary_view_style():
         ".ballet-course-plan-grid {",
         ".ballet-upcoming-day-group {",
         ".ballet-upcoming-day-courses {",
-        ".ballet-upcoming-item.is-nearest {",
         ".ballet-upcoming-note {",
         "#tokens-view {",
         "#ballet-view {",
@@ -1593,7 +1587,6 @@ def check_secondary_view_style():
         or "function renderBalletPlanWeekTimeline(container, weekDates, actualRecords)" not in dashboard_js
         or 'id="ballet-timetable-grid"' not in ballet_view_markup
         or 'id="ballet-timetable-mobile"' not in ballet_view_markup
-        or 'class="ballet-course-plan-right"' not in ballet_view_markup
         or 'class="ballet-course-plan-summary"' not in ballet_view_markup
         or ".ballet-plan-week-days {" not in dashboard_css
         or '.ballet-plan-week-days[data-mode="timeline"] > .ballet-timetable-course.is-plan {' not in dashboard_css
@@ -1625,18 +1618,12 @@ def check_secondary_view_style():
     ):
         raise ValueError("secondary views: ballet five-week course plan contract is incomplete")
     if (
-        "function createBalletUpcomingItem(record, isNearest = false)" not in dashboard_js
-        or "function createBalletUpcomingDayGroup(dateText, records, nearestRecord)" not in dashboard_js
-        or "getBalletCancellationDisplay(record)" not in dashboard_js
-        or "const dayGroups = new Map();" not in dashboard_js
-        or "createBalletUpcomingDayGroup(dateText, dayRecords, nearestRecord)" not in dashboard_js
-        or 'class="panel ballet-course-plan-panel"' not in ballet_view_markup
-        or 'article.classList.add("is-nearest")' not in dashboard_js
-        or 'nearest.textContent = "最近一节"' in dashboard_js
-        or 'cancellation.className = "ballet-upcoming-note"' not in dashboard_js
-        or "is-featured" in dashboard_js
+        'id="ballet-upcoming-list"' in ballet_view_markup
+        or 'id="ballet-manual-plans"' not in ballet_view_markup
+        or "function createBalletManualPlanItem(record)" not in dashboard_js
+        or "createBalletManualPlanDayGroup(date, items)" not in dashboard_js
     ):
-        raise ValueError("secondary views: grouped bookings, nearest booking, or cancellation deadlines are incomplete")
+        raise ValueError("secondary views: manual plans must remain available without the old booking list")
     if any(retired in ballet_view_markup for retired in ("ballet-next-panel", 'id="ballet-next-class"', 'id="ballet-next-status"')):
         raise ValueError("secondary views: retired standalone next-class panel remains")
     if (
@@ -1787,9 +1774,9 @@ def check_secondary_view_style():
     if any(not (digits_root / digits[digit]["file"]).is_file() for digit in "0123456789"):
         raise ValueError("secondary views: ballet weekly cover digit PNG is missing")
     if (
-        "styles.css?v=304" not in dashboard_html
+        "styles.css?v=305" not in dashboard_html
         or "styles.css?v=127" not in login_html
-        or "app.js?v=285" not in dashboard_html
+        or "app.js?v=286" not in dashboard_html
     ):
         raise ValueError("secondary views: stylesheet cache version is stale")
     if (
@@ -2046,7 +2033,7 @@ def check_data_health_contract():
     )
     if any(value not in dashboard_js for value in required_frontend):
         raise ValueError("data health: frontend state or last-good fallback is incomplete")
-    if "app.js?v=285" not in dashboard_html:
+    if "app.js?v=286" not in dashboard_html:
         raise ValueError("data health: script cache version is stale")
     if (
         'cache: force ? "no-store" : "default"' not in dashboard_js

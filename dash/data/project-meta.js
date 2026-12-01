@@ -1,14 +1,19 @@
 window.MAXNOW_PROJECT_META_DATA = {
   "schemaVersion": 1,
-  "updatedAt": "2026-11-30 23:05",
-  "version": "1.0.12.16",
-  "versionLabel": "v1.0.12.16",
-  "branch": "bugfix/ballet-membership-card-validation",
-  "commit": "c24e6f45",
+  "updatedAt": "2026-12-01 21:38",
+  "version": "1.0.12.17",
+  "versionLabel": "v1.0.12.17",
+  "branch": "feature/ballet-course-plan-layout",
+  "commit": "7a69ffbb",
   "dirty": true,
   "dirtyLevel": "code",
-  "deployNote": "bugfix/ballet-membership-card-validation · commit c24e6f45 · 有未提交代码改动",
+  "deployNote": "feature/ballet-course-plan-layout · commit 7a69ffbb · 有未提交代码改动",
   "recentUpdates": [
+    {
+      "date": "2026-12-01",
+      "title": "调整芭蕾课程计划布局",
+      "summary": "移除独立课程预约列表，左栏纵向显示抢课助手和本次约课，两组指标各为 2×2。周安排移至右侧并加宽，有手动待上课时在下方独立显示。版本 `1.0.12.17`。"
+    },
     {
       "date": "2026-11-30",
       "title": "修复已失效课程卡阻塞芭蕾刷新",
@@ -28,11 +33,6 @@ window.MAXNOW_PROJECT_META_DATA = {
       "date": "2026-11-23",
       "title": "修复浏览器继续加载旧版页面",
       "summary": "MaxNow 页面 HTML 每次导航都向服务器验证，确保部署后能加载新版资源。版本 `1.0.12.13`。"
-    },
-    {
-      "date": "2026-11-23",
-      "title": "课表头像区分报名和排队",
-      "summary": "本周课程表和周安排的悬停提示按课程容量分开展示「已报名」和「排队」头像，组内沿用报名顺序。版本 `1.0.12.12`。"
     }
   ]
 };

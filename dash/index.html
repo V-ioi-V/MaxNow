@@ -6,8 +6,8 @@
     <title>MaxNow</title>
     <meta name="description" content="MaxNow personal dashboard maintained by OpenClaw data files." />
     <link rel="icon" type="image/png" href="./assets/maxnow-icon.png?v=1" />
-    <script src="./app.js?v=285" defer></script>
-    <link rel="stylesheet" href="./styles.css?v=304" />
+    <script src="./app.js?v=286" defer></script>
+    <link rel="stylesheet" href="./styles.css?v=305" />
   </head>
   <body>
     <div class="app-shell">
@@ -714,7 +714,7 @@
             </div>
           </section>
 
-          <article class="panel ballet-course-plan-panel" id="ballet-upcoming-panel" aria-labelledby="ballet-course-plan-title">
+          <article class="panel ballet-course-plan-panel" aria-labelledby="ballet-course-plan-title">
             <header class="panel-head">
               <div>
                 <p class="eyebrow">Course Plan</p>
@@ -723,90 +723,75 @@
               <span class="status-pill" id="ballet-course-plan-count">0 节</span>
             </header>
             <div class="ballet-course-plan-grid">
-              <section class="ballet-plan-group ballet-plan-reservations" aria-labelledby="ballet-bookings-title">
-                <header>
-                  <div>
-                    <p class="eyebrow">Booked / Waitlist</p>
-                    <h3 id="ballet-bookings-title">课程预约</h3>
+              <div class="ballet-course-plan-summary">
+                <section class="ballet-plan-group ballet-booking-assistant" aria-labelledby="ballet-booking-workspace-title">
+                  <header>
+                    <div>
+                      <p class="eyebrow">Booking Assistant</p>
+                      <h3 id="ballet-booking-workspace-title">抢课助手</h3>
+                    </div>
+                    <span class="status-pill" id="ballet-booking-workspace-status">计划中</span>
+                  </header>
+                  <div class="ballet-booking-summary" aria-label="抢课摘要">
+                    <article class="ballet-booking-summary-card" data-tone="green">
+                      <span>累计抢到</span>
+                      <strong id="ballet-booking-grabbed">0 节</strong>
+                      <small>自动预约成功</small>
+                    </article>
+                    <article class="ballet-booking-summary-card" data-tone="ballet">
+                      <span>累计候补</span>
+                      <strong id="ballet-booking-waitlisted">0 节</strong>
+                      <small>自动候补成功</small>
+                    </article>
+                    <article class="ballet-booking-summary-card" data-tone="cyan">
+                      <span>抢课平均耗时</span>
+                      <strong id="ballet-booking-average">--</strong>
+                      <small id="ballet-booking-average-detail">暂无历史耗时</small>
+                    </article>
+                    <article class="ballet-booking-summary-card" data-tone="status">
+                      <span>运行状态</span>
+                      <strong id="ballet-booking-health">--</strong>
+                      <small id="ballet-booking-health-detail">等待运行数据</small>
+                    </article>
                   </div>
-                  <span class="status-pill" id="ballet-upcoming-count">0 节</span>
-                </header>
-                <div class="ballet-upcoming-list" id="ballet-upcoming-list"></div>
-                <section class="ballet-manual-plans" id="ballet-manual-plans" hidden aria-label="手动待上课">
-                  <h3>手动待上课</h3>
-                  <div class="ballet-upcoming-list" id="ballet-manual-plan-list"></div>
                 </section>
-              </section>
-              <div class="ballet-course-plan-right">
-                <div class="ballet-course-plan-summary">
-                  <section class="ballet-plan-group ballet-booking-assistant" aria-labelledby="ballet-booking-workspace-title">
-                    <header>
-                      <div>
-                        <p class="eyebrow">Booking Assistant</p>
-                        <h3 id="ballet-booking-workspace-title">抢课助手</h3>
-                      </div>
-                      <span class="status-pill" id="ballet-booking-workspace-status">计划中</span>
-                    </header>
-                    <div class="ballet-booking-summary" aria-label="抢课摘要">
-                      <article class="ballet-booking-summary-card" data-tone="green">
-                        <span>累计抢到</span>
-                        <strong id="ballet-booking-grabbed">0 节</strong>
-                        <small>自动预约成功</small>
-                      </article>
-                      <article class="ballet-booking-summary-card" data-tone="ballet">
-                        <span>累计候补</span>
-                        <strong id="ballet-booking-waitlisted">0 节</strong>
-                        <small>自动候补成功</small>
-                      </article>
-                      <article class="ballet-booking-summary-card" data-tone="cyan">
-                        <span>抢课平均耗时</span>
-                        <strong id="ballet-booking-average">--</strong>
-                        <small id="ballet-booking-average-detail">暂无历史耗时</small>
-                      </article>
-                      <article class="ballet-booking-summary-card" data-tone="status">
-                        <span>运行状态</span>
-                        <strong id="ballet-booking-health">--</strong>
-                        <small id="ballet-booking-health-detail">等待运行数据</small>
-                      </article>
+                <section class="ballet-plan-group ballet-booking-last-run" aria-labelledby="ballet-booking-results-title">
+                  <header>
+                    <div>
+                      <p class="eyebrow">This Run</p>
+                      <h3 id="ballet-booking-results-title">本次约课</h3>
                     </div>
-                  </section>
-                  <section class="ballet-plan-group ballet-booking-last-run" aria-labelledby="ballet-booking-results-title">
-                    <header>
-                      <div>
-                        <p class="eyebrow">This Run</p>
-                        <h3 id="ballet-booking-results-title">本次抢课</h3>
-                      </div>
-                      <div class="ballet-booking-last-run-meta">
-                        <span id="ballet-booking-result-count">0 节课程</span>
-                        <span aria-hidden="true">·</span>
-                        <time id="ballet-booking-result-time">暂无执行</time>
-                      </div>
-                    </header>
-                    <div class="ballet-booking-result-summary" id="ballet-booking-fast-results" aria-label="本次抢课总体结果">
-                      <article data-result="booked">
-                        <span>成功预约</span>
-                        <strong id="ballet-booking-result-booked">0 节</strong>
-                        <small>自动预约完成</small>
-                      </article>
-                      <article data-result="waitlist">
-                        <span>候补中</span>
-                        <strong id="ballet-booking-result-waitlist">0 节</strong>
-                        <small id="ballet-booking-result-waitlist-detail">等待候补结果</small>
-                      </article>
-                      <article data-result="missed">
-                        <span>未抢到</span>
-                        <strong id="ballet-booking-result-missed">0 节</strong>
-                        <small>需人工关注</small>
-                      </article>
-                      <article data-result="timing">
-                        <span>抢课耗时</span>
-                        <strong id="ballet-booking-result-duration">--</strong>
-                        <small id="ballet-booking-result-duration-detail">暂无有效执行耗时</small>
-                      </article>
+                    <div class="ballet-booking-last-run-meta">
+                      <span id="ballet-booking-result-count">0 节课程</span>
+                      <span aria-hidden="true">·</span>
+                      <time id="ballet-booking-result-time">暂无执行</time>
                     </div>
-                  </section>
-                </div>
-                <section class="ballet-plan-group ballet-plan-week" aria-labelledby="ballet-plan-week-title">
+                  </header>
+                  <div class="ballet-booking-result-summary" id="ballet-booking-fast-results" aria-label="本次约课总体结果">
+                    <article data-result="booked">
+                      <span>成功预约</span>
+                      <strong id="ballet-booking-result-booked">0 节</strong>
+                      <small>自动预约完成</small>
+                    </article>
+                    <article data-result="waitlist">
+                      <span>候补中</span>
+                      <strong id="ballet-booking-result-waitlist">0 节</strong>
+                      <small id="ballet-booking-result-waitlist-detail">等待候补结果</small>
+                    </article>
+                    <article data-result="missed">
+                      <span>未抢到</span>
+                      <strong id="ballet-booking-result-missed">0 节</strong>
+                      <small>需人工关注</small>
+                    </article>
+                    <article data-result="timing">
+                      <span>抢课耗时</span>
+                      <strong id="ballet-booking-result-duration">--</strong>
+                      <small id="ballet-booking-result-duration-detail">暂无有效执行耗时</small>
+                    </article>
+                  </div>
+                </section>
+              </div>
+              <section class="ballet-plan-group ballet-plan-week" aria-labelledby="ballet-plan-week-title">
                 <header>
                   <div>
                     <p class="eyebrow">Weekly Schedule</p>
@@ -821,9 +806,12 @@
                   </div>
                 </header>
                 <div class="ballet-plan-week-days" id="ballet-plan-week-days"></div>
-                </section>
-              </div>
+              </section>
             </div>
+            <section class="ballet-plan-group ballet-manual-plans" id="ballet-manual-plans" hidden aria-labelledby="ballet-manual-plans-title">
+              <h3 id="ballet-manual-plans-title">手动待上课</h3>
+              <div class="ballet-upcoming-list" id="ballet-manual-plan-list"></div>
+            </section>
           </article>
 
           <article class="panel ballet-training-panel">
