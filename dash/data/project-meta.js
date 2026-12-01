@@ -1,14 +1,19 @@
 window.MAXNOW_PROJECT_META_DATA = {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-01 22:31",
-  "version": "1.0.12.19",
-  "versionLabel": "v1.0.12.19",
-  "branch": "bugfix/ballet-achievement-order",
-  "commit": "e5beb881",
+  "updatedAt": "2026-12-01 22:37",
+  "version": "1.0.12.20",
+  "versionLabel": "v1.0.12.20",
+  "branch": "bugfix/ballet-evolving-achievement-card",
+  "commit": "b20aaedb",
   "dirty": false,
   "dirtyLevel": "clean",
-  "deployNote": "bugfix/ballet-achievement-order · commit e5beb881 · 干净",
+  "deployNote": "bugfix/ballet-evolving-achievement-card · commit b20aaedb · 干净",
   "recentUpdates": [
+    {
+      "date": "2026-12-01",
+      "title": "芭蕾课型成就改为单卡升级",
+      "summary": "每个课型只显示一张卡，随已达到的最高课次档位改变配色，同时显示下一档进度与奖励。五档奖励可在卡内展开，兼容已有领取状态与置顶。版本 `1.0.12.20`。"
+    },
     {
       "date": "2026-12-01",
       "title": "芭蕾成就优先显示高档",
@@ -28,11 +33,6 @@ window.MAXNOW_PROJECT_META_DATA = {
       "date": "2026-11-30",
       "title": "修复已失效课程卡阻塞芭蕾刷新",
       "summary": "芭蕾同步逐张校验会员卡。闻道仅返回剩余次数的已失效卡可以正常发布，使用中卡继续校验完整课次和期限数据。版本 `1.0.12.16`。"
-    },
-    {
-      "date": "2026-11-24",
-      "title": "改善芭蕾快照读取",
-      "summary": "芭蕾数据读取最多等待 45 秒，同步成功后读取失败会重新下载一次。后续读到新数据时清除旧的读取失败提示。版本 `1.0.12.15`。"
     }
   ]
 };
