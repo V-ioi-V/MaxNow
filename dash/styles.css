@@ -4314,13 +4314,6 @@ body[data-view="ricky"] .topbar-ricky-status {
   margin-bottom: var(--page-section-gap);
 }
 
-.ballet-achievements-panel .panel-head,
-.ballet-achievement-highlights,
-.ballet-achievement-notice {
-  width: min(100%, 1210px);
-  margin-inline: auto;
-}
-
 .ballet-achievements-panel .panel-head {
   margin-bottom: 14px;
 }
