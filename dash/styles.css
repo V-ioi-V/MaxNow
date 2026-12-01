@@ -4392,6 +4392,11 @@ body[data-view="ricky"] .topbar-ricky-status {
   box-shadow: inset 0 0 0 1px #f2cb7b;
 }
 
+.ballet-achievement-card[data-skill="true"][data-unlocked="false"] {
+  border-style: dashed;
+  background: #392d40;
+}
+
 .ballet-achievement-card:hover,
 .ballet-achievement-card:focus-within {
   border-color: var(--tier-edge);

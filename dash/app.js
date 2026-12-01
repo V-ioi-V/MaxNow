@@ -4594,6 +4594,8 @@ const BALLET_ACHIEVEMENT_SKILLS = [
   { title: "横叉", emblem: "side-split", checks: [["side-split", "确认完成"]] },
   { title: "竖叉", emblem: "front-split", checks: [["left-split", "左腿"], ["right-split", "右腿"]] },
 ];
+// The owner confirmed both skills are still pending. Require fresh confirmation.
+const BALLET_ACHIEVEMENT_SKILL_SETTING = "skill-confirmation:";
 const BALLET_ACHIEVEMENT_EMBLEMS = {
   ribbon: '<path d="M8 19c3 0 5-2 5-5V8a3 3 0 1 1 6 0c0 4-5 7-10 7a4 4 0 0 1 0-8c3 0 4 3 4 6v3c0 2 2 3 5 3"/>',
   shoes: '<path d="m7 4 4 4-3 4-3 1-1 5 4 2 4-3 2-6-3-3m3-5 5 4-2 4-1 4 2 4 3-2-1-5 1-5-2-2M6 15l4 2"/>',
@@ -4689,10 +4691,11 @@ function createBalletAchievementCard(card, options = {}) {
 }
 
 function createBalletAchievementSkill(skill) {
-  const unlocked = skill.checks.every(([key]) => getBalletAchievementPreference(`skill:${key}`) === "true");
+  const unlocked = skill.checks.every(([key]) => getBalletAchievementPreference(BALLET_ACHIEVEMENT_SKILL_SETTING + key) === "true");
   const checks = skill.checks.map(([key, label]) => {
-    const checked = getBalletAchievementPreference(`skill:${key}`) === "true";
-    return `<label><input type="checkbox" aria-label="${skill.title} · ${label}" data-achievement-setting="skill:${key}"${checked ? " checked" : ""}> ${label}</label>`;
+    const setting = BALLET_ACHIEVEMENT_SKILL_SETTING + key;
+    const checked = getBalletAchievementPreference(setting) === "true";
+    return `<label><input type="checkbox" aria-label="${skill.title} · ${label}" data-achievement-setting="${setting}"${checked ? " checked" : ""}> ${label}</label>`;
   });
   return `<article class="ballet-achievement-card" data-tier="200" data-skill="true" data-unlocked="${unlocked}">
     <header>${createBalletAchievementEmblem(skill.emblem)}<h4>${skill.title}</h4></header>
@@ -4718,17 +4721,17 @@ function renderBalletAchievements() {
   const next = [...groups].sort((left, right) => right.count - left.count)
     .map(({ cards }) => cards.find((card) => card.unlockedAt === undefined && card !== pinned))
     .filter(Boolean);
-  const featured = [...new Set([pinned, next[0], recent, ...next].filter(Boolean))].slice(0, 4);
+  const featured = [...new Set([pinned, next[0], recent, ...next].filter(Boolean))].slice(0, 4)
+    .sort((left, right) => right.target - left.target);
   const skillCards = BALLET_ACHIEVEMENT_SKILLS.map(createBalletAchievementSkill);
-  const highlights = featured.map((card, index) => createBalletAchievementCard(card, { extra: index >= 2 }));
-  highlights.splice(2, 0, ...skillCards);
+  const highlights = [...skillCards, ...featured.map((card, index) => createBalletAchievementCard(card, { extra: index >= 2 }))];
   qs("#ballet-achievement-highlights").innerHTML = highlights.join("");
   qs("#ballet-achievement-catalog").innerHTML = groups.map((group) => `<section class="ballet-achievement-group">
     <h3>${escapeHtml(group.title)} <span>${historyAvailable ? `${group.count} 节` : "—"}</span></h3>
-    <div class="ballet-achievement-group-grid">${group.cards.map((card) => createBalletAchievementCard(card, { catalog: true, pinned: card === pinned })).join("")}</div>
+    <div class="ballet-achievement-group-grid">${group.cards.slice().reverse().map((card) => createBalletAchievementCard(card, { catalog: true, pinned: card === pinned })).join("")}</div>
   </section>`).join("");
   const skillsUnlocked = BALLET_ACHIEVEMENT_SKILLS.filter(({ checks }) =>
-    checks.every(([key]) => getBalletAchievementPreference(`skill:${key}`) === "true")).length;
+    checks.every(([key]) => getBalletAchievementPreference(BALLET_ACHIEVEMENT_SKILL_SETTING + key) === "true")).length;
   setText("#ballet-achievement-count", `已解锁 ${unlocked.length + skillsUnlocked} / ${allCards.length + skillCards.length}`);
   if (focusKey) {
     const restored = [...panel.querySelectorAll(`[${focusAttribute}]`)].find((node) => node.getAttribute(focusAttribute) === focusKey);
