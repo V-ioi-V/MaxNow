@@ -4330,6 +4330,8 @@ body[data-view="ricky"] .topbar-ricky-status {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 10px;
+  width: min(100%, 1210px);
+  margin-inline: auto;
 }
 
 .ballet-achievements-panel:not([data-expanded="true"]) [data-visibility="expanded"] {
@@ -4341,9 +4343,6 @@ body[data-view="ricky"] .topbar-ricky-status {
   --tier-fill: #7a8599;
   --tier-edge: #cdd3df;
   --tier-bg: #f1f3f7;
-  --art-image: url("./assets/ballet/achievement-technique.webp");
-  --art-frame: 48% 48% 10px 10px / 44% 44% 10px 10px;
-  --art-position: center;
   position: relative;
   display: flex;
   flex-direction: column;
@@ -4415,111 +4414,12 @@ body[data-view="ricky"] .topbar-ricky-status {
   outline-offset: 1px;
 }
 
-.ballet-achievement-art {
-  position: relative;
-  isolation: isolate;
-  height: clamp(77px, 7vw, 132px);
-  margin: 2px 3px 5px;
-  border: 2px solid var(--tier-edge);
-  border-radius: var(--art-frame);
-  background: var(--tier-bg);
-  box-shadow: 0 3px 5px #28213235;
-}
-
-.ballet-achievement-picture {
-  position: absolute;
-  inset: 2px;
-  border-radius: inherit;
-  background: linear-gradient(0deg, #180c2866, transparent 52%), var(--art-image) var(--art-position) / cover;
-  box-shadow: inset 0 0 12px #1a112c60, inset 0 0 0 1px #ffffff45;
-}
-
-.ballet-achievement-card[data-unlocked="false"] .ballet-achievement-picture {
-  filter: grayscale(1) contrast(.86) brightness(1.15);
-  opacity: .8;
-}
-
-.ballet-achievement-jewel {
-  position: absolute;
-  bottom: -6px;
-  left: calc(50% - 6px);
-  width: 12px;
-  height: 12px;
-  border: 1px solid var(--tier-edge);
-  border-radius: 3px;
-  background: linear-gradient(125deg, #fff 0%, var(--tier-fill) 54%);
-  box-shadow: 0 1px 4px #241b3370;
-  transform: rotate(45deg);
-}
-
-.ballet-achievement-card[data-art="ribbon"] {
-  --art-image: url("./assets/ballet/achievement-ribbon.webp");
-  --art-frame: 44% 44% 34% 34% / 50% 50% 42% 42%;
-}
-
-.ballet-achievement-card[data-art="shoes"] {
-  --art-image: url("./assets/ballet/achievement-l1.webp");
-}
-
-.ballet-achievement-card[data-course-achievement="L1.5"] {
-  --art-image: url("./assets/ballet/achievement-l1-5.webp");
-  --art-frame: 48% 14% 42% 12% / 62% 25% 58% 19%;
-  --art-position: 50% 68%;
-}
-
-.ballet-achievement-card[data-course-achievement="L2"] {
-  --art-image: url("./assets/ballet/achievement-l2.webp");
-  --art-frame: 20px 20px 44% 44% / 20px 20px 48% 48%;
-}
-
-.ballet-achievement-card[data-course-achievement="L3"] {
-  --art-image: url("./assets/ballet/achievement-l3.webp");
-  --art-frame: 16% 56% 18% 46% / 31% 50% 29% 55%;
-}
-
-.ballet-achievement-card[data-course-achievement="L4"] {
-  --art-image: url("./assets/ballet/achievement-l4.webp");
-  --art-frame: 50% 50% 16% 16% / 62% 62% 19% 19%;
-  --art-position: 50% 30%;
-}
-
-.ballet-achievement-card[data-course-achievement="L5"] {
-  --art-image: url("./assets/ballet/achievement-l5.webp");
-  --art-frame: 42% 42% 54% 54% / 38% 38% 58% 58%;
-  --art-position: 50% 38%;
-}
-
-.ballet-achievement-card[data-art="strength"] {
-  --art-image: url("./assets/ballet/achievement-barre.webp");
-  --art-frame: 12px 12px 20% 20%;
-}
-
-.ballet-achievement-card[data-art="pose"] {
-  --art-image: url("./assets/ballet/achievement-dancer.webp");
-  --art-frame: 50% / 50%;
-}
-
-.ballet-achievement-card[data-art="technique"] {
-  --art-frame: 26% 26% 12px 12px / 48% 48% 12px 12px;
-}
-
-.ballet-achievement-card[data-art="side-split"] {
-  --art-image: url("./assets/ballet/achievement-side-split.webp");
-  --art-frame: 38% 38% 12px 12px / 30% 30% 12px 12px;
-}
-
-.ballet-achievement-card[data-art="front-split"] {
-  --art-image: url("./assets/ballet/achievement-front-split.webp");
-  --art-frame: 12px 40% 12px 30% / 12px 50% 12px 44%;
-}
-
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .ballet-achievement-card:hover {
     transform: translateY(-2px);
   }
 }
 
-.ballet-achievement-card header,
 .ballet-achievement-progress-line,
 .ballet-achievement-actions {
   display: flex;
@@ -4528,37 +4428,61 @@ body[data-view="ricky"] .topbar-ricky-status {
   gap: 5px 8px;
 }
 
+.ballet-achievement-card header {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr);
+  align-items: center;
+  gap: 1px 8px;
+  margin-bottom: 2px;
+}
+
 .ballet-achievement-card h4 {
-  flex: 1;
-  min-width: min(60px, 100%);
   margin: 0;
   overflow-wrap: anywhere;
   font-size: 14px;
 }
 
 .ballet-achievement-emblem {
+  grid-row: span 2;
   display: grid;
-  width: 30px;
-  height: 30px;
+  width: 38px;
+  height: 38px;
   place-items: center;
-  flex: none;
-  border-radius: 50%;
+  border: 1px solid var(--tier-edge);
+  border-radius: var(--emblem-radius, 50%);
   color: var(--tier-ink);
-  background: color-mix(in srgb, var(--tier-fill) 13%, transparent);
+  background: linear-gradient(145deg, #fff7, color-mix(in srgb, var(--tier-fill) 22%, transparent));
+  box-shadow: inset 0 0 0 2px #fff3, 0 1px 3px #33264022;
 }
 
 .ballet-achievement-emblem svg {
-  width: 18px;
-  height: 18px;
+  width: 22px;
+  height: 22px;
 }
 
 .ballet-achievement-card[data-unlocked="false"] .ballet-achievement-emblem {
-  color: #596478;
+  color: #50586b;
   background: #e7eaf0;
 }
 
-.ballet-achievement-card:is([data-tier="50"], [data-tier="100"], [data-tier="200"]) .ballet-achievement-emblem {
-  border-radius: 9px;
+.ballet-achievement-card:is([data-emblem="L1"], [data-emblem="strength"]) {
+  --emblem-radius: 11px;
+}
+
+.ballet-achievement-card:is([data-emblem="L1.5"], [data-emblem="front-split"]) {
+  --emblem-radius: 60% 30% 60% 30%;
+}
+
+.ballet-achievement-card:is([data-emblem="L2"], [data-emblem="technique"]) {
+  --emblem-radius: 8px 16px 8px 16px;
+}
+
+.ballet-achievement-card:is([data-emblem="L4"], [data-emblem="pose"]) {
+  --emblem-radius: 48% 48% 22% 22%;
+}
+
+.ballet-achievement-card:is([data-emblem="L5"], [data-emblem="side-split"]) {
+  --emblem-radius: 22% 22% 48% 48%;
 }
 
 .ballet-achievement-card[data-tier="100"][data-unlocked="true"] .ballet-achievement-emblem {
@@ -4640,23 +4564,13 @@ body[data-view="ricky"] .topbar-ricky-status {
   accent-color: var(--tier-fill);
 }
 
-.ballet-achievement-actions .range-tab {
-  min-height: 28px;
-  padding: 4px 8px;
-  font-size: 11px;
-}
-
-.ballet-achievement-actions .range-tab[aria-pressed="true"] {
-  border-color: var(--ballet);
-  color: var(--ballet);
-}
-
 .ballet-achievement-actions input:focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 3px;
 }
 
 .ballet-achievement-rank {
+  grid-column: 2;
   font-size: 11px;
   font-weight: 700;
 }
