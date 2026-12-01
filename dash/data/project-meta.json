@@ -1,14 +1,19 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-01 23:46",
-  "version": "1.0.12.22",
-  "versionLabel": "v1.0.12.22",
-  "branch": "feature/ballet-collectible-cards",
-  "commit": "495694d8",
-  "dirty": true,
-  "dirtyLevel": "generated",
-  "deployNote": "feature/ballet-collectible-cards · commit 495694d8 · 运行数据已更新",
+  "updatedAt": "2026-12-01 23:57",
+  "version": "1.0.12.23",
+  "versionLabel": "v1.0.12.23",
+  "branch": "bugfix/ballet-compact-emblems",
+  "commit": "95ae5acb",
+  "dirty": false,
+  "dirtyLevel": "clean",
+  "deployNote": "bugfix/ballet-compact-emblems · commit 95ae5acb · 干净",
   "recentUpdates": [
+    {
+      "date": "2026-12-01",
+      "title": "芭蕾成就换成紧凑徽章卡",
+      "summary": "移除置顶，将宽屏成就网格限制在 1210px 内。各课型与动作使用独立的线条徽章和不同的外形，L1、L1.5 到 L5 各有图案。卡面继续按实际达成档位换色。版本 `1.0.12.23`。"
+    },
     {
       "date": "2026-12-01",
       "title": "芭蕾成就换为剧场收藏卡",
@@ -28,11 +33,6 @@
       "date": "2026-12-01",
       "title": "芭蕾成就优先显示高档",
       "summary": "摘要开头显示横叉、竖叉，课次卡从高档排到低档。两张专项恢复为待达成，需要重新手动确认。版本 `1.0.12.19`。"
-    },
-    {
-      "date": "2026-12-01",
-      "title": "新增芭蕾成就",
-      "summary": "在概览与课程计划之间新增成就卡。各课型和芭蕾级别独立累计 10、20、50、100、200 节，达标后从雾银逐档进阶到深紫鎏金，软开 100 节的奖励为一件 lululemon。"
     }
   ]
 }
