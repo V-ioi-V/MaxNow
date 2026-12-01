@@ -4695,14 +4695,13 @@ function createBalletAchievementCard(card, options = {}) {
   </article>`;
 }
 
-function createBalletAchievementSkill(skill) {
-  const unlocked = skill.checks.every(([key]) => getBalletAchievementPreference(BALLET_ACHIEVEMENT_SKILL_SETTING + key) === "true");
+function createBalletAchievementSkill(skill, unlocked) {
   const checks = skill.checks.map(([key, label]) => {
     const setting = BALLET_ACHIEVEMENT_SKILL_SETTING + key;
     const checked = getBalletAchievementPreference(setting) === "true";
     return `<label><input type="checkbox" aria-label="${skill.title} · ${label}" data-achievement-setting="${setting}"${checked ? " checked" : ""}> ${label}</label>`;
   });
-  return `<article class="ballet-achievement-card" data-tier="200" data-skill="true" data-unlocked="${unlocked}">
+  return `<article class="ballet-achievement-card" data-tier="${unlocked ? 200 : 10}" data-skill="true" data-unlocked="${unlocked}">
     <header>${createBalletAchievementEmblem(skill.emblem)}<h4>${skill.title}</h4></header>
     <div class="ballet-achievement-progress-line"><strong>动作成就</strong><span>${unlocked ? "已达成" : "待达成"}</span></div>
     <div class="ballet-achievement-actions">${checks.join("")}</div>
@@ -4726,7 +4725,14 @@ function renderBalletAchievements() {
   const preview = [...new Set([pinned, ...cards].filter(Boolean))].slice(0, 4);
   const openRewards = new Set([...panel.querySelectorAll("[data-achievement-rewards][open]")]
     .map((node) => node.dataset.achievementRewards));
-  const skillCards = BALLET_ACHIEVEMENT_SKILLS.map(createBalletAchievementSkill);
+  const unlockedSkills = [];
+  const pendingSkills = [];
+  for (const skill of BALLET_ACHIEVEMENT_SKILLS) {
+    const unlocked = skill.checks.every(([key]) =>
+      getBalletAchievementPreference(BALLET_ACHIEVEMENT_SKILL_SETTING + key) === "true");
+    const destination = unlocked ? unlockedSkills : pendingSkills;
+    destination.push(createBalletAchievementSkill(skill, unlocked));
+  }
   const courseCards = cards.map((card) => {
     const index = preview.indexOf(card);
     return createBalletAchievementCard(card, {
@@ -4734,12 +4740,10 @@ function renderBalletAchievements() {
       visibility: index === -1 ? "expanded" : index >= 2 ? "wide" : "always",
     });
   });
-  const highlights = [...skillCards, ...courseCards];
+  const highlights = [...unlockedSkills, ...courseCards, ...pendingSkills];
   qs("#ballet-achievement-highlights").innerHTML = highlights.join("");
   const unlocked = cards.filter((card) => card.reached).length;
-  const skillsUnlocked = BALLET_ACHIEVEMENT_SKILLS.filter(({ checks }) =>
-    checks.every(([key]) => getBalletAchievementPreference(BALLET_ACHIEVEMENT_SKILL_SETTING + key) === "true")).length;
-  setText("#ballet-achievement-count", `已点亮 ${unlocked + skillsUnlocked} / ${cards.length + skillCards.length}`);
+  setText("#ballet-achievement-count", `已点亮 ${unlocked + unlockedSkills.length} / ${cards.length + BALLET_ACHIEVEMENT_SKILLS.length}`);
   const toggle = qs("#ballet-achievement-toggle");
   toggle.onclick = () => {
     const expanded = toggle.getAttribute("aria-expanded") !== "true";
