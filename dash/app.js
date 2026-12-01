@@ -4613,6 +4613,7 @@ const BALLET_ACHIEVEMENT_EMBLEMS = {
 };
 const BALLET_ACHIEVEMENT_STORAGE = "maxnow:ballet-achievement:";
 const balletAchievementPreferences = new Map();
+let balletAchievementResizeObserver;
 
 function getBalletAchievementPreference(key) {
   if (balletAchievementPreferences.has(key)) return balletAchievementPreferences.get(key);
@@ -4670,7 +4671,7 @@ function createBalletAchievementEmblem(emblem) {
   return `<span class="ballet-achievement-emblem" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${BALLET_ACHIEVEMENT_EMBLEMS[emblem]}</svg></span>`;
 }
 
-function createBalletAchievementCard(card, visibility) {
+function createBalletAchievementCard(card) {
   const key = escapeHtml(card.key);
   const title = escapeHtml(card.title);
   const { reached, next, count } = card;
@@ -4680,7 +4681,7 @@ function createBalletAchievementCard(card, visibility) {
   const rewardSetting = `reward:${reward.track}:${reward.target}`;
   const rewardUnlocked = card.key === reward.track && reached >= reward.target;
   const rewardClaimed = rewardUnlocked && getBalletAchievementPreference(rewardSetting) === "true";
-  return `<article class="ballet-achievement-card" data-course-achievement="${key}" data-emblem="${card.emblem}" data-tier="${reached ?? 10}" data-unlocked="${Boolean(reached)}" data-visibility="${visibility}">
+  return `<article class="ballet-achievement-card" data-course-achievement="${key}" data-emblem="${card.emblem}" data-tier="${reached ?? 10}" data-unlocked="${Boolean(reached)}">
     <header>${createBalletAchievementEmblem(card.emblem)}<h4>${title}</h4><span class="ballet-achievement-rank">${current}</span></header>
     <div class="ballet-achievement-progress-line"><strong>${count === null ? "—" : next ? `${count} / ${next} 节` : `${count} 节`}</strong><span>${status}</span></div>
     <div class="ballet-achievement-control">${count === null ? "" : `<progress aria-label="${title}进度" value="${next ? count : reached}" max="${next ?? reached}"></progress>`}</div>
@@ -4702,6 +4703,24 @@ function createBalletAchievementSkill(skill, unlocked) {
   </article>`;
 }
 
+function layoutBalletAchievements(grid) {
+  if (!grid.clientWidth) return;
+  const courses = [...grid.querySelectorAll("[data-course-achievement]")];
+  const skillCount = grid.childElementCount - courses.length;
+  const styles = getComputedStyle(grid);
+  const gap = parseFloat(styles.columnGap);
+  const cardWidth = parseFloat(styles.getPropertyValue("--ballet-achievement-card-width"));
+  if (!Number.isFinite(gap) || !Number.isFinite(cardWidth)) return;
+  const desktop = window.matchMedia("(min-width: 1101px)").matches;
+  const columns = Math.min(grid.childElementCount, Math.max(6, Math.round((grid.clientWidth + gap) / (cardWidth + gap))));
+  const previewCount = desktop ? columns : 4;
+  if (grid.style.getPropertyValue("--ballet-achievement-columns") !== String(columns)) {
+    grid.style.setProperty("--ballet-achievement-columns", columns);
+  }
+  courses.forEach((card, index) => card.toggleAttribute("data-preview-hidden", index >= previewCount - skillCount));
+  qs("#ballet-achievement-toggle").hidden = previewCount >= grid.childElementCount;
+}
+
 function renderBalletAchievements() {
   const panel = qs(".ballet-achievements-panel");
   if (!panel) return;
@@ -4719,10 +4738,15 @@ function renderBalletAchievements() {
     const destination = unlocked ? unlockedSkills : pendingSkills;
     destination.push(createBalletAchievementSkill(skill, unlocked));
   }
-  const courseCards = cards.map((card, index) =>
-    createBalletAchievementCard(card, index < 2 ? "always" : index < 4 ? "wide" : "expanded"));
+  const courseCards = cards.map(createBalletAchievementCard);
   const highlights = [...unlockedSkills, ...courseCards, ...pendingSkills];
-  qs("#ballet-achievement-highlights").innerHTML = highlights.join("");
+  const grid = qs("#ballet-achievement-highlights");
+  grid.innerHTML = highlights.join("");
+  layoutBalletAchievements(grid);
+  if (!balletAchievementResizeObserver) {
+    balletAchievementResizeObserver = new ResizeObserver(() => layoutBalletAchievements(grid));
+    balletAchievementResizeObserver.observe(grid);
+  }
   const unlocked = cards.filter((card) => card.reached).length;
   setText("#ballet-achievement-count", `已点亮 ${unlocked + unlockedSkills.length} / ${cards.length + BALLET_ACHIEVEMENT_SKILLS.length}`);
   const toggle = qs("#ballet-achievement-toggle");

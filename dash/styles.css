@@ -4327,12 +4327,15 @@ body[data-view="ricky"] .topbar-ricky-status {
 }
 
 .ballet-achievement-highlights {
+  --ballet-achievement-card-width: 194px;
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--ballet-achievement-columns, 6), minmax(0, var(--ballet-achievement-card-width)));
+  justify-content: space-between;
   gap: 10px;
 }
 
-.ballet-achievements-panel:not([data-expanded="true"]) [data-visibility="expanded"] {
+.ballet-achievements-panel:not([data-expanded="true"]) [data-preview-hidden],
+.ballet-achievement-toolbar button[hidden] {
   display: none;
 }
 
@@ -4588,10 +4591,6 @@ body[data-view="ricky"] .topbar-ricky-status {
 @media (max-width: 1100px) {
   .ballet-achievement-highlights {
     grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-
-  .ballet-achievements-panel:not([data-expanded="true"]) [data-visibility="wide"] {
-    display: none;
   }
 }
 
