@@ -6,8 +6,8 @@
     <title>MaxNow</title>
     <meta name="description" content="MaxNow personal dashboard maintained by OpenClaw data files." />
     <link rel="icon" type="image/png" href="./assets/maxnow-icon.png?v=1" />
-    <script src="./app.js?v=286" defer></script>
-    <link rel="stylesheet" href="./styles.css?v=305" />
+    <script src="./app.js?v=287" defer></script>
+    <link rel="stylesheet" href="./styles.css?v=306" />
   </head>
   <body>
     <div class="app-shell">
@@ -712,6 +712,22 @@
                 </div>
               </article>
             </div>
+          </section>
+
+          <section class="panel ballet-achievements-panel" aria-labelledby="ballet-achievements-title">
+            <header class="panel-head">
+              <div>
+                <p class="eyebrow">Achievements</p>
+                <h2 id="ballet-achievements-title">芭蕾成就</h2>
+              </div>
+              <span class="status-pill" id="ballet-achievement-count">—</span>
+            </header>
+            <div class="ballet-achievement-highlights" id="ballet-achievement-highlights"></div>
+            <details class="ballet-achievement-details" id="ballet-achievement-details">
+              <summary>全部成就</summary>
+              <div id="ballet-achievement-catalog"></div>
+            </details>
+            <p class="ballet-achievement-notice" id="ballet-achievement-notice" role="status" hidden></p>
           </section>
 
           <article class="panel ballet-course-plan-panel" aria-labelledby="ballet-course-plan-title">

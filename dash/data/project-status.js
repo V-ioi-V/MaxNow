@@ -1,10 +1,10 @@
 window.MAXNOW_PROJECT_STATUS_DATA = {
   "schemaVersion": 1,
   "source": "ROADMAP.md",
-  "sourceUpdatedAt": "2026-10-11 18:46",
-  "generatedAt": "2026-10-11 18:46",
+  "sourceUpdatedAt": "2026-12-01 21:54",
+  "generatedAt": "2026-12-01 21:55",
   "staleAfterHours": 168,
-  "sourceFingerprint": "a26695127992f7a5a04a1aabe738e0e3e53a9e4b52164633b06394eb7e66a043",
+  "sourceFingerprint": "2e9209a0610d00cfba631ca57509c89e79ddc814806287db6264549f5eeee0b8",
   "mainlines": [
     {
       "title": "规划个人博客发布链路",

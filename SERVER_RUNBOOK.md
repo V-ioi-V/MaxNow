@@ -1,5 +1,9 @@
 # MaxNow 服务器操作说明
 
+## 2026-12-01 芭蕾成就发布
+
+- 版本 `1.0.12.18`，静态页面引用 `app.js?v=287`、`styles.css?v=306`。发布保留现有生产芭蕾 JSON / JS 数据对及其他运行数据，更新 `project-meta.*` 和 `project-status.*`。成就由浏览器计算，发布无需启动闻道同步。校验静态资源、运行数据和匿名访问边界。
+
 ## 2026-12-01 芭蕾课程计划布局
 
 - 静态发布 `1.0.12.17`（功能提交 `d2c13a51`），页面引用 `app.js?v=286` 与 `styles.css?v=305`。使用两端 SHA-256 一致的 Git bundle 快进，保留生产芭蕾 JSON / JS 快照。备份目录 `/home/ubuntu/maxnow-deploy-backups/20261201-ballet-course-plan-m7SfWs`。

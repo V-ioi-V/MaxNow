@@ -4309,8 +4309,285 @@ body[data-view="ricky"] .topbar-ricky-status {
   }
 }
 
+.ballet-achievements-panel,
 .ballet-course-plan-panel {
   margin-bottom: var(--page-section-gap);
+}
+
+.ballet-achievements-panel .panel-head {
+  margin-bottom: 14px;
+}
+
+.ballet-achievement-highlights,
+.ballet-achievement-group-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.ballet-achievement-group-grid {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.ballet-achievement-card {
+  --tier-ink: #51596a;
+  --tier-fill: #7a8599;
+  --tier-edge: #cdd3df;
+  --tier-bg: #f1f3f7;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid #dce2ea;
+  border-radius: var(--radius);
+  background: #f4f5f8;
+  color: var(--text);
+  transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+}
+
+.ballet-achievement-card[data-tier="20"] {
+  --tier-ink: #245777;
+  --tier-fill: #337eae;
+  --tier-edge: #acd4ed;
+  --tier-bg: #e4f3ff;
+}
+
+.ballet-achievement-card[data-tier="50"] {
+  --tier-ink: #5b388c;
+  --tier-fill: #8055ba;
+  --tier-edge: #caafea;
+  --tier-bg: #eee2ff;
+}
+
+.ballet-achievement-card[data-tier="100"] {
+  --tier-ink: #77304d;
+  --tier-fill: #ad4e75;
+  --tier-edge: #d99fb1;
+  --tier-bg: #f6d3df;
+}
+
+.ballet-achievement-card[data-tier="200"] {
+  --tier-ink: #592e65;
+  --tier-fill: #805580;
+  --tier-edge: #bc9553;
+  --tier-bg: #39243f;
+}
+
+.ballet-achievement-card[data-unlocked="true"],
+.ballet-achievement-card[data-skill="true"] {
+  border-color: var(--tier-edge);
+  background: var(--tier-bg);
+  color: var(--tier-ink);
+}
+
+.ballet-achievement-card[data-tier="200"]:is([data-unlocked="true"], [data-skill="true"]) {
+  --tier-ink: #ffe2a8;
+  --tier-fill: #f5cc7c;
+  background: linear-gradient(140deg, #573858, var(--tier-bg) 75%);
+}
+
+.ballet-achievement-card[data-skill="true"][data-unlocked="true"] {
+  box-shadow: inset 0 0 0 1px #f2cb7b;
+}
+
+.ballet-achievement-card:hover,
+.ballet-achievement-card:focus-within {
+  border-color: var(--tier-edge);
+  box-shadow: 0 5px 14px rgba(55, 38, 64, 0.10);
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .ballet-achievement-card:hover {
+    transform: translateY(-2px);
+  }
+}
+
+.ballet-achievement-card header,
+.ballet-achievement-progress-line,
+.ballet-achievement-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 8px;
+}
+
+.ballet-achievement-card h4 {
+  flex: 1;
+  min-width: min(60px, 100%);
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+
+.ballet-achievement-emblem {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  flex: none;
+  border-radius: 50%;
+  color: var(--tier-ink);
+  background: color-mix(in srgb, var(--tier-fill) 13%, transparent);
+}
+
+.ballet-achievement-emblem svg {
+  width: 18px;
+  height: 18px;
+}
+
+.ballet-achievement-card[data-unlocked="false"]:not([data-skill]) .ballet-achievement-emblem {
+  color: #596478;
+  background: #e7eaf0;
+}
+
+.ballet-achievement-card:is([data-tier="50"], [data-tier="100"], [data-tier="200"]) .ballet-achievement-emblem {
+  border-radius: 9px;
+}
+
+.ballet-achievement-card[data-tier="100"][data-unlocked="true"] .ballet-achievement-emblem {
+  box-shadow: inset 0 0 0 1px var(--tier-edge);
+}
+
+.ballet-achievement-card[data-tier="200"]:is([data-unlocked="true"], [data-skill="true"]) .ballet-achievement-emblem {
+  box-shadow: inset 0 0 0 1px var(--tier-edge), 0 0 0 2px color-mix(in srgb, var(--tier-fill) 22%, transparent);
+}
+
+.ballet-achievement-progress-line {
+  justify-content: space-between;
+}
+
+.ballet-achievement-progress-line strong {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ballet-achievement-progress-line span,
+.ballet-achievement-reward,
+.ballet-achievement-actions {
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.ballet-achievement-card[data-unlocked="false"]:not([data-skill]) .ballet-achievement-progress-line span,
+.ballet-achievement-card[data-unlocked="false"]:not([data-skill]) .ballet-achievement-reward {
+  color: var(--muted);
+}
+
+.ballet-achievement-card progress {
+  width: 100%;
+  height: 5px;
+  appearance: none;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+  accent-color: var(--tier-fill);
+}
+
+.ballet-achievement-card progress::-webkit-progress-bar {
+  background: transparent;
+}
+
+.ballet-achievement-card progress::-webkit-progress-value {
+  border-radius: 999px;
+  background: var(--tier-fill);
+}
+
+.ballet-achievement-card progress::-moz-progress-bar {
+  border-radius: 999px;
+  background: var(--tier-fill);
+}
+
+.ballet-achievement-reward {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.ballet-achievement-actions {
+  margin-top: auto;
+}
+
+.ballet-achievement-actions:empty {
+  display: none;
+}
+
+.ballet-achievement-actions label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 28px;
+  cursor: pointer;
+}
+
+.ballet-achievement-actions input {
+  margin: 0;
+  accent-color: var(--tier-fill);
+}
+
+.ballet-achievement-actions .range-tab {
+  min-height: 28px;
+  padding: 4px 8px;
+  font-size: 11px;
+}
+
+.ballet-achievement-actions .range-tab[aria-pressed="true"] {
+  border-color: var(--ballet);
+  color: var(--ballet);
+}
+
+.ballet-achievement-details {
+  margin-top: 11px;
+}
+
+.ballet-achievement-details summary {
+  width: fit-content;
+  padding: 6px 2px;
+  color: var(--ballet);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ballet-achievement-details summary:focus-visible,
+.ballet-achievement-actions input:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
+.ballet-achievement-group {
+  padding-top: 14px;
+}
+
+.ballet-achievement-group h3 {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+
+.ballet-achievement-group h3 span,
+.ballet-achievement-notice {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+@media (max-width: 1100px) {
+  .ballet-achievement-highlights {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .ballet-achievement-highlights [data-extra="true"] {
+    display: none;
+  }
+}
+
+@media (max-width: 650px) {
+  .ballet-achievement-highlights,
+  .ballet-achievement-group-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .ballet-course-plan-grid {
