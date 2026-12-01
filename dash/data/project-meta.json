@@ -1,14 +1,19 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-01 21:56",
-  "version": "1.0.12.18",
-  "versionLabel": "v1.0.12.18",
-  "branch": "feature/ballet-achievements",
-  "commit": "3736b601",
-  "dirty": true,
-  "dirtyLevel": "generated",
-  "deployNote": "feature/ballet-achievements · commit 3736b601 · 运行数据已更新",
+  "updatedAt": "2026-12-01 22:31",
+  "version": "1.0.12.19",
+  "versionLabel": "v1.0.12.19",
+  "branch": "bugfix/ballet-achievement-order",
+  "commit": "e5beb881",
+  "dirty": false,
+  "dirtyLevel": "clean",
+  "deployNote": "bugfix/ballet-achievement-order · commit e5beb881 · 干净",
   "recentUpdates": [
+    {
+      "date": "2026-12-01",
+      "title": "芭蕾成就优先显示高档",
+      "summary": "摘要开头显示横叉、竖叉，课次卡从高档排到低档。两张专项恢复为待达成，需要重新手动确认。版本 `1.0.12.19`。"
+    },
     {
       "date": "2026-12-01",
       "title": "新增芭蕾成就",
@@ -28,11 +33,6 @@
       "date": "2026-11-24",
       "title": "改善芭蕾快照读取",
       "summary": "芭蕾数据读取最多等待 45 秒，同步成功后读取失败会重新下载一次。后续读到新数据时清除旧的读取失败提示。版本 `1.0.12.15`。"
-    },
-    {
-      "date": "2026-11-23",
-      "title": "调整芭蕾课表头像分组标题",
-      "summary": "报名头像分组标题改为「已预约」和「排队中」。版本 `1.0.12.14`。"
     }
   ]
 }
