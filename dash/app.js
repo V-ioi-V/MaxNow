@@ -4597,6 +4597,7 @@ const BALLET_ACHIEVEMENT_SKILLS = [
 // The owner confirmed both skills are still pending. Require fresh confirmation.
 const BALLET_ACHIEVEMENT_SKILL_SETTING = "skill-confirmation:";
 const BALLET_ACHIEVEMENT_EMBLEMS = {
+  swan: '<path d="M20 14c-1-2-4-2-6 0l-2 2c-1-3-1-5 1-8 2-2 1-5-1-5-2 0-3 1-3 3l-2 1 3 1c-3 3-4 7-2 10m-5 0c2-2 5-2 8 0 3 1 7 1 10-2M4 21h15"/>',
   ribbon: '<path d="M8 19c3 0 5-2 5-5V8a3 3 0 1 1 6 0c0 4-5 7-10 7a4 4 0 0 1 0-8c3 0 4 3 4 6v3c0 2 2 3 5 3"/>',
   L1: '<path d="M12 18c-5 0-8-3-8-7a3 3 0 0 1 6 0c0 3 2 5 2 7Zm0 0c5 0 8-3 8-7a3 3 0 0 0-6 0c0 3-2 5-2 7Z"/><path d="M9 21h6"/>',
   "L1.5": '<path d="M4 16c2 0 3-1 5-4l3-4 3 4c2 3 3 4 5 4M4 20c3 0 6-3 8-6 2 3 5 6 8 6"/><path d="M12 3v2"/>',
@@ -4657,7 +4658,8 @@ function getBalletAchievementCards(records, historyAvailable) {
     if (!tracks.has(track.key)) tracks.set(track.key, { ...track, count: 0 });
     tracks.get(track.key).count += 1;
   }
-  return [...tracks.values()].map(({ key, title, emblem, count }) => ({
+  const total = { key: "training-total", title: "芭蕾总次数", emblem: "swan", count: records.length };
+  return [total, ...tracks.values()].map(({ key, title, emblem, count }) => ({
     key, title, emblem, count: historyAvailable ? count : null,
     reached: historyAvailable ? BALLET_ACHIEVEMENT_TIERS.findLast((target) => target <= count) : undefined,
     next: BALLET_ACHIEVEMENT_TIERS.find((target) => !historyAvailable || target > count),
