@@ -1,14 +1,19 @@
 window.MAXNOW_PROJECT_META_DATA = {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-01 22:37",
-  "version": "1.0.12.20",
-  "versionLabel": "v1.0.12.20",
-  "branch": "bugfix/ballet-evolving-achievement-card",
-  "commit": "b20aaedb",
+  "updatedAt": "2026-12-01 22:48",
+  "version": "1.0.12.21",
+  "versionLabel": "v1.0.12.21",
+  "branch": "bugfix/ballet-pending-skill-tier",
+  "commit": "38e8807a",
   "dirty": false,
   "dirtyLevel": "clean",
-  "deployNote": "bugfix/ballet-evolving-achievement-card · commit b20aaedb · 干净",
+  "deployNote": "bugfix/ballet-pending-skill-tier · commit 38e8807a · 干净",
   "recentUpdates": [
+    {
+      "date": "2026-12-01",
+      "title": "调整待达成动作的成就档位",
+      "summary": "横叉和竖叉未达成时采用最低档灰卡并排在末尾，手动确认达成后升为深紫鎏金并排到高档。版本 `1.0.12.21`。"
+    },
     {
       "date": "2026-12-01",
       "title": "芭蕾课型成就改为单卡升级",
@@ -28,11 +33,6 @@ window.MAXNOW_PROJECT_META_DATA = {
       "date": "2026-12-01",
       "title": "调整芭蕾课程计划布局",
       "summary": "移除独立课程预约列表，左栏纵向显示抢课助手和本次约课，两组指标各为 2×2。周安排移至右侧并加宽，有手动待上课时在下方独立显示。版本 `1.0.12.17`。"
-    },
-    {
-      "date": "2026-11-30",
-      "title": "修复已失效课程卡阻塞芭蕾刷新",
-      "summary": "芭蕾同步逐张校验会员卡。闻道仅返回剩余次数的已失效卡可以正常发布，使用中卡继续校验完整课次和期限数据。版本 `1.0.12.16`。"
     }
   ]
 };
