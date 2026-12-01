@@ -4583,13 +4583,13 @@ function getBalletCompletedTrainingRecords(requestedCutoff = Number.POSITIVE_INF
 
 const BALLET_ACHIEVEMENT_TIERS = [10, 20, 50, 100, 200];
 const BALLET_ACHIEVEMENT_TRACKS = [
-  { key: "soft-open", title: "软开", emblem: "ribbon", rewards: ["喜欢的饮品", "课后一份甜点", "一件训练小物", "一件 lululemon", "一次舞蹈主题拍摄"] },
+  { key: "soft-open", title: "软开", emblem: "ribbon" },
   ...["L1", "L1.5", "L2", "L3", "L4", "L5"].map((level) => ({ key: level, title: level, emblem: "shoes" })),
-  { key: "conditioning", title: "肌肉素质", emblem: "strength", rewards: ["喜欢的加餐", "一根弹力带", "一件训练配件", "一件训练装备", "一次舞蹈演出"] },
+  { key: "conditioning", title: "肌肉素质", emblem: "strength" },
   { key: "dance-pose", title: "舞姿", emblem: "pose" },
   { key: "technique", title: "技术技巧", emblem: "technique" },
 ];
-const BALLET_ACHIEVEMENT_REWARDS = ["课后一份甜点", "一双喜欢的练功袜", "一件练功配件", "看一场舞蹈演出", "一次舞蹈主题拍摄"];
+const BALLET_ACHIEVEMENT_REWARD = { track: "soft-open", target: 100, label: "一件 lululemon" };
 const BALLET_ACHIEVEMENT_SKILLS = [
   { title: "横叉", emblem: "side-split", checks: [["side-split", "确认完成"]] },
   { title: "竖叉", emblem: "front-split", checks: [["left-split", "左腿"], ["right-split", "右腿"]] },
@@ -4653,45 +4653,41 @@ function getBalletAchievementCards(records, historyAvailable) {
     if (!tracks.has(track.key)) tracks.set(track.key, { ...track, count: 0 });
     tracks.get(track.key).count += 1;
   }
-  return [...tracks.values()].map(({ key, title, emblem, rewards = BALLET_ACHIEVEMENT_REWARDS, count }) => {
-    const milestones = BALLET_ACHIEVEMENT_TIERS.map((target, index) => ({
-      key: `${key}:${target}`, target, reward: rewards[index], unlocked: historyAvailable && count >= target,
-    }));
-    return {
-      key, title, emblem, milestones, count: historyAvailable ? count : null,
-      reached: milestones.findLast((milestone) => milestone.unlocked),
-      next: milestones.find((milestone) => !milestone.unlocked),
-    };
-  });
+  return [...tracks.values()].map(({ key, title, emblem, count }) => ({
+    key, title, emblem, count: historyAvailable ? count : null,
+    reached: historyAvailable ? BALLET_ACHIEVEMENT_TIERS.findLast((target) => target <= count) : undefined,
+    next: BALLET_ACHIEVEMENT_TIERS.find((target) => !historyAvailable || target > count),
+  }));
 }
 
 function createBalletAchievementEmblem(emblem) {
   return `<span class="ballet-achievement-emblem" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${BALLET_ACHIEVEMENT_EMBLEMS[emblem]}</svg></span>`;
 }
 
+function createBalletAchievementArtwork() {
+  return '<div class="ballet-achievement-art" aria-hidden="true"><span class="ballet-achievement-picture"></span><span class="ballet-achievement-jewel"></span></div>';
+}
+
 function createBalletAchievementCard(card, options = {}) {
   const key = escapeHtml(card.key);
   const title = escapeHtml(card.title);
   const { reached, next, count } = card;
-  const current = reached ? `已达 ${reached.target} 节` : "待点亮";
-  const status = count === null ? "等待训练记录" : next ? `还差 ${next.target - count} 节` : "最高档";
-  const stages = card.milestones.slice().reverse().map((milestone) => {
-    const setting = `reward:${milestone.key}`;
-    const claimed = getBalletAchievementPreference(setting) === "true";
-    return `<li><strong>${milestone.target} 节</strong><span>${escapeHtml(milestone.reward)}</span>
-      ${milestone.unlocked ? `<label><input type="checkbox" data-achievement-setting="${escapeHtml(setting)}" aria-label="${title} ${milestone.target} 节奖励已领取"${claimed ? " checked" : ""}> 已领取</label>` : ""}
-    </li>`;
-  });
-  return `<article class="ballet-achievement-card" data-course-achievement="${key}" data-tier="${reached?.target ?? 10}" data-unlocked="${Boolean(reached)}" data-visibility="${options.visibility}">
+  const current = reached ? `已达 ${reached} 节` : "待点亮";
+  const status = count === null ? "等待训练记录" : next ? `还差 ${next - count} 节` : "最高档";
+  const reward = BALLET_ACHIEVEMENT_REWARD;
+  const rewardSetting = `reward:${reward.track}:${reward.target}`;
+  const rewardUnlocked = card.key === reward.track && reached >= reward.target;
+  const rewardClaimed = rewardUnlocked && getBalletAchievementPreference(rewardSetting) === "true";
+  return `<article class="ballet-achievement-card" data-course-achievement="${key}" data-art="${card.emblem}" data-tier="${reached ?? 10}" data-unlocked="${Boolean(reached)}" data-visibility="${options.visibility}">
+    ${createBalletAchievementArtwork()}
     <header>${createBalletAchievementEmblem(card.emblem)}<h4>${title}</h4><span class="ballet-achievement-rank">${current}</span></header>
-    <div class="ballet-achievement-progress-line"><strong>${count === null ? "—" : next ? `${count} / ${next.target} 节` : `${count} 节`}</strong><span>${status}</span></div>
-    ${count === null ? "" : `<progress aria-label="${title}进度" value="${next ? count : reached.target}" max="${next?.target ?? reached.target}"></progress>`}
-    ${next ? `<p class="ballet-achievement-reward">下一档奖励 · ${escapeHtml(next.reward)}</p>` : ""}
-    <details class="ballet-achievement-details" data-achievement-rewards="${key}"${options.rewardsOpen ? " open" : ""}>
-      <summary>档位与奖励${card.key === "soft-open" && next?.target !== 100 ? " · 含 100 节 lululemon" : ""}</summary>
-      <ul>${stages.join("")}</ul>
+    <div class="ballet-achievement-progress-line"><strong>${count === null ? "—" : next ? `${count} / ${next} 节` : `${count} 节`}</strong><span>${status}</span></div>
+    ${count === null ? "" : `<progress aria-label="${title}进度" value="${next ? count : reached}" max="${next ?? reached}"></progress>`}
+    ${rewardUnlocked ? `<p class="ballet-achievement-reward">100 节奖励 · ${escapeHtml(reward.label)}</p>` : ""}
+    <div class="ballet-achievement-actions">
       <button type="button" class="range-tab" data-achievement-pin="${key}" aria-pressed="${options.pinned}">${options.pinned ? "已置顶" : "置顶"}</button>
-    </details>
+      ${rewardUnlocked ? `<label><input type="checkbox" data-achievement-setting="${rewardSetting}" aria-label="${title} ${reward.target} 节奖励已领取"${rewardClaimed ? " checked" : ""}> 已领取</label>` : ""}
+    </div>
   </article>`;
 }
 
@@ -4701,7 +4697,8 @@ function createBalletAchievementSkill(skill, unlocked) {
     const checked = getBalletAchievementPreference(setting) === "true";
     return `<label><input type="checkbox" aria-label="${skill.title} · ${label}" data-achievement-setting="${setting}"${checked ? " checked" : ""}> ${label}</label>`;
   });
-  return `<article class="ballet-achievement-card" data-tier="${unlocked ? 200 : 10}" data-skill="true" data-unlocked="${unlocked}">
+  return `<article class="ballet-achievement-card" data-art="${skill.emblem}" data-tier="${unlocked ? 200 : 10}" data-skill="true" data-unlocked="${unlocked}">
+    ${createBalletAchievementArtwork()}
     <header>${createBalletAchievementEmblem(skill.emblem)}<h4>${skill.title}</h4></header>
     <div class="ballet-achievement-progress-line"><strong>动作成就</strong><span>${unlocked ? "已达成" : "待达成"}</span></div>
     <div class="ballet-achievement-actions">${checks.join("")}</div>
@@ -4717,14 +4714,12 @@ function renderBalletAchievements() {
   const historyAvailable = Array.isArray(balletData.records) &&
     Number.isFinite(Date.parse(String(balletData.dataAsOf || balletData.sync?.lastSuccessAt || "")));
   const cards = getBalletAchievementCards(getBalletCompletedTrainingRecords(), historyAvailable)
-    .sort((left, right) => (right.reached?.target ?? 0) - (left.reached?.target ?? 0) || right.count - left.count);
+    .sort((left, right) => (right.reached ?? 0) - (left.reached ?? 0) || right.count - left.count);
   const savedPin = getBalletAchievementPreference("pin");
   const pinKey = savedPin ?? BALLET_ACHIEVEMENT_DEFAULT_PIN;
   const pinned = cards.find((card) => card.key === pinKey) ??
-    cards.find((card) => card.milestones.some((milestone) => milestone.key === pinKey));
+    cards.find((card) => BALLET_ACHIEVEMENT_TIERS.some((target) => `${card.key}:${target}` === pinKey));
   const preview = [...new Set([pinned, ...cards].filter(Boolean))].slice(0, 4);
-  const openRewards = new Set([...panel.querySelectorAll("[data-achievement-rewards][open]")]
-    .map((node) => node.dataset.achievementRewards));
   const unlockedSkills = [];
   const pendingSkills = [];
   for (const skill of BALLET_ACHIEVEMENT_SKILLS) {
@@ -4736,7 +4731,7 @@ function renderBalletAchievements() {
   const courseCards = cards.map((card) => {
     const index = preview.indexOf(card);
     return createBalletAchievementCard(card, {
-      pinned: card === pinned, rewardsOpen: openRewards.has(card.key),
+      pinned: card === pinned,
       visibility: index === -1 ? "expanded" : index >= 2 ? "wide" : "always",
     });
   });
