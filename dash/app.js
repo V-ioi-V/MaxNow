@@ -4681,9 +4681,9 @@ function createBalletAchievementCard(card, visibility) {
   return `<article class="ballet-achievement-card" data-course-achievement="${key}" data-emblem="${card.emblem}" data-tier="${reached ?? 10}" data-unlocked="${Boolean(reached)}" data-visibility="${visibility}">
     <header>${createBalletAchievementEmblem(card.emblem)}<h4>${title}</h4><span class="ballet-achievement-rank">${current}</span></header>
     <div class="ballet-achievement-progress-line"><strong>${count === null ? "—" : next ? `${count} / ${next} 节` : `${count} 节`}</strong><span>${status}</span></div>
-    ${count === null ? "" : `<progress aria-label="${title}进度" value="${next ? count : reached}" max="${next ?? reached}"></progress>`}
-    ${rewardUnlocked ? `<p class="ballet-achievement-reward">100 节奖励 · ${escapeHtml(reward.label)}</p>
-      <div class="ballet-achievement-actions"><label><input type="checkbox" data-achievement-setting="${rewardSetting}" aria-label="${title} ${reward.target} 节奖励已领取"${rewardClaimed ? " checked" : ""}> 已领取</label></div>` : ""}
+    <div class="ballet-achievement-control">${count === null ? "" : `<progress aria-label="${title}进度" value="${next ? count : reached}" max="${next ?? reached}"></progress>`}</div>
+    ${rewardUnlocked ? `<div class="ballet-achievement-reward"><p>100 节奖励 · ${escapeHtml(reward.label)}</p>
+      <div class="ballet-achievement-actions"><label><input type="checkbox" data-achievement-setting="${rewardSetting}" aria-label="${title} ${reward.target} 节奖励已领取"${rewardClaimed ? " checked" : ""}> 已领取</label></div></div>` : ""}
   </article>`;
 }
 
@@ -4696,7 +4696,7 @@ function createBalletAchievementSkill(skill, unlocked) {
   return `<article class="ballet-achievement-card" data-emblem="${skill.emblem}" data-tier="${unlocked ? 200 : 10}" data-skill="true" data-unlocked="${unlocked}">
     <header>${createBalletAchievementEmblem(skill.emblem)}<h4>${skill.title}</h4><span class="ballet-achievement-rank">${unlocked ? "已达成" : "待达成"}</span></header>
     <div class="ballet-achievement-progress-line"><strong>动作成就</strong></div>
-    <div class="ballet-achievement-actions">${checks.join("")}</div>
+    <div class="ballet-achievement-control"><div class="ballet-achievement-actions">${checks.join("")}</div></div>
   </article>`;
 }
 

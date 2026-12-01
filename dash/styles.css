@@ -4314,6 +4314,13 @@ body[data-view="ricky"] .topbar-ricky-status {
   margin-bottom: var(--page-section-gap);
 }
 
+.ballet-achievements-panel .panel-head,
+.ballet-achievement-highlights,
+.ballet-achievement-notice {
+  width: min(100%, 1210px);
+  margin-inline: auto;
+}
+
 .ballet-achievements-panel .panel-head {
   margin-bottom: 14px;
 }
@@ -4330,8 +4337,6 @@ body[data-view="ricky"] .topbar-ricky-status {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 10px;
-  width: min(100%, 1210px);
-  margin-inline: auto;
 }
 
 .ballet-achievements-panel:not([data-expanded="true"]) [data-visibility="expanded"] {
@@ -4344,9 +4349,10 @@ body[data-view="ricky"] .topbar-ricky-status {
   --tier-edge: #cdd3df;
   --tier-bg: #f1f3f7;
   position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
+  display: grid;
+  grid-row: span 6;
+  grid-template-rows: subgrid;
+  row-gap: 5px;
   min-width: 0;
   padding: 12px;
   border: 1px solid var(--tier-edge);
@@ -4354,7 +4360,7 @@ body[data-view="ricky"] .topbar-ricky-status {
   background: linear-gradient(145deg, #fff, #edf0f5);
   color: var(--text);
   box-shadow: inset 0 0 0 3px #f8f9fc, 0 3px 7px #33264022;
-  transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
 }
 
 .ballet-achievement-card[data-tier="20"] {
@@ -4414,13 +4420,6 @@ body[data-view="ricky"] .topbar-ricky-status {
   outline-offset: 1px;
 }
 
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .ballet-achievement-card:hover {
-    transform: translateY(-2px);
-  }
-}
-
-.ballet-achievement-progress-line,
 .ballet-achievement-actions {
   display: flex;
   flex-wrap: wrap;
@@ -4430,9 +4429,10 @@ body[data-view="ricky"] .topbar-ricky-status {
 
 .ballet-achievement-card header {
   display: grid;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
   justify-items: center;
-  gap: 3px;
-  margin-bottom: 4px;
+  row-gap: 3px;
   text-align: center;
 }
 
@@ -4494,7 +4494,28 @@ body[data-view="ricky"] .topbar-ricky-status {
 }
 
 .ballet-achievement-progress-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  align-content: start;
   justify-content: space-between;
+  gap: 2px 6px;
+}
+
+.ballet-achievement-control {
+  display: grid;
+  align-items: center;
+  min-height: 28px;
+}
+
+.ballet-achievement-control .ballet-achievement-actions {
+  flex-wrap: nowrap;
+  column-gap: 4px;
+}
+
+.ballet-achievement-control .ballet-achievement-actions label {
+  gap: 3px;
+  white-space: nowrap;
 }
 
 .ballet-achievement-progress-line strong {
@@ -4538,17 +4559,9 @@ body[data-view="ricky"] .topbar-ricky-status {
   background: var(--tier-fill);
 }
 
-.ballet-achievement-reward {
+.ballet-achievement-reward p {
   margin: 0;
   overflow-wrap: anywhere;
-}
-
-.ballet-achievement-actions {
-  margin-top: auto;
-}
-
-.ballet-achievement-actions:empty {
-  display: none;
 }
 
 .ballet-achievement-actions label {
@@ -4592,6 +4605,16 @@ body[data-view="ricky"] .topbar-ricky-status {
 @media (max-width: 650px) {
   .ballet-achievement-highlights {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 380px) {
+  .ballet-achievement-card {
+    padding-inline: 8px;
+  }
+
+  .ballet-achievement-control .ballet-achievement-actions {
+    font-size: 11px;
   }
 }
 
