@@ -1,14 +1,19 @@
 window.MAXNOW_PROJECT_META_DATA = {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-01 22:48",
-  "version": "1.0.12.21",
-  "versionLabel": "v1.0.12.21",
-  "branch": "bugfix/ballet-pending-skill-tier",
-  "commit": "38e8807a",
-  "dirty": false,
-  "dirtyLevel": "clean",
-  "deployNote": "bugfix/ballet-pending-skill-tier · commit 38e8807a · 干净",
+  "updatedAt": "2026-12-01 23:46",
+  "version": "1.0.12.22",
+  "versionLabel": "v1.0.12.22",
+  "branch": "feature/ballet-collectible-cards",
+  "commit": "495694d8",
+  "dirty": true,
+  "dirtyLevel": "generated",
+  "deployNote": "feature/ballet-collectible-cards · commit 495694d8 · 运行数据已更新",
   "recentUpdates": [
+    {
+      "date": "2026-12-01",
+      "title": "芭蕾成就换为剧场收藏卡",
+      "summary": "各课型和动作使用独立的芭蕾插画与画框，档位用边框、卡底和宝石配色表示。软开达到 100 节后显示一件 lululemon，成就页只显示这项已确认的奖励。版本 `1.0.12.22`。"
+    },
     {
       "date": "2026-12-01",
       "title": "调整待达成动作的成就档位",
@@ -28,11 +33,6 @@ window.MAXNOW_PROJECT_META_DATA = {
       "date": "2026-12-01",
       "title": "新增芭蕾成就",
       "summary": "在概览与课程计划之间新增成就卡。各课型和芭蕾级别独立累计 10、20、50、100、200 节，达标后从雾银逐档进阶到深紫鎏金，软开 100 节的奖励为一件 lululemon。"
-    },
-    {
-      "date": "2026-12-01",
-      "title": "调整芭蕾课程计划布局",
-      "summary": "移除独立课程预约列表，左栏纵向显示抢课助手和本次约课，两组指标各为 2×2。周安排移至右侧并加宽，有手动待上课时在下方独立显示。版本 `1.0.12.17`。"
     }
   ]
 };
