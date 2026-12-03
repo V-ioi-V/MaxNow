@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-03 22:18",
+  "updatedAt": "2026-12-03 22:19",
   "version": "1.0.12.29",
   "versionLabel": "v1.0.12.29",
   "branch": "feature/maxnow-local-server",
-  "commit": "d74f556b",
-  "dirty": true,
-  "dirtyLevel": "code",
-  "deployNote": "feature/maxnow-local-server · commit d74f556b · 有未提交代码改动",
+  "commit": "046e70f9",
+  "dirty": false,
+  "dirtyLevel": "clean",
+  "deployNote": "feature/maxnow-local-server · commit 046e70f9 · 干净",
   "recentUpdates": [
     {
       "date": "2026-12-03",
