@@ -4596,20 +4596,12 @@ const BALLET_ACHIEVEMENT_SKILLS = [
 ];
 // The owner confirmed both skills are still pending. Require fresh confirmation.
 const BALLET_ACHIEVEMENT_SKILL_SETTING = "skill-confirmation:";
-const BALLET_ACHIEVEMENT_EMBLEMS = {
-  swan: '<path d="M20 14c-1-2-4-2-6 0l-2 2c-1-3-1-5 1-8 2-2 1-5-1-5-2 0-3 1-3 3l-2 1 3 1c-3 3-4 7-2 10m-5 0c2-2 5-2 8 0 3 1 7 1 10-2M4 21h15"/>',
-  ribbon: '<path d="M8 19c3 0 5-2 5-5V8a3 3 0 1 1 6 0c0 4-5 7-10 7a4 4 0 0 1 0-8c3 0 4 3 4 6v3c0 2 2 3 5 3"/>',
-  L1: '<path d="M12 18c-5 0-8-3-8-7a3 3 0 0 1 6 0c0 3 2 5 2 7Zm0 0c5 0 8-3 8-7a3 3 0 0 0-6 0c0 3-2 5-2 7Z"/><path d="M9 21h6"/>',
-  "L1.5": '<path d="M4 16c2 0 3-1 5-4l3-4 3 4c2 3 3 4 5 4M4 20c3 0 6-3 8-6 2 3 5 6 8 6"/><path d="M12 3v2"/>',
-  L2: '<path d="m12 3 7 9-7 9-7-9 7-9Zm-7 9h14m-11 0 4 5 4-5"/>',
-  L3: '<path d="M20 10a8 8 0 1 0-8 10c4 0 6-2 6-5 0-2-2-4-4-4s-3 1-3 2 1 2 2 2"/><path d="m17 8 3 2 1-4"/>',
-  L4: '<ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-28 12 12)"/><path d="m12 6 3 6-3 6-3-6 3-6Z"/><circle cx="20" cy="6" r="1.3"/>',
-  L5: '<path d="m4 8 4 3 4-6 4 6 4-3-2 9H6L4 8Zm3 12h10"/><path d="M12 10v3"/>',
-  strength: '<path d="M3 10v4m3-7v10m12-10v10m3-7v4M6 12h12m-9-3v6m6-6v6"/>',
-  pose: '<circle cx="12" cy="5" r="2"/><path d="M3 10q4 3 9 1 5 1 9-4m-9 4-1 5-5 4m5-4 6 4"/>',
-  technique: '<path d="M12 2v6m0 8v6M2 12h6m8 0h6m-10-4 4 4-4 4-4-4Z"/>',
-  "side-split": '<circle cx="12" cy="5" r="2"/><path d="m6 10 6 1 6-1m-6 1v5M3 18l9-2 9 2M3 21h18"/>',
-  "front-split": '<circle cx="13" cy="5" r="2"/><path d="m7 10 6 1 5-3m-5 3-2 5m-8 3 8-3 10 2M3 21h18"/>',
+const BALLET_ACHIEVEMENT_TIER_NAMES = {
+  10: "雾银",
+  20: "冰蓝",
+  50: "紫晶",
+  100: "玫瑰金",
+  200: "鎏金",
 };
 const BALLET_ACHIEVEMENT_STORAGE = "maxnow:ballet-achievement:";
 const balletAchievementPreferences = new Map();
@@ -4648,7 +4640,7 @@ function getBalletAchievementTrack(record) {
   if ((type === "芭蕾" || /芭蕾/u.test(title)) && level && level !== "无级别") return { key: level };
   if (type === "技术技巧" || /技术技巧|足尖|技巧专项/u.test(title)) return { key: "technique" };
   if (!title || title === "未命名课程") return null;
-  return { key: `course:${title}`, title, emblem: "technique" };
+  return { key: `course:${title}`, title, emblem: "studio" };
 }
 
 function getBalletAchievementCards(records, historyAvailable) {
@@ -4667,22 +4659,23 @@ function getBalletAchievementCards(records, historyAvailable) {
   }));
 }
 
-function createBalletAchievementEmblem(emblem) {
-  return `<span class="ballet-achievement-emblem" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${BALLET_ACHIEVEMENT_EMBLEMS[emblem]}</svg></span>`;
+function createBalletAchievementArt(emblem) {
+  const name = emblem.toLowerCase().replace(".", "-");
+  return `<span class="ballet-achievement-art"><img src="./assets/ballet/achievement-pixel-${name}.webp" alt="" width="380" height="252" loading="lazy" decoding="async"></span>`;
 }
 
 function createBalletAchievementCard(card) {
   const key = escapeHtml(card.key);
   const title = escapeHtml(card.title);
   const { reached, next, count } = card;
-  const current = reached ? `已达 ${reached} 节` : "待点亮";
+  const current = reached ? `${BALLET_ACHIEVEMENT_TIER_NAMES[reached]} · ${reached} 节` : "待点亮";
   const status = count === null ? "等待训练记录" : next ? `还差 ${next - count} 节` : "最高档";
   const reward = BALLET_ACHIEVEMENT_REWARD;
   const rewardSetting = `reward:${reward.track}:${reward.target}`;
   const rewardUnlocked = card.key === reward.track && reached >= reward.target;
   const rewardClaimed = rewardUnlocked && getBalletAchievementPreference(rewardSetting) === "true";
   return `<article class="ballet-achievement-card" data-course-achievement="${key}" data-emblem="${card.emblem}" data-tier="${reached ?? 10}" data-unlocked="${Boolean(reached)}">
-    <header>${createBalletAchievementEmblem(card.emblem)}<h4>${title}</h4><span class="ballet-achievement-rank">${current}</span></header>
+    <header>${createBalletAchievementArt(card.emblem)}<h4>${title}</h4><span class="ballet-achievement-rank">${current}</span></header>
     <div class="ballet-achievement-progress-line"><strong>${count === null ? "—" : next ? `${count} / ${next} 节` : `${count} 节`}</strong><span>${status}</span></div>
     <div class="ballet-achievement-control">${count === null ? "" : `<progress aria-label="${title}进度" value="${next ? count : reached}" max="${next ?? reached}"></progress>`}</div>
     ${rewardUnlocked ? `<div class="ballet-achievement-reward"><p>100 节奖励 · ${escapeHtml(reward.label)}</p>
@@ -4697,7 +4690,7 @@ function createBalletAchievementSkill(skill, unlocked) {
     return `<label><input type="checkbox" aria-label="${skill.title} · ${label}" data-achievement-setting="${setting}"${checked ? " checked" : ""}> ${label}</label>`;
   });
   return `<article class="ballet-achievement-card" data-emblem="${skill.emblem}" data-tier="${unlocked ? 200 : 10}" data-skill="true" data-unlocked="${unlocked}">
-    <header>${createBalletAchievementEmblem(skill.emblem)}<h4>${skill.title}</h4><span class="ballet-achievement-rank">${unlocked ? "已达成" : "待达成"}</span></header>
+    <header>${createBalletAchievementArt(skill.emblem)}<h4>${skill.title}</h4><span class="ballet-achievement-rank">${unlocked ? "已达成" : "待达成"}</span></header>
     <div class="ballet-achievement-progress-line"><strong>动作成就</strong></div>
     <div class="ballet-achievement-control"><div class="ballet-achievement-actions">${checks.join("")}</div></div>
   </article>`;
