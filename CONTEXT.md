@@ -1,5 +1,9 @@
 # MaxNow 上下文总览
 
+## 闻道会话探针切换（2026-12-03）
+
+新机 `124.156.230.138` 已接管每 20 分钟一次的只读闻道会话检查，旧机的探针与自动交接已暂停。周日自动抢课仍在两台机器排程。详见 `SERVER_RUNBOOK.md`。
+
 ## 当前服务器入口（2026-12-03）
 
 本机通过 `ssh maxnow` 连接 `ubuntu@124.156.230.138`。已核实新机部署目录 `/var/www/maxnow-dashboard`、Nginx、Dash 认证和 OpenClaw Gateway。连接与只读检查见 `SERVER_RUNBOOK.md`。
