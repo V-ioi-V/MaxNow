@@ -4710,7 +4710,16 @@ function layoutBalletAchievements(grid) {
   if (grid.style.getPropertyValue("--ballet-achievement-columns") !== String(columns)) {
     grid.style.setProperty("--ballet-achievement-columns", columns);
   }
-  courses.forEach((card, index) => card.toggleAttribute("data-preview-hidden", index >= previewCount - skillCount));
+  const courseLimit = previewCount - skillCount;
+  courses.forEach((card, index) => card.toggleAttribute("data-preview-hidden", index >= courseLimit));
+  const firstExtra = courses[courseLimit] ?? null;
+  const pendingSkills = [...grid.querySelectorAll('[data-skill="true"][data-unlocked="false"]')];
+  if (pendingSkills.length && pendingSkills.at(-1).nextElementSibling !== firstExtra) {
+    const focus = document.activeElement;
+    // Keep the summary cards together so expanding only appends rows.
+    pendingSkills.forEach((card) => grid.insertBefore(card, firstExtra));
+    if (pendingSkills.some((card) => card.contains(focus))) focus.focus({ preventScroll: true });
+  }
   qs("#ballet-achievement-toggle").hidden = previewCount >= grid.childElementCount;
 }
 
