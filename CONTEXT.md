@@ -1,5 +1,9 @@
 # MaxNow 上下文总览
 
+## 当前服务器入口（2026-12-03）
+
+本机通过 `ssh maxnow` 连接 `ubuntu@124.156.230.138`。已核实新机部署目录 `/var/www/maxnow-dashboard`、Nginx、Dash 认证和 OpenClaw Gateway。连接与只读检查见 `SERVER_RUNBOOK.md`。
+
 ## 2026-11-22 周一、周二预约取消
 
 11/23–11/24 圈选的三条预约和一条排队均已取消。闻道独立实时复核保留 11/25–11/28 的五条预约和一条排队，MaxNow 芭蕾页于北京时间 14:39:53 同步成功。详见 `SERVER_RUNBOOK.md`。

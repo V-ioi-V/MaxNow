@@ -18,11 +18,11 @@ Always query Wenda live through the MaxNow server. Never read `dash/data/ballet.
 3. From outside the server, run:
 
 ```bash
-ssh -o BatchMode=yes -o ConnectTimeout=10 ubuntu@43.160.240.244 \
+ssh -o BatchMode=yes -o ConnectTimeout=10 ubuntu@124.156.230.138 \
   "cd /var/www/maxnow-dashboard && scripts/run_ballet_live_query.sh <scope> [--from-date YYYY-MM-DD] [--through-date YYYY-MM-DD]"
 ```
 
-When already running on the MaxNow server, omit SSH and run the command after changing to `/var/www/maxnow-dashboard`.
+On the Owner's Windows computer, `ssh maxnow` selects the same host. When already running on the MaxNow server, omit SSH and run the command after changing to `/var/www/maxnow-dashboard`.
 
 Examples:
 
@@ -107,7 +107,7 @@ For the Sunday fast path, follow the production target rules in `WENDA_BOOKING_A
 To query the automation plan and safe result ledger, run:
 
 ```bash
-ssh -o BatchMode=yes -o ConnectTimeout=10 ubuntu@43.160.240.244 \
+ssh -o BatchMode=yes -o ConnectTimeout=10 ubuntu@124.156.230.138 \
   "cd /var/www/maxnow-dashboard && scripts/run_ballet_booking_fast.sh status"
 ```
 

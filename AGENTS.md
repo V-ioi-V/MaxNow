@@ -18,6 +18,7 @@ Read this file before making code changes in this repository.
 - When UI elements are meant to align in one row, verify geometry in the browser or DOM measurements, including same top, same bottom, same height, and no horizontal overflow; do not rely on visual placement alone.
 - Read `CONTEXT.md` when the task depends on project direction, context strategy, automation scope, or next-step planning.
 - Read `ROADMAP.md` when the task asks what remains, what to do next, or how to sequence work.
+- Use the Windows SSH alias `maxnow` for the current MaxNow server. See `SERVER_RUNBOOK.md` for the current host and paths.
 - Read `SERVER_RUNBOOK.md` before operating the MaxNow server over SSH or changing nginx/server deployment state.
 - For any Wenda course query or mutation, or any change to Wenda booking / waitlist / cancellation / transfer scripts, runners, configuration, or systemd entrypoints, read `WENDA_BOOKING_AGENT.md` completely first and update it in the same branch when those entrypoints change.
 - For OpenClaw behavior, read `openclaw/maxnow-dashboard/SKILL.md`.

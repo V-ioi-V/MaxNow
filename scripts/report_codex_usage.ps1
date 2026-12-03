@@ -4,7 +4,7 @@ param(
     [switch]$NoCommit,
     [switch]$NoDeploy,
     [switch]$AllowDirty,
-    [string]$RemoteHost = "ubuntu@43.160.240.244",
+    [string]$RemoteHost = "maxnow",
     [string]$IdentityFile = "$env:USERPROFILE\.ssh\id_ed25519"
 )
 

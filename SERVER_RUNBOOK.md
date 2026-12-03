@@ -1,5 +1,11 @@
 # MaxNow 服务器操作说明
 
+## 2026-12-03 本机管理入口切换
+
+- Windows 上的 `ssh maxnow` 连接 `ubuntu@124.156.230.138`（`VM-0-7-ubuntu`）。旧主机 `43.160.240.244` 只在 Owner 明确要求时按地址显式连接。
+- 新机的 `/var/www/maxnow-dashboard` 和实时闻道 runner 已就位。只读验证新机上的 Dash 首页、Dash 数据和 Blog 首页依次返回 302、401、200，并确认 OpenClaw Gateway 监听回环端口 12123。远端 Codex CLI 在常用安装路径中未找到。
+- 上述验证覆盖本机连接和新机源站。域名解析、数据完整性和闻道会话需分别验证。
+
 ## 2026-12-02 成就卡全宽面板内保持紧凑
 
 - 静态发布 `1.0.12.28` 使用 `app.js?v=295`、`styles.css?v=315`。保留生产芭蕾 JSON / JS 快照，更新静态文件和项目元信息。
@@ -375,7 +381,9 @@ Owner 确认 10:00–11:30 李俊大教室芭蕾 L1 入门已完成。等待 `/r
 ## 服务器
 
 ```text
-Host: 43.160.240.244
+Host: 124.156.230.138
+SSH alias (Owner Windows): maxnow
+Port: 22
 User: ubuntu
 Domain: dash.maxnow.cn
 Repo root: /var/www/maxnow-dashboard
@@ -387,13 +395,13 @@ Web server: nginx
 本地 Windows 连接命令：
 
 ```powershell
-ssh -i "$env:USERPROFILE\.ssh\id_ed25519" ubuntu@43.160.240.244
+ssh maxnow
 ```
 
 一条命令执行远程检查：
 
 ```powershell
-ssh -i "$env:USERPROFILE\.ssh\id_ed25519" ubuntu@43.160.240.244 "hostname && whoami && uptime"
+ssh maxnow "hostname && whoami && uptime"
 ```
 
 如果 SSH 在 `kex_exchange_identification` 阶段断开，先检查本地是否走了代理 / TUN 网卡。之前失败原因是 SSH 流量走了 `Meta` 代理网卡；关闭代理后，连接从 `WLAN` 出口恢复正常。
@@ -479,7 +487,7 @@ Gateway service -> UMask=0077
 Control UI 不再支持从公网直接打开。需要临时维护时，从 Owner 已获准的网络建立 SSH 隧道，并保持 Gateway 仍为 loopback：
 
 ```powershell
-ssh -i "$env:USERPROFILE\.ssh\id_ed25519" -L 12123:127.0.0.1:12123 ubuntu@43.160.240.244
+ssh -L 12123:127.0.0.1:12123 maxnow
 ```
 
 本次配置和脚本修改前的 root-only 备份：
@@ -795,7 +803,7 @@ scripts/run_ballet_live_query.sh attendance --from-date 2026-07-01 --through-dat
 scripts/run_ballet_live_query.sh membership
 ```
 
-从 Owner 电脑调用时固定先 SSH 到 `ubuntu@43.160.240.244`，再在仓库根目录运行同一入口。成功结果必须同时包含 `source: wenda-live`、`status: success`、`live: true` 和当前 `fetchedAt`；任何失败都明确表示本次没有实时数据，禁止回退缓存。
+从 Owner 电脑调用时先使用 `ssh maxnow`，再在仓库根目录运行同一入口。成功结果必须同时包含 `source: wenda-live`、`status: success`、`live: true` 和当前 `fetchedAt`；任何失败都明确表示本次没有实时数据，禁止回退缓存。
 
 运行器为每次查询创建 `--collect` 临时 systemd unit，通过 `LoadCredentialEncrypted` 把 `/etc/credstore.encrypted/maxnow-ballet-wenda.cred` 解密到 unit 专属 `%d` 目录。unit 使用 `DynamicUser`、`ProtectSystem=strict`、`ProtectHome=yes`、`NoNewPrivileges`、空 capability 集和 120 秒运行上限；命令结束后 unit 与解密凭据目录一并清理。查询脚本不接受输出文件或状态目录，不读取 / 写入 Dashboard 缓存和私有账本。
 
@@ -1981,7 +1989,7 @@ kex_exchange_identification: Connection closed by remote host
 排查：
 
 ```powershell
-Test-NetConnection 43.160.240.244 -Port 22 | Format-List
+Test-NetConnection 124.156.230.138 -Port 22 | Format-List
 ```
 
 如果 `InterfaceAlias` 是代理 / TUN 网卡，先关闭代理或让 SSH 直连。
@@ -2114,7 +2122,7 @@ sudo systemctl restart maxnow-auth.service
 需要验证源站无法绕过时，从可信管理机运行：
 
 ```bash
-curl --resolve dash.maxnow.cn:443:43.160.240.244 -I https://dash.maxnow.cn/data/dashboard.json
+curl --resolve dash.maxnow.cn:443:124.156.230.138 -I https://dash.maxnow.cn/data/dashboard.json
 ```
 
 未认证 `/data/` 仍应返回 401。紧急回滚只能恢复已知备份并先执行 `sudo nginx -t`；不要只保护首页，也不要让 `/data/` 单独公开。若认证服务异常，nginx 必须失败关闭并拒绝 Dash，不能临时绕过 `auth_request`。

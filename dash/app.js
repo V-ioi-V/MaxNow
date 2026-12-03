@@ -5970,8 +5970,8 @@ function renderCloud() {
     {
       key: "host",
       name: "Host",
-      value: "43.160.240.244",
-      note: "ubuntu / Tencent Cloud Singapore",
+      value: "124.156.230.138",
+      note: "ubuntu / Tencent Cloud",
     },
     {
       key: "site",
