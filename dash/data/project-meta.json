@@ -1,14 +1,19 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-03 22:19",
-  "version": "1.0.12.29",
-  "versionLabel": "v1.0.12.29",
-  "branch": "feature/maxnow-local-server",
-  "commit": "046e70f9",
+  "updatedAt": "2026-12-03 22:30",
+  "version": "1.0.12.30",
+  "versionLabel": "v1.0.12.30",
+  "branch": "feature/wenda-probe-cutover",
+  "commit": "0c78d406",
   "dirty": false,
   "dirtyLevel": "clean",
-  "deployNote": "feature/maxnow-local-server · commit 046e70f9 · 干净",
+  "deployNote": "feature/wenda-probe-cutover · commit 0c78d406 · 干净",
   "recentUpdates": [
+    {
+      "date": "2026-12-03",
+      "title": "闻道会话探针切换到新机",
+      "summary": "新机接管每 20 分钟的只读会话检查，首次认证已通过，旧机探针和自动启动入口已暂停。版本 `1.0.12.30`。"
+    },
     {
       "date": "2026-12-03",
       "title": "本机 MaxNow 服务器入口切换",
@@ -28,11 +33,6 @@
       "date": "2026-12-02",
       "title": "新增芭蕾总次数成就",
       "summary": "新增天鹅徽章卡，使用训练概览的累计已完成课次，按 10、20、50、100、200 节升级。版本 `1.0.12.26`。"
-    },
-    {
-      "date": "2026-12-02",
-      "title": "对齐芭蕾成就卡",
-      "summary": "标题栏和卡片网格使用同一内容宽度，同行徽章、名称、状态、进度文字和控件共享行轨道。版本 `1.0.12.25`。"
     }
   ]
 }
