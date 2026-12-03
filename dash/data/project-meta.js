@@ -1,14 +1,19 @@
 window.MAXNOW_PROJECT_META_DATA = {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-03 22:46",
-  "version": "1.0.12.31",
-  "versionLabel": "v1.0.12.31",
-  "branch": "feature/ballet-pixel-cards",
-  "commit": "66173736",
+  "updatedAt": "2026-12-03 23:00",
+  "version": "1.0.12.32",
+  "versionLabel": "v1.0.12.32",
+  "branch": "bugfix/ballet-achievement-toggle-layout",
+  "commit": "66e97368",
   "dirty": true,
   "dirtyLevel": "generated",
-  "deployNote": "feature/ballet-pixel-cards · commit 66173736 · 运行数据已更新",
+  "deployNote": "bugfix/ballet-achievement-toggle-layout · commit 66e97368 · 运行数据已更新",
   "recentUpdates": [
+    {
+      "date": "2026-12-03",
+      "title": "固定芭蕾成就摘要位置",
+      "summary": "展开「全部成就」仅在摘要下方追加课型卡，收起后保留原位。横叉和竖叉在两种状态下使用相同卡位。版本 `1.0.12.32`。"
+    },
     {
       "date": "2026-12-03",
       "title": "芭蕾像素收藏卡",
@@ -28,11 +33,6 @@ window.MAXNOW_PROJECT_META_DATA = {
       "date": "2026-12-02",
       "title": "成就卡在全宽面板中保持紧凑",
       "summary": "桌面成就卡最大宽度为 194px，宽屏自动增加同排卡片以铺满可用空间。版本 `1.0.12.28`。"
-    },
-    {
-      "date": "2026-12-02",
-      "title": "芭蕾成就区铺满面板",
-      "summary": "标题栏与成就卡网格使用面板全部内容宽度，左右保留统一内边距。版本 `1.0.12.27`。"
     }
   ]
 };
