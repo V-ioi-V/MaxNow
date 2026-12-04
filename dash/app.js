@@ -5641,14 +5641,6 @@ function updateBalletTimetableTeacher(days = getBalletTimetableDays()) {
 function renderBalletTimetable() {
   hideBalletCourseTooltip();
   const timetable = balletData.timetable || {};
-  const refreshed = qs("#ballet-timetable-updated-at");
-  if (refreshed) {
-    const label = formatBalletSessionTimestamp(timetable.dataAsOf);
-    refreshed.textContent = `刷新时间 ${label}`;
-    if (label !== "--") refreshed.dateTime = timetable.dataAsOf;
-    else refreshed.removeAttribute("datetime");
-    refreshed.title = "课表实际读取时间；缓存最多复用 5 分钟，使用缓存不会推进此时间。";
-  }
   const days = getBalletTimetableDays().sort((a, b) => String(a.date).localeCompare(String(b.date)));
   const grid = qs("#ballet-timetable-grid");
   const mobile = qs("#ballet-timetable-mobile");

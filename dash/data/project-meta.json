@@ -1,14 +1,19 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-04 10:24",
-  "version": "1.0.12.36",
-  "versionLabel": "v1.0.12.36",
-  "branch": "bugfix/ballet-card-flip-order",
-  "commit": "3faaf0e9",
+  "updatedAt": "2026-12-04 18:25",
+  "version": "1.0.12.37",
+  "versionLabel": "v1.0.12.37",
+  "branch": "bugfix/remove-timetable-refresh-time",
+  "commit": "50013d16",
   "dirty": true,
   "dirtyLevel": "code",
-  "deployNote": "bugfix/ballet-card-flip-order · commit 3faaf0e9 · 有未提交代码改动",
+  "deployNote": "bugfix/remove-timetable-refresh-time · commit 50013d16 · 有未提交代码改动",
   "recentUpdates": [
+    {
+      "date": "2026-12-04",
+      "title": "移除本周课表刷新时间",
+      "summary": "移除芭蕾页「本周课程表」右上角的刷新时间。版本 `1.0.12.37`。"
+    },
     {
       "date": "2026-12-04",
       "title": "芭蕾成就整卡翻转并按档位排序",
@@ -28,11 +33,6 @@
       "date": "2026-12-04",
       "title": "芭蕾成就新增课程总次数",
       "summary": "成就区新增课程总次数统计卡，使用已完成训练记录。横叉和竖叉改为只读展示，完成后由 Owner 告知。版本 `1.0.12.33`。"
-    },
-    {
-      "date": "2026-12-03",
-      "title": "固定芭蕾成就摘要位置",
-      "summary": "展开「全部成就」仅在摘要下方追加课型卡，收起后保留原位。横叉和竖叉在两种状态下使用相同卡位。版本 `1.0.12.32`。"
     }
   ]
 }
