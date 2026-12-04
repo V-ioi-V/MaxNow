@@ -4350,7 +4350,7 @@ body[data-view="ricky"] .topbar-ricky-status {
   --tier-base: #dcd0d9;
   position: relative;
   display: grid;
-  grid-row: span 6;
+  grid-row: span 7;
   grid-template-rows: subgrid;
   row-gap: 3px;
   min-width: 0;
@@ -4587,13 +4587,13 @@ body[data-view="ricky"] .topbar-ricky-status {
 }
 
 .ballet-achievement-progress-line {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  align-content: start;
-  justify-content: center;
+  display: grid;
+  grid-row: span 2;
+  grid-template-rows: subgrid;
+  justify-items: center;
+  align-items: start;
   text-align: center;
-  gap: 2px 6px;
+  row-gap: 2px;
 }
 
 .ballet-achievement-control {
