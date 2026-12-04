@@ -4727,41 +4727,64 @@ function createBalletAchievementCard(card, flippedCards) {
   </article>`;
 }
 
-function createBalletAchievementSkill({ title, emblem, completedOn }, flippedCards) {
+function createBalletAchievementSkill({ title, emblem, completedOn, reached }, flippedCards) {
   const completed = Boolean(completedOn);
   const front = `<header>${createBalletAchievementArt(emblem)}<h4>${title}</h4><span class="ballet-achievement-rank">${completed ? "已达成" : "待达成"}</span></header>
     <div class="ballet-achievement-progress-line"><strong>动作成就</strong></div>`;
   const back = completed ? `<p><time datetime="${completedOn}">${completedOn}</time></p>` : "<p>待达成</p>";
-  return `<article class="ballet-achievement-card" data-emblem="${emblem}" data-tier="${completed ? 200 : 10}" data-skill="true" data-unlocked="${completed}">
+  return `<article class="ballet-achievement-card" data-emblem="${emblem}" data-tier="${reached ?? 10}" data-skill="true" data-unlocked="${completed}">
     ${createBalletAchievementFaces(emblem, title, front, back, flippedCards.has(emblem))}
   </article>`;
 }
 
 function layoutBalletAchievements(grid) {
   if (!grid.clientWidth) return;
-  const courses = [...grid.querySelectorAll("[data-course-achievement]")];
-  const skillCount = grid.childElementCount - courses.length;
   const styles = getComputedStyle(grid);
   const gap = parseFloat(styles.columnGap);
   const cardWidth = parseFloat(styles.getPropertyValue("--ballet-achievement-card-width"));
   if (!Number.isFinite(gap) || !Number.isFinite(cardWidth)) return;
   const columns = Math.min(grid.childElementCount, Math.max(2, Math.round((grid.clientWidth + gap) / (cardWidth + gap))));
-  const minimumPreview = BALLET_ACHIEVEMENT_TOTALS.length * 2 + skillCount;
-  const previewCount = Math.ceil(minimumPreview / columns) * columns;
+  const previewCount = Math.ceil(6 / columns) * columns;
   if (grid.style.getPropertyValue("--ballet-achievement-columns") !== String(columns)) {
     grid.style.setProperty("--ballet-achievement-columns", columns);
   }
-  const courseLimit = previewCount - skillCount;
-  courses.forEach((card, index) => card.toggleAttribute("data-preview-hidden", index >= courseLimit));
-  const firstExtra = courses[courseLimit] ?? null;
-  const pendingSkills = [...grid.querySelectorAll('[data-skill="true"][data-unlocked="false"]')];
-  if (pendingSkills.length && pendingSkills.at(-1).nextElementSibling !== firstExtra) {
-    const focus = document.activeElement;
-    // Keep the summary cards together so expanding only appends rows.
-    pendingSkills.forEach((card) => grid.insertBefore(card, firstExtra));
-    if (pendingSkills.some((card) => card.contains(focus))) focus.focus({ preventScroll: true });
-  }
+  [...grid.children].forEach((card, index) => card.toggleAttribute("data-preview-hidden", index >= previewCount));
   qs("#ballet-achievement-toggle").hidden = previewCount >= grid.childElementCount;
+}
+
+function flipBalletAchievementCard(button) {
+  const card = button.closest(".ballet-achievement-card");
+  if (card.hasAttribute("data-turning")) return;
+  const front = card.querySelector(".ballet-achievement-front");
+  const back = card.querySelector(".ballet-achievement-back");
+  const flipped = button.getAttribute("aria-expanded") !== "true";
+  button.setAttribute("aria-expanded", String(flipped));
+  const showFace = () => {
+    front.inert = flipped;
+    front.setAttribute("aria-hidden", String(flipped));
+    back.hidden = !flipped;
+  };
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    showFace();
+    return;
+  }
+
+  // Switch faces at the edge so the card frame turns with its contents.
+  card.setAttribute("data-turning", "");
+  const perspective = "perspective(700px)";
+  const flat = { transform: `${perspective} rotateY(0deg)` };
+  const angle = flipped ? 90 : -90;
+  const turn = card.animate([flat, { transform: `${perspective} rotateY(${angle}deg)` }],
+    { duration: 150, easing: "ease-in", fill: "forwards" });
+  turn.onfinish = () => {
+    showFace();
+    if (card.isConnected) {
+      const reveal = card.animate([{ transform: `${perspective} rotateY(${-angle}deg)` }, flat],
+        { duration: 150, easing: "ease-out" });
+      reveal.onfinish = () => card.removeAttribute("data-turning");
+    }
+    turn.cancel();
+  };
 }
 
 function renderBalletAchievements() {
@@ -4775,23 +4798,22 @@ function renderBalletAchievements() {
   const historyAvailable = Array.isArray(balletData.records) &&
     Number.isFinite(Date.parse(String(balletData.dataAsOf || balletData.sync?.lastSuccessAt || "")));
   const cards = getBalletAchievementCards(getBalletCompletedTrainingRecords(), historyAvailable);
-  const unlockedSkills = [];
-  const pendingSkills = [];
-  for (const skill of BALLET_ACHIEVEMENT_SKILLS) {
-    const destination = skill.completedOn ? unlockedSkills : pendingSkills;
-    destination.push(createBalletAchievementSkill(skill, flippedCards));
-  }
-  const courseCards = cards.map((card) => createBalletAchievementCard(card, flippedCards));
-  const highlights = [...unlockedSkills, ...courseCards, ...pendingSkills];
+  const skills = BALLET_ACHIEVEMENT_SKILLS.map((skill) => ({
+    ...skill,
+    reached: skill.completedOn ? BALLET_ACHIEVEMENT_TIERS.at(-1) : undefined,
+  }));
+  const achievements = [...cards, ...skills].sort((left, right) => (right.reached ?? 0) - (left.reached ?? 0));
   const grid = qs("#ballet-achievement-highlights");
-  grid.innerHTML = highlights.join("");
+  grid.innerHTML = achievements.map((card) => card.metric
+    ? createBalletAchievementCard(card, flippedCards)
+    : createBalletAchievementSkill(card, flippedCards)).join("");
   layoutBalletAchievements(grid);
   if (!balletAchievementResizeObserver) {
     balletAchievementResizeObserver = new ResizeObserver(() => layoutBalletAchievements(grid));
     balletAchievementResizeObserver.observe(grid);
   }
-  const unlocked = cards.filter((card) => card.reached).length;
-  setText("#ballet-achievement-count", `已点亮 ${unlocked + unlockedSkills.length} / ${cards.length + BALLET_ACHIEVEMENT_SKILLS.length}`);
+  const unlocked = achievements.filter((card) => card.reached).length;
+  setText("#ballet-achievement-count", `已点亮 ${unlocked} / ${achievements.length}`);
   const toggle = qs("#ballet-achievement-toggle");
   toggle.onclick = () => {
     const expanded = toggle.getAttribute("aria-expanded") !== "true";
@@ -4804,16 +4826,7 @@ function renderBalletAchievements() {
   }
   grid.onclick = (event) => {
     const button = event.target.closest("[data-achievement-flip]");
-    if (!button) return;
-    const card = button.closest(".ballet-achievement-card");
-    const front = card.querySelector(".ballet-achievement-front");
-    const back = card.querySelector(".ballet-achievement-back");
-    const flipped = button.getAttribute("aria-expanded") !== "true";
-    button.setAttribute("aria-expanded", String(flipped));
-    front.inert = flipped;
-    front.setAttribute("aria-hidden", String(flipped));
-    back.hidden = !flipped;
-    card.dataset.flipped = String(flipped);
+    if (button) flipBalletAchievementCard(button);
   };
   panel.onchange = (event) => {
     const input = event.target.closest("input[data-achievement-setting]");

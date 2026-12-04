@@ -1,14 +1,19 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-04 10:17",
-  "version": "1.0.12.35",
-  "versionLabel": "v1.0.12.35",
-  "branch": "feature/ballet-achievement-milestones",
-  "commit": "5c57700e",
+  "updatedAt": "2026-12-04 10:24",
+  "version": "1.0.12.36",
+  "versionLabel": "v1.0.12.36",
+  "branch": "bugfix/ballet-card-flip-order",
+  "commit": "3faaf0e9",
   "dirty": true,
   "dirtyLevel": "code",
-  "deployNote": "feature/ballet-achievement-milestones · commit 5c57700e · 有未提交代码改动",
+  "deployNote": "bugfix/ballet-card-flip-order · commit 3faaf0e9 · 有未提交代码改动",
   "recentUpdates": [
+    {
+      "date": "2026-12-04",
+      "title": "芭蕾成就整卡翻转并按档位排序",
+      "summary": "去掉卡面翻转角标，点击后边框、背景和内容一起翻转。节数、课时和动作成就都按各自已达档位从高到低排列。版本 `1.0.12.36`。"
+    },
     {
       "date": "2026-12-04",
       "title": "芭蕾成就新增课时和达成日期",
@@ -28,11 +33,6 @@
       "date": "2026-12-03",
       "title": "固定芭蕾成就摘要位置",
       "summary": "展开「全部成就」仅在摘要下方追加课型卡，收起后保留原位。横叉和竖叉在两种状态下使用相同卡位。版本 `1.0.12.32`。"
-    },
-    {
-      "date": "2026-12-03",
-      "title": "芭蕾像素收藏卡",
-      "summary": "课型、总次数和动作成就使用专属像素插画。灰阶印样显示待达成，达标后点亮档位色，高阶卡加入箔面微光。桌面单卡最大 194px，窄屏两列。版本 `1.0.12.31`。"
     }
   ]
 }
