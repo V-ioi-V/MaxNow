@@ -1,14 +1,19 @@
 window.MAXNOW_PROJECT_META_DATA = {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-03 23:00",
-  "version": "1.0.12.32",
-  "versionLabel": "v1.0.12.32",
-  "branch": "bugfix/ballet-achievement-toggle-layout",
-  "commit": "66e97368",
+  "updatedAt": "2026-12-04 10:02",
+  "version": "1.0.12.33",
+  "versionLabel": "v1.0.12.33",
+  "branch": "feature/ballet-course-total",
+  "commit": "a5183ef6",
   "dirty": true,
-  "dirtyLevel": "generated",
-  "deployNote": "bugfix/ballet-achievement-toggle-layout · commit 66e97368 · 运行数据已更新",
+  "dirtyLevel": "code",
+  "deployNote": "feature/ballet-course-total · commit a5183ef6 · 有未提交代码改动",
   "recentUpdates": [
+    {
+      "date": "2026-12-04",
+      "title": "芭蕾成就新增课程总次数",
+      "summary": "成就区新增课程总次数统计卡，使用已完成训练记录。横叉和竖叉改为只读展示，完成后由 Owner 告知。版本 `1.0.12.33`。"
+    },
     {
       "date": "2026-12-03",
       "title": "固定芭蕾成就摘要位置",
@@ -28,11 +33,6 @@ window.MAXNOW_PROJECT_META_DATA = {
       "date": "2026-12-03",
       "title": "本机 MaxNow 服务器入口切换",
       "summary": "本机 SSH 默认连接 `124.156.230.138`，同步更新运维手册、Agent 规则、闻道入口和云服务页的主机信息。版本 `1.0.12.29`。"
-    },
-    {
-      "date": "2026-12-02",
-      "title": "成就卡在全宽面板中保持紧凑",
-      "summary": "桌面成就卡最大宽度为 194px，宽屏自动增加同排卡片以铺满可用空间。版本 `1.0.12.28`。"
     }
   ]
 };

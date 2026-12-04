@@ -4591,11 +4591,9 @@ const BALLET_ACHIEVEMENT_TRACKS = [
 ];
 const BALLET_ACHIEVEMENT_REWARD = { track: "soft-open", target: 100, label: "一件 lululemon" };
 const BALLET_ACHIEVEMENT_SKILLS = [
-  { title: "横叉", emblem: "side-split", checks: [["side-split", "确认完成"]] },
-  { title: "竖叉", emblem: "front-split", checks: [["left-split", "左腿"], ["right-split", "右腿"]] },
+  { title: "横叉", emblem: "side-split", completed: false },
+  { title: "竖叉", emblem: "front-split", completed: false },
 ];
-// The owner confirmed both skills are still pending. Require fresh confirmation.
-const BALLET_ACHIEVEMENT_SKILL_SETTING = "skill-confirmation:";
 const BALLET_ACHIEVEMENT_TIER_NAMES = {
   10: "雾银",
   20: "冰蓝",
@@ -4683,16 +4681,10 @@ function createBalletAchievementCard(card) {
   </article>`;
 }
 
-function createBalletAchievementSkill(skill, unlocked) {
-  const checks = skill.checks.map(([key, label]) => {
-    const setting = BALLET_ACHIEVEMENT_SKILL_SETTING + key;
-    const checked = getBalletAchievementPreference(setting) === "true";
-    return `<label><input type="checkbox" aria-label="${skill.title} · ${label}" data-achievement-setting="${setting}"${checked ? " checked" : ""}> ${label}</label>`;
-  });
-  return `<article class="ballet-achievement-card" data-emblem="${skill.emblem}" data-tier="${unlocked ? 200 : 10}" data-skill="true" data-unlocked="${unlocked}">
-    <header>${createBalletAchievementArt(skill.emblem)}<h4>${skill.title}</h4><span class="ballet-achievement-rank">${unlocked ? "已达成" : "待达成"}</span></header>
+function createBalletAchievementSkill({ title, emblem, completed }) {
+  return `<article class="ballet-achievement-card" data-emblem="${emblem}" data-tier="${completed ? 200 : 10}" data-skill="true" data-unlocked="${completed}">
+    <header>${createBalletAchievementArt(emblem)}<h4>${title}</h4><span class="ballet-achievement-rank">${completed ? "已达成" : "待达成"}</span></header>
     <div class="ballet-achievement-progress-line"><strong>动作成就</strong></div>
-    <div class="ballet-achievement-control"><div class="ballet-achievement-actions">${checks.join("")}</div></div>
   </article>`;
 }
 
@@ -4715,10 +4707,8 @@ function layoutBalletAchievements(grid) {
   const firstExtra = courses[courseLimit] ?? null;
   const pendingSkills = [...grid.querySelectorAll('[data-skill="true"][data-unlocked="false"]')];
   if (pendingSkills.length && pendingSkills.at(-1).nextElementSibling !== firstExtra) {
-    const focus = document.activeElement;
     // Keep the summary cards together so expanding only appends rows.
     pendingSkills.forEach((card) => grid.insertBefore(card, firstExtra));
-    if (pendingSkills.some((card) => card.contains(focus))) focus.focus({ preventScroll: true });
   }
   qs("#ballet-achievement-toggle").hidden = previewCount >= grid.childElementCount;
 }
@@ -4730,15 +4720,15 @@ function renderBalletAchievements() {
   const focusKey = panel.contains(focus) ? focus.dataset.achievementSetting : null;
   const historyAvailable = Array.isArray(balletData.records) &&
     Number.isFinite(Date.parse(String(balletData.dataAsOf || balletData.sync?.lastSuccessAt || "")));
-  const cards = getBalletAchievementCards(getBalletCompletedTrainingRecords(), historyAvailable)
+  const completedRecords = getBalletCompletedTrainingRecords();
+  setText("#ballet-achievement-total", historyAvailable ? `${completedRecords.length} 节` : "—");
+  const cards = getBalletAchievementCards(completedRecords, historyAvailable)
     .sort((left, right) => (right.reached ?? 0) - (left.reached ?? 0) || right.count - left.count);
   const unlockedSkills = [];
   const pendingSkills = [];
   for (const skill of BALLET_ACHIEVEMENT_SKILLS) {
-    const unlocked = skill.checks.every(([key]) =>
-      getBalletAchievementPreference(BALLET_ACHIEVEMENT_SKILL_SETTING + key) === "true");
-    const destination = unlocked ? unlockedSkills : pendingSkills;
-    destination.push(createBalletAchievementSkill(skill, unlocked));
+    const destination = skill.completed ? unlockedSkills : pendingSkills;
+    destination.push(createBalletAchievementSkill(skill));
   }
   const courseCards = cards.map(createBalletAchievementCard);
   const highlights = [...unlockedSkills, ...courseCards, ...pendingSkills];
