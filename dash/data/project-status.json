@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
   "source": "ROADMAP.md",
-  "sourceUpdatedAt": "2026-12-04 10:02",
-  "generatedAt": "2026-12-04 10:02",
+  "sourceUpdatedAt": "2026-12-04 10:08",
+  "generatedAt": "2026-12-04 10:08",
   "staleAfterHours": 168,
-  "sourceFingerprint": "97a5101760de1f40ada8b114b2943f7103a0c8faa5b2a9a49390e38eccb10f25",
+  "sourceFingerprint": "4312f89a8ec56905006755004af7e26e0b942542dec322e6bf274d252525fbe9",
   "mainlines": [
     {
       "title": "规划个人博客发布链路",

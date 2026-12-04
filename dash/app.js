@@ -4649,7 +4649,7 @@ function getBalletAchievementCards(records, historyAvailable) {
     if (!tracks.has(track.key)) tracks.set(track.key, { ...track, count: 0 });
     tracks.get(track.key).count += 1;
   }
-  const total = { key: "training-total", title: "芭蕾总次数", emblem: "swan", count: records.length };
+  const total = { key: "training-total", title: "课程总次数", emblem: "swan", count: records.length };
   return [total, ...tracks.values()].map(({ key, title, emblem, count }) => ({
     key, title, emblem, count: historyAvailable ? count : null,
     reached: historyAvailable ? BALLET_ACHIEVEMENT_TIERS.findLast((target) => target <= count) : undefined,
@@ -4696,9 +4696,8 @@ function layoutBalletAchievements(grid) {
   const gap = parseFloat(styles.columnGap);
   const cardWidth = parseFloat(styles.getPropertyValue("--ballet-achievement-card-width"));
   if (!Number.isFinite(gap) || !Number.isFinite(cardWidth)) return;
-  const desktop = window.matchMedia("(min-width: 1101px)").matches;
-  const columns = Math.min(grid.childElementCount, Math.max(6, Math.round((grid.clientWidth + gap) / (cardWidth + gap))));
-  const previewCount = desktop ? columns : 4;
+  const columns = Math.min(grid.childElementCount, Math.max(2, Math.round((grid.clientWidth + gap) / (cardWidth + gap))));
+  const previewCount = columns < 4 ? columns * 2 : columns;
   if (grid.style.getPropertyValue("--ballet-achievement-columns") !== String(columns)) {
     grid.style.setProperty("--ballet-achievement-columns", columns);
   }
@@ -4720,9 +4719,7 @@ function renderBalletAchievements() {
   const focusKey = panel.contains(focus) ? focus.dataset.achievementSetting : null;
   const historyAvailable = Array.isArray(balletData.records) &&
     Number.isFinite(Date.parse(String(balletData.dataAsOf || balletData.sync?.lastSuccessAt || "")));
-  const completedRecords = getBalletCompletedTrainingRecords();
-  setText("#ballet-achievement-total", historyAvailable ? `${completedRecords.length} 节` : "—");
-  const cards = getBalletAchievementCards(completedRecords, historyAvailable)
+  const cards = getBalletAchievementCards(getBalletCompletedTrainingRecords(), historyAvailable)
     .sort((left, right) => (right.reached ?? 0) - (left.reached ?? 0) || right.count - left.count);
   const unlockedSkills = [];
   const pendingSkills = [];

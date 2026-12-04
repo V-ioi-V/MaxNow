@@ -1,14 +1,19 @@
 window.MAXNOW_PROJECT_META_DATA = {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-04 10:02",
-  "version": "1.0.12.33",
-  "versionLabel": "v1.0.12.33",
-  "branch": "feature/ballet-course-total",
-  "commit": "a5183ef6",
+  "updatedAt": "2026-12-04 10:09",
+  "version": "1.0.12.34",
+  "versionLabel": "v1.0.12.34",
+  "branch": "bugfix/ballet-course-total-achievement",
+  "commit": "aee05e1a",
   "dirty": true,
   "dirtyLevel": "code",
-  "deployNote": "feature/ballet-course-total · commit a5183ef6 · 有未提交代码改动",
+  "deployNote": "bugfix/ballet-course-total-achievement · commit aee05e1a · 有未提交代码改动",
   "recentUpdates": [
+    {
+      "date": "2026-12-04",
+      "title": "更正课程总次数成就并缩小卡片",
+      "summary": "将「课程总次数」放在天鹅成就卡内，沿用已完成课次的档位和进度。成就卡宽度上限从 194px 调整为 146px，同排显示更多卡片。版本 `1.0.12.34`。"
+    },
     {
       "date": "2026-12-04",
       "title": "芭蕾成就新增课程总次数",
@@ -28,11 +33,6 @@ window.MAXNOW_PROJECT_META_DATA = {
       "date": "2026-12-03",
       "title": "闻道会话探针切换到新机",
       "summary": "新机接管每 20 分钟的只读会话检查，首次认证已通过，旧机探针和自动启动入口已暂停。版本 `1.0.12.30`。"
-    },
-    {
-      "date": "2026-12-03",
-      "title": "本机 MaxNow 服务器入口切换",
-      "summary": "本机 SSH 默认连接 `124.156.230.138`，同步更新运维手册、Agent 规则、闻道入口和云服务页的主机信息。版本 `1.0.12.29`。"
     }
   ]
 };
