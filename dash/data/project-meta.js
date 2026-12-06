@@ -1,14 +1,19 @@
 window.MAXNOW_PROJECT_META_DATA = {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-04 18:42",
-  "version": "1.0.12.38",
-  "versionLabel": "v1.0.12.38",
-  "branch": "bugfix/ballet-achievement-progress-lines",
-  "commit": "42a3d730",
+  "updatedAt": "2026-12-06 10:23",
+  "version": "1.0.12.39",
+  "versionLabel": "v1.0.12.39",
+  "branch": "feature/manual-ballet-plan-1206",
+  "commit": "5c4e496b",
   "dirty": true,
   "dirtyLevel": "code",
-  "deployNote": "bugfix/ballet-achievement-progress-lines · commit 42a3d730 · 有未提交代码改动",
+  "deployNote": "feature/manual-ballet-plan-1206 · commit 5c4e496b · 有未提交代码改动",
   "recentUpdates": [
+    {
+      "date": "2026-12-06",
+      "title": "登记一节芭蕾待上课",
+      "summary": "将 12 月 6 日 10:00–11:30 李俊在大教室的「芭蕾L1-入门」登记为手动待上课。生产账本与页面数据均核对为一条，训练统计待课后确认。版本 `1.0.12.39`。"
+    },
     {
       "date": "2026-12-04",
       "title": "芭蕾成就剩余进度统一另起一行",
@@ -28,11 +33,6 @@ window.MAXNOW_PROJECT_META_DATA = {
       "date": "2026-12-04",
       "title": "芭蕾成就新增课时和达成日期",
       "summary": "训练总量、芭蕾专项和各课型各设节数与课时成就。芭蕾专项汇总 L1、L1.5、L2、L3、L4，成就区移除 L5。翻面可查看首次达到各档位的日期。版本 `1.0.12.35`。"
-    },
-    {
-      "date": "2026-12-04",
-      "title": "更正课程总次数成就并缩小卡片",
-      "summary": "将「课程总次数」放在天鹅成就卡内，沿用已完成课次的档位和进度。成就卡宽度上限从 194px 调整为 146px，同排显示更多卡片。版本 `1.0.12.34`。"
     }
   ]
 };
