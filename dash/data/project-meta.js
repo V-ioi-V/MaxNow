@@ -1,14 +1,19 @@
 window.MAXNOW_PROJECT_META_DATA = {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-06 10:23",
-  "version": "1.0.12.39",
-  "versionLabel": "v1.0.12.39",
-  "branch": "feature/manual-ballet-plan-1206",
-  "commit": "5c4e496b",
+  "updatedAt": "2026-12-06 10:26",
+  "version": "1.0.12.40",
+  "versionLabel": "v1.0.12.40",
+  "branch": "feature/confirm-ballet-attendance-1206",
+  "commit": "c6e5ca2e",
   "dirty": true,
   "dirtyLevel": "code",
-  "deployNote": "feature/manual-ballet-plan-1206 · commit 5c4e496b · 有未提交代码改动",
+  "deployNote": "feature/confirm-ballet-attendance-1206 · commit c6e5ca2e · 有未提交代码改动",
   "recentUpdates": [
+    {
+      "date": "2026-12-06",
+      "title": "确认芭蕾出勤",
+      "summary": "Owner 确认已完成 12 月 6 日李俊的芭蕾 L1 入门课，原手动计划转为已上课。累计增加 1 节、90 分钟，达到 69 节、91.5 小时。版本 `1.0.12.40`。"
+    },
     {
       "date": "2026-12-06",
       "title": "登记一节芭蕾待上课",
@@ -28,11 +33,6 @@ window.MAXNOW_PROJECT_META_DATA = {
       "date": "2026-12-04",
       "title": "芭蕾成就整卡翻转并按档位排序",
       "summary": "去掉卡面翻转角标，点击后边框、背景和内容一起翻转。节数、课时和动作成就都按各自已达档位从高到低排列。版本 `1.0.12.36`。"
-    },
-    {
-      "date": "2026-12-04",
-      "title": "芭蕾成就新增课时和达成日期",
-      "summary": "训练总量、芭蕾专项和各课型各设节数与课时成就。芭蕾专项汇总 L1、L1.5、L2、L3、L4，成就区移除 L5。翻面可查看首次达到各档位的日期。版本 `1.0.12.35`。"
     }
   ]
 };
