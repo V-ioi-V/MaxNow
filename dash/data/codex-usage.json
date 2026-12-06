@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-06 01:03",
+  "updatedAt": "2026-12-06 10:13",
   "timezone": "Asia/Shanghai",
   "currency": "USD",
   "pricingBasis": "openai-api-equivalent",
@@ -7,29 +7,29 @@
   "pricingStale": false,
   "sinceDays": 3650,
   "summary": {
-    "inputTokens": 159772464,
-    "outputTokens": 346216,
-    "cacheReadTokens": 157395328,
-    "cacheBaseTokens": 159772464,
-    "totalTokens": 160118680,
-    "estimatedCostUsd": 100.969824,
-    "runs": 15,
-    "activeSeconds": 11055,
-    "completedTurns": 100
+    "inputTokens": 158121981,
+    "outputTokens": 334569,
+    "cacheReadTokens": 155831424,
+    "cacheBaseTokens": 158121981,
+    "totalTokens": 158456550,
+    "estimatedCostUsd": 99.405567,
+    "runs": 14,
+    "activeSeconds": 10803,
+    "completedTurns": 94
   },
   "sources": [
     {
       "key": "codex-windows",
       "label": "Codex Windows",
-      "inputTokens": 159772464,
-      "outputTokens": 346216,
-      "cacheReadTokens": 157395328,
-      "cacheBaseTokens": 159772464,
-      "totalTokens": 160118680,
-      "estimatedCostUsd": 100.969824,
-      "runs": 15,
-      "activeSeconds": 11055,
-      "completedTurns": 100
+      "inputTokens": 158121981,
+      "outputTokens": 334569,
+      "cacheReadTokens": 155831424,
+      "cacheBaseTokens": 158121981,
+      "totalTokens": 158456550,
+      "estimatedCostUsd": 99.405567,
+      "runs": 14,
+      "activeSeconds": 10803,
+      "completedTurns": 94
     }
   ],
   "days": [
@@ -339,58 +339,6 @@
           "runs": 1,
           "activeSeconds": 340,
           "completedTurns": 1,
-          "pricingEstimated": true,
-          "pricingModel": "gpt-5.5"
-        }
-      ],
-      "pricingEstimated": true
-    },
-    {
-      "date": "2026-11-28",
-      "sources": [
-        "codex-windows"
-      ],
-      "inputTokens": 1650483,
-      "outputTokens": 11647,
-      "cacheReadTokens": 1563904,
-      "cacheBaseTokens": 1650483,
-      "totalTokens": 1662130,
-      "estimatedCostUsd": 1.564257,
-      "runs": 1,
-      "activeSeconds": 252,
-      "completedTurns": 6,
-      "byModel": [
-        {
-          "model": "gpt-5.5",
-          "provider": "openai",
-          "openrouterModel": null,
-          "inputTokens": 1650483,
-          "outputTokens": 11647,
-          "cacheReadTokens": 1563904,
-          "cacheBaseTokens": 1650483,
-          "totalTokens": 1662130,
-          "estimatedCostUsd": 1.564257,
-          "runs": 1,
-          "activeSeconds": 252,
-          "completedTurns": 6,
-          "pricingEstimated": true,
-          "pricingModel": "gpt-5.5"
-        }
-      ],
-      "byTask": [
-        {
-          "kind": "codex-session",
-          "label": "ronbay-hr-efficiency-platform",
-          "model": "gpt-5.5",
-          "inputTokens": 1650483,
-          "outputTokens": 11647,
-          "cacheReadTokens": 1563904,
-          "cacheBaseTokens": 1650483,
-          "totalTokens": 1662130,
-          "estimatedCostUsd": 1.564257,
-          "runs": 1,
-          "activeSeconds": 252,
-          "completedTurns": 6,
           "pricingEstimated": true,
           "pricingModel": "gpt-5.5"
         }
@@ -846,38 +794,6 @@
         }
       ],
       "estimatedCostUsd": 1.312225
-    },
-    {
-      "date": "2026-11-28",
-      "timestamp": "2026-11-28T19:56:33+08:00",
-      "source": "codex-windows",
-      "provider": "openai",
-      "model": "gpt-5.5",
-      "openrouterModel": null,
-      "sessionId": "01a221ea-18a3-7221-a31a-a3bf406ec114",
-      "runId": "01a221ea-18a3-7221-a31a-a3bf406ec114:2026-11-28",
-      "kind": "codex-session",
-      "label": "ronbay-hr-efficiency-platform",
-      "inputTokens": 1650483,
-      "outputTokens": 11647,
-      "cacheReadTokens": 1563904,
-      "cacheBaseTokens": 1650483,
-      "reasoningOutputTokens": 612,
-      "totalTokens": 1662130,
-      "pricingEstimated": true,
-      "pricingModel": "gpt-5.5",
-      "contextWindow": 475000,
-      "tokenCountEvents": 32,
-      "activeSeconds": 252,
-      "completedTurns": 6,
-      "activeByDate": [
-        {
-          "date": "2026-11-28",
-          "activeSeconds": 252,
-          "completedTurns": 6
-        }
-      ],
-      "estimatedCostUsd": 1.564257
     }
   ],
   "pricingSnapshot": [
