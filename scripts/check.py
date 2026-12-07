@@ -377,7 +377,7 @@ def check_ballet_booking_fast():
     config = load_json(ROOT / "config/ballet-booking-fast.json")
     rules = config.get("selectionRules", [])
     if (
-        config.get("schemaVersion") != 15
+        config.get("schemaVersion") != 16
         or not rules
         or config.get("priorityCourses")
         != [
@@ -385,7 +385,7 @@ def check_ballet_booking_fast():
             {"courseType": "soft_open", "level": "none"},
             {"courseType": "ballet", "level": "L1.5"},
         ]
-        or config.get("priorityWeekdays") != [0, 1, 2, 3, 4, 5]
+        or config.get("priorityWeekdays") != [1, 2, 3, 4, 5]
         or config.get("venuePriority") != ["大教室", "小教室"]
         or config.get("teacherPriority") != []
         or config.get("emptyTeacherAs") != ""
@@ -393,7 +393,7 @@ def check_ballet_booking_fast():
         or config.get("unknownVerificationSeconds") != [0.8, 2, 4]
         or config.get("weekdayEndTimes") != {"5": "19:10"}
         or any(
-            rule.get("weekdays") != [0, 1, 2, 3, 4, 5]
+            rule.get("weekdays") != [1, 2, 3, 4, 5]
             or "teacher" in rule
             or "venue" in rule
             for rule in rules
@@ -432,13 +432,13 @@ def check_ballet_booking_fast():
         or {item.get("teacher") for item in data.get("targets", [])}
         != {"不限老师"}
         or data.get("priorityOrder")
-        != ["周一", "周二", "周三", "周四", "周五", "周六"]
+        != ["周二", "周三", "周四", "周五", "周六"]
         or data.get("coursePriorityOrder")
         != ["芭蕾 L2", "软开 / 软开课", "芭蕾 L1.5"]
         or not str(data.get("prioritySummary", "")).startswith(
-            "按周一至周六逐日处理，每天依次为芭蕾 L2 → 软开 / 软开课 → 芭蕾 L1.5；"
+            "按周二至周六逐日处理，每天依次为芭蕾 L2 → 软开 / 软开课 → 芭蕾 L1.5；"
             "所有日期不限老师，同课型按开始时间排序；"
-            "工作日仅 18:40 后、周六仅 19:10 前结束；"
+            "周二至周五仅 18:40 后、周六仅 19:10 前结束；"
             "软开严格排除软开专项 / 软开-胯；教室按大教室 > 小教室兜底"
         )
         or {item.get("venue") for item in data.get("targets", [])}
@@ -446,7 +446,7 @@ def check_ballet_booking_fast():
         or [(item.get("weekday"), item.get("course")) for item in data.get("targets", [])]
         != [
             (weekday, course)
-            for weekday in ["周一", "周二", "周三", "周四", "周五", "周六"]
+            for weekday in ["周二", "周三", "周四", "周五", "周六"]
             for course in ["芭蕾 L2", "软开", "芭蕾 L1.5"]
         ]
         or any(
@@ -545,7 +545,7 @@ def check_ballet_booking_fast():
         "allowWaitlist=true",
         "Teacher is display-only and must not affect matching",
         "可预约则预约，可排队则候补",
-        "Monday through Friday",
+        "Tuesday through Friday",
         "软开专项【前后腿】",
     )
     calendar_lines = [line for line in timer.splitlines() if line.startswith("OnCalendar=")]
@@ -1774,9 +1774,9 @@ def check_secondary_view_style():
     if any(not (digits_root / digits[digit]["file"]).is_file() for digit in "0123456789"):
         raise ValueError("secondary views: ballet weekly cover digit PNG is missing")
     if (
-        "styles.css?v=321" not in dashboard_html
+        "styles.css?v=322" not in dashboard_html
         or "styles.css?v=127" not in login_html
-        or "app.js?v=303" not in dashboard_html
+        or "app.js?v=304" not in dashboard_html
     ):
         raise ValueError("secondary views: stylesheet cache version is stale")
     if (
@@ -2033,7 +2033,7 @@ def check_data_health_contract():
     )
     if any(value not in dashboard_js for value in required_frontend):
         raise ValueError("data health: frontend state or last-good fallback is incomplete")
-    if "app.js?v=303" not in dashboard_html:
+    if "app.js?v=304" not in dashboard_html:
         raise ValueError("data health: script cache version is stale")
     if (
         'cache: force ? "no-store" : "default"' not in dashboard_js

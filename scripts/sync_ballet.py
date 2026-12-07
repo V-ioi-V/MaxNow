@@ -89,6 +89,7 @@ ATTENDANCE_TEACHER_OVERRIDES = {
 }
 ATTENDANCE_EXCLUSIONS = {
     ("2026-08-18", "19:45", "21:15", "芭蕾L1-入门", "大教室"),
+    ("2026-12-07", "19:45", "21:15", "芭蕾L2-零基础", "大教室"),
 }
 
 COURSE_TYPE_ORDER = (
@@ -2348,6 +2349,11 @@ def build_read_model(
         },
         "summary": summary,
         "records": [_public_record(item) for item in records],
+        "transferredRecords": [
+            {**_public_record(item), "attendanceStatus": "transferred"}
+            for item in ledger.get("records", [])
+            if is_attendance_excluded(item)
+        ],
         "manualPlans": [_public_record(item) for item in manual_plans],
         "aggregates": aggregates,
         "upcoming": {

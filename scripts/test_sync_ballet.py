@@ -741,27 +741,27 @@ class BalletSyncTests(unittest.TestCase):
         transferred = ballet.normalize_attendance(
             ballet.parse_detail(
                 detail_html(
-                    course="芭蕾L1-入门",
-                    day="2026-08-18",
+                    course="芭蕾L2-零基础",
+                    day="2026-12-07",
                     time_text="19:45~21:15",
-                    teacher="申昊清",
+                    teacher="张瀚泽",
                     venue="大教室",
                 ),
                 "10007",
             ),
-            "2026-08-19T00:10:00+08:00",
+            "2026-12-08T00:10:00+08:00",
         )
         attended = ballet.normalize_attendance(
             ballet.parse_detail(
                 detail_html(
                     course="软开课",
-                    day="2026-08-18",
+                    day="2026-12-07",
                     time_text="18:45~19:45",
-                    teacher="申昊清",
+                    teacher="张瀚泽",
                 ),
                 "10008",
             ),
-            "2026-08-19T00:10:00+08:00",
+            "2026-12-08T00:10:00+08:00",
         )
         ledger = ballet.empty_ledger()
         ledger["records"] = [transferred, attended]
@@ -771,7 +771,7 @@ class BalletSyncTests(unittest.TestCase):
             ballet.empty_membership(),
             ballet.empty_timetable(),
             ballet.empty_sync_state(),
-            datetime.fromisoformat("2026-08-19T00:10:00+08:00"),
+            datetime.fromisoformat("2026-12-08T00:10:00+08:00"),
         )
 
         self.assertNotIn("weeklyBrief", model)
@@ -784,7 +784,12 @@ class BalletSyncTests(unittest.TestCase):
             ["软开课"],
         )
 
-        same_course_next_day = {**transferred, "date": "2026-08-19"}
+        self.assertEqual(len(model["transferredRecords"]), 1)
+        self.assertEqual(model["transferredRecords"][0]["attendanceStatus"], "transferred")
+        self.assertEqual(transferred["attendanceStatus"], "attended")
+        self.assertFalse(ballet.is_attendance_excluded({**transferred, "venue": "小教室"}))
+
+        same_course_next_day = {**transferred, "date": "2026-12-08"}
         self.assertFalse(ballet.is_attendance_excluded(same_course_next_day))
 
     def test_smart_refresh_reuses_history_and_short_timetable_cache(self):

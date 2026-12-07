@@ -1,14 +1,19 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-06 10:26",
-  "version": "1.0.12.40",
-  "versionLabel": "v1.0.12.40",
-  "branch": "feature/confirm-ballet-attendance-1206",
-  "commit": "c6e5ca2e",
+  "updatedAt": "2026-12-07 22:13",
+  "version": "1.0.12.41",
+  "versionLabel": "v1.0.12.41",
+  "branch": "feature/ballet-skip-mondays",
+  "commit": "8a057b01",
   "dirty": true,
   "dirtyLevel": "code",
-  "deployNote": "feature/confirm-ballet-attendance-1206 · commit c6e5ca2e · 有未提交代码改动",
+  "deployNote": "feature/ballet-skip-mondays · commit 8a057b01 · 有未提交代码改动",
   "recentUpdates": [
+    {
+      "date": "2026-12-07",
+      "title": "芭蕾转出与停抢周一",
+      "summary": "将 12 月 7 日 19:45–21:15 张瀚泽在大教室的「芭蕾L2-零基础」记为已转出，从训练次数和时长中排除。"
+    },
     {
       "date": "2026-12-06",
       "title": "确认芭蕾出勤",
@@ -28,11 +33,6 @@
       "date": "2026-12-04",
       "title": "移除本周课表刷新时间",
       "summary": "移除芭蕾页「本周课程表」右上角的刷新时间。版本 `1.0.12.37`。"
-    },
-    {
-      "date": "2026-12-04",
-      "title": "芭蕾成就整卡翻转并按档位排序",
-      "summary": "去掉卡面翻转角标，点击后边框、背景和内容一起翻转。节数、课时和动作成就都按各自已达档位从高到低排列。版本 `1.0.12.36`。"
     }
   ]
 }

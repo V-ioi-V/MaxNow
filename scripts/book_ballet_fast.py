@@ -353,7 +353,7 @@ def load_config(path: Path) -> dict[str, Any]:
         raise FastBookingFailure("configuration_error")
     if (
         not isinstance(data, dict)
-        or data.get("schemaVersion") != 15
+        or data.get("schemaVersion") != 16
         or data.get("timezone") != "Asia/Shanghai"
         or not isinstance(data.get("enabled"), bool)
         or not isinstance(data.get("allowWaitlist"), bool)
@@ -391,7 +391,7 @@ def load_config(path: Path) -> dict[str, Any]:
     ):
         raise FastBookingFailure("configuration_error")
     priorities = data["priorityWeekdays"]
-    if priorities != [0, 1, 2, 3, 4, 5]:
+    if priorities != [1, 2, 3, 4, 5]:
         raise FastBookingFailure("configuration_error")
     course_priorities = data["priorityCourses"]
     expected_course_priorities = [
@@ -406,7 +406,6 @@ def load_config(path: Path) -> dict[str, Any]:
     if data["teacherPriority"] != [] or data["emptyTeacherAs"] != "":
         raise FastBookingFailure("configuration_error")
     expected_start_times = {
-        "0": "18:40",
         "1": "18:40",
         "2": "18:40",
         "3": "18:40",
@@ -430,7 +429,7 @@ def load_config(path: Path) -> dict[str, Any]:
             not isinstance(rule["key"], str)
             or not rule["key"]
             or rule["key"] in keys
-            or rule["weekdays"] != [0, 1, 2, 3, 4, 5]
+            or rule["weekdays"] != priorities
             or rule["courseType"] not in COURSE_TYPE_LABELS
             or rule["level"] not in {"none", "L1", "L1.5", "L2", "L3", "L4"}
             or (
@@ -1579,11 +1578,11 @@ def build_public(
         "schedule": "每周日 14:20（北京时间）",
         "planMode": "weekly-rules",
         "coursePriorityOrder": ["芭蕾 L2", "软开 / 软开课", "芭蕾 L1.5"],
-        "priorityOrder": ["周一", "周二", "周三", "周四", "周五", "周六"],
+        "priorityOrder": [WEEKDAY_LABELS[day] for day in config["priorityWeekdays"]],
         "prioritySummary": (
-            "按周一至周六逐日处理，每天依次为芭蕾 L2 → 软开 / 软开课 → 芭蕾 L1.5；"
+            "按周二至周六逐日处理，每天依次为芭蕾 L2 → 软开 / 软开课 → 芭蕾 L1.5；"
             "所有日期不限老师，同课型按开始时间排序；"
-            f"工作日仅 18:40 后、周六仅 {config['weekdayEndTimes']['5']} 前结束；"
+            f"周二至周五仅 18:40 后、周六仅 {config['weekdayEndTimes']['5']} 前结束；"
             "软开严格排除软开专项 / 软开-胯；教室按大教室 > 小教室兜底；"
             "仅使用已激活的课程卡，按到期日由近到远顺延；仅有未激活卡适用时请手动激活"
         ),

@@ -380,11 +380,11 @@ class FastBookingTests(unittest.TestCase):
             )
 
         wait.assert_called_once_with(self.release + timedelta(minutes=1))
-        self.assertEqual(len(empty_requests), 24)
+        self.assertEqual(len(empty_requests), 20)
         self.assertEqual(set(source.timetable_requests_by_date), set(empty_requests))
-        self.assertEqual(list(source.timetable_requests_by_date.values()), [1] * 6)
-        self.assertEqual(result["mutationAttempts"], 18)
-        self.assertEqual(len(set(source.mutation_order)), 18)
+        self.assertEqual(list(source.timetable_requests_by_date.values()), [1] * 5)
+        self.assertEqual(result["mutationAttempts"], 15)
+        self.assertEqual(len(set(source.mutation_order)), 15)
         self.assertIn("lateDiscoveryRetryAt", result["timings"])
         self.assertEqual(state["totalRuns"], 1)
 
@@ -399,13 +399,13 @@ class FastBookingTests(unittest.TestCase):
             )
 
         wait.assert_called_once_with(self.release + timedelta(minutes=1))
-        self.assertEqual(request.call_count, 30)
+        self.assertEqual(request.call_count, 25)
         self.assertEqual(result["records"], [])
         self.assertEqual(result["mutationAttempts"], 0)
 
     def test_published_non_target_courses_do_not_trigger_retry(self):
         source = FakeFastSource(progressive_all_after_requests={
-            f"2026-08-{day:02d}": 4 for day in range(3, 9)
+            f"2026-08-{day:02d}": 4 for day in range(4, 9)
         })
         with patch.object(fast, "wait_until") as wait:
             result, _ = fast.run_fast(
@@ -425,7 +425,7 @@ class FastBookingTests(unittest.TestCase):
                 execute=False, sleeper=lambda _: None,
             )
         wait.assert_not_called()
-        self.assertEqual(request.call_count, 24)
+        self.assertEqual(request.call_count, 20)
         self.assertEqual(result["mutationAttempts"], 0)
 
     def test_auth_failure_during_late_retry_stops_before_booking(self):
@@ -459,12 +459,12 @@ class FastBookingTests(unittest.TestCase):
         targets = fast.materialize_targets(config(), self.release)
         self.assertEqual(
             [target["key"] for target in targets],
-            [f"{course}-{day}" for day in range(6)
+            [f"{course}-{day}" for day in range(1, 6)
              for course in ["ballet-l2", "soft-open", "ballet-l1-5"]],
         )
         self.assertEqual(
             [target["date"] for target in targets],
-            [day for day in ["2026-08-03", "2026-08-04", "2026-08-05",
+            [day for day in ["2026-08-04", "2026-08-05",
                              "2026-08-06", "2026-08-07", "2026-08-08"]
              for _ in range(3)],
         )
@@ -479,7 +479,7 @@ class FastBookingTests(unittest.TestCase):
             for target in planned
         }
         targets = fast.discover_targets(config(), planned, pages)
-        self.assertEqual(len(targets), 18)
+        self.assertEqual(len(targets), 15)
         self.assertEqual(
             {target["_courseName"] for target in targets},
             {"软开", "软开课", "芭蕾 L2", "芭蕾 L1.5"},
@@ -500,7 +500,7 @@ class FastBookingTests(unittest.TestCase):
     def test_l1_is_excluded_and_teacher_never_reorders_start_times(self):
         planned = fast.materialize_targets(config(), self.release)
         pages = {target["date"]: "<html><body>classtable</body></html>" for target in planned}
-        pages["2026-08-03"] = "".join(
+        pages["2026-08-04"] = "".join(
             timetable_html(course=course, time_text=times, teacher=teacher,
                            venue="大教室", status="4 / 10")
             for course, times, teacher in [
@@ -517,14 +517,14 @@ class FastBookingTests(unittest.TestCase):
     def test_same_room_multiple_teachers_remain_ambiguous(self):
         planned = fast.materialize_targets(config(), self.release)
         pages = {target["date"]: "<html><body>classtable</body></html>" for target in planned}
-        pages["2026-08-03"] = "".join(
+        pages["2026-08-04"] = "".join(
             timetable_html(course="芭蕾 L2", time_text="18:45 ~ 20:15",
                            teacher=teacher, venue="大教室", status="4 / 10")
             for teacher in ["李俊", "王嘉豪"]
         )
         targets = fast.discover_targets(config(), planned, pages)
         self.assertEqual(len(targets), 1)
-        candidates = fast.timetable_candidates(None, targets[0], prefetched_text=pages["2026-08-03"])
+        candidates = fast.timetable_candidates(None, targets[0], prefetched_text=pages["2026-08-04"])
         self.assertEqual(len(candidates), 2)
 
     def test_saturday_cutoff_uses_end_time_before_1910(self):
@@ -563,7 +563,7 @@ class FastBookingTests(unittest.TestCase):
 
     def test_weekday_cutoff_still_includes_1840(self):
         target = next(t for t in fast.materialize_targets(config(), self.release)
-                      if t["weekday"] == 0 and t["level"] == "L2")
+                      if t["weekday"] == 1 and t["level"] == "L2")
         record = {
             "date": target["date"],
             "courseType": "ballet",
@@ -685,12 +685,13 @@ class FastBookingTests(unittest.TestCase):
             self.release,
             execute=True,
         )
-        self.assertEqual(source.mutation_count, 18)
+        self.assertEqual(source.mutation_count, 15)
+        self.assertNotIn("2026-08-03", source.timetable_requests_by_date)
         self.assertEqual(
             [record["status"] for record in result["records"]],
-            ["booked"] * 18,
+            ["booked"] * 15,
         )
-        self.assertEqual(state["totalBooked"], 18)
+        self.assertEqual(state["totalBooked"], 15)
         self.assertEqual(state["totalRuns"], 1)
         self.assertEqual(len(state["runTimingHistory"]), 1)
         self.assertEqual(
@@ -701,12 +702,12 @@ class FastBookingTests(unittest.TestCase):
             state["runTimingHistory"][0]["criticalPathMilliseconds"],
             result["criticalPathMilliseconds"],
         )
-        self.assertGreaterEqual(result["requestsMade"], 79)
+        self.assertGreaterEqual(result["requestsMade"], 65)
         self.assertEqual(
             source.mutation_order,
             [
                 f"{course}-{day}-{times}-0"
-                for day in ["2026-08-03", "2026-08-04", "2026-08-05",
+                for day in ["2026-08-04", "2026-08-05",
                             "2026-08-06", "2026-08-07", "2026-08-08"]
                 for course, times in (
                     [("ballet-l2", "1300-1430"), ("soft-open", "1000-1100"), ("ballet-l1-5", "1430-1600")]
@@ -730,16 +731,16 @@ class FastBookingTests(unittest.TestCase):
             [record["status"] for record in result["records"]],
             [
                 "unknown_result",
-                *(["booked"] * 17),
+                *(["booked"] * 14),
             ],
         )
-        self.assertEqual(source.mutation_count, 18)
+        self.assertEqual(source.mutation_count, 15)
         self.assertEqual(result["records"][0]["attempts"], 1)
         self.assertEqual(result["status"], "partial")
-        self.assertEqual(state["totalBooked"], 17)
+        self.assertEqual(state["totalBooked"], 14)
 
     def test_unknown_result_is_verified_later_without_duplicate_mutation(self):
-        target_key = "ballet-l2-2026-08-03-1945-2115-0"
+        target_key = "ballet-l2-2026-08-04-1945-2115-0"
         source = FakeFastSource(
             unknown_on_mutation=1,
             queue_target_keys={target_key},
@@ -754,7 +755,7 @@ class FastBookingTests(unittest.TestCase):
             execute=True,
             sleeper=lambda _: None,
         )
-        self.assertEqual(source.mutation_count, 18)
+        self.assertEqual(source.mutation_count, 15)
         self.assertEqual(result["records"][0]["status"], "waitlisted")
         self.assertEqual(result["records"][0]["verificationAttempts"], 3)
         self.assertTrue(result["records"][0]["verified"])
@@ -776,9 +777,9 @@ class FastBookingTests(unittest.TestCase):
             execute=True,
             sleeper=lambda _: None,
         )
-        self.assertEqual(source.mutation_count, 18)
-        self.assertEqual([record["status"] for record in result["records"]], ["booked"] * 18)
-        expected_days = ["2026-08-03", "2026-08-04", "2026-08-05",
+        self.assertEqual(source.mutation_count, 15)
+        self.assertEqual([record["status"] for record in result["records"]], ["booked"] * 15)
+        expected_days = ["2026-08-04", "2026-08-05",
                          "2026-08-06", "2026-08-07", "2026-08-08"]
         self.assertEqual(
             [record["date"] for record in result["records"]],
@@ -790,26 +791,26 @@ class FastBookingTests(unittest.TestCase):
             self.assertTrue(keys[1].startswith("soft-open-" + day))
             self.assertTrue(keys[2].startswith("ballet-l1-5-" + day))
 
-    def test_late_monday_l2_precedes_other_days_even_when_initially_absent(self):
+    def test_late_tuesday_l2_precedes_other_days_even_when_initially_absent(self):
         source = FakeFastSource(
-            progressive_all_after_requests={"2026-08-03": 2},
+            progressive_all_after_requests={"2026-08-04": 2},
         )
         result, _ = fast.run_fast(
             source, config(), fast.default_state(), self.release,
             execute=True, sleeper=lambda _: None,
         )
-        self.assertEqual(source.mutation_count, 18)
-        self.assertEqual(len(set(source.mutation_order)), 18)
+        self.assertEqual(source.mutation_count, 15)
+        self.assertEqual(len(set(source.mutation_order)), 15)
         self.assertEqual(
             [record["date"] for record in result["records"]],
-            [day for day in ["2026-08-03", "2026-08-04", "2026-08-05",
+            [day for day in ["2026-08-04", "2026-08-05",
                              "2026-08-06", "2026-08-07", "2026-08-08"]
              for _ in range(3)],
         )
         self.assertEqual(source.mutation_order[:3], [
-            "ballet-l2-2026-08-03-1945-2115-0",
-            "soft-open-2026-08-03-1845-1945-0",
-            "ballet-l1-5-2026-08-03-2115-2245-0",
+            "ballet-l2-2026-08-04-1945-2115-0",
+            "soft-open-2026-08-04-1845-1945-0",
+            "ballet-l1-5-2026-08-04-2115-2245-0",
         ])
         self.assertEqual(source.max_active_mutation, 1)
 
@@ -830,7 +831,7 @@ class FastBookingTests(unittest.TestCase):
             )
 
         # 任意老师和未标注老师平等；同名同时段仍按教室优先。
-        pages["2026-08-03"] = course_page("王嘉豪", "大教室")
+        pages["2026-08-06"] = course_page("王嘉豪", "大教室")
         pages["2026-08-07"] = course_page("王嘉豪", "大教室")
         pages["2026-08-05"] = course_page("李俊", "大教室")
         pages["2026-08-04"] = (
@@ -847,16 +848,16 @@ class FastBookingTests(unittest.TestCase):
         self.assertEqual(
             [(item["date"], item["_selectedVenue"]) for item in targets],
             [
-                ("2026-08-03", "大教室"),
                 ("2026-08-04", "大教室"),
                 ("2026-08-05", "大教室"),
+                ("2026-08-06", "大教室"),
                 ("2026-08-07", "大教室"),
                 ("2026-08-08", "大教室"),
             ],
         )
         self.assertTrue(all("_selectedTeacherRank" not in item for item in targets))
 
-    def test_monday_l2_pipeline_starts_before_discovery_settles(self):
+    def test_tuesday_l2_pipeline_starts_before_discovery_settles(self):
         settings = config()
         settings["discoveryRefreshSeconds"] = [0.08, 0.1, 0.12]
         source = FakeFastSource(request_delay=0.002)
@@ -889,11 +890,11 @@ class FastBookingTests(unittest.TestCase):
         )
         self.assertEqual(
             [record["status"] for record in result["records"]],
-            ["booked"] * 18,
+            ["booked"] * 15,
         )
         self.assertTrue(all(record["attempts"] == 1 for record in result["records"]))
-        self.assertEqual(source.mutation_count, 18)
-        self.assertEqual(state["totalBooked"], 18)
+        self.assertEqual(source.mutation_count, 15)
+        self.assertEqual(state["totalBooked"], 15)
 
     def test_retries_explicit_notopen_without_blocking_later_courses(self):
         source = FakeFastSource(notopen_mutations=3)
@@ -907,11 +908,11 @@ class FastBookingTests(unittest.TestCase):
         )
         self.assertEqual(
             [record["status"] for record in result["records"]],
-            ["booked"] * 18,
+            ["booked"] * 15,
         )
         self.assertEqual(result["records"][0]["attempts"], 4)
-        self.assertEqual(source.mutation_count, 21)
-        self.assertEqual(state["totalBooked"], 18)
+        self.assertEqual(source.mutation_count, 18)
+        self.assertEqual(state["totalBooked"], 15)
 
     def test_dry_run_never_mutates(self):
         source = FakeFastSource()
@@ -925,13 +926,13 @@ class FastBookingTests(unittest.TestCase):
         self.assertEqual(source.mutation_count, 0)
         self.assertEqual(
             [record["status"] for record in result["records"]],
-            ["ready"] * 18,
+            ["ready"] * 15,
         )
         self.assertEqual(state["totalRuns"], 0)
 
     def test_queue_available_target_joins_waitlist_and_verifies_position(self):
         source = FakeFastSource(
-            queue_target_keys={"ballet-l2-2026-08-03-1945-2115-0"}
+            queue_target_keys={"ballet-l2-2026-08-04-1945-2115-0"}
         )
         result, state = fast.run_fast(
             source,
@@ -940,17 +941,17 @@ class FastBookingTests(unittest.TestCase):
             self.release,
             execute=True,
         )
-        self.assertEqual(source.mutation_count, 18)
+        self.assertEqual(source.mutation_count, 15)
         self.assertEqual(result["records"][0]["status"], "waitlisted")
         self.assertEqual(result["records"][0]["bookingStatus"], "waitlist")
         self.assertEqual(result["records"][0]["waitlistPosition"], 3)
         self.assertTrue(result["records"][0]["verified"])
-        self.assertEqual(state["totalBooked"], 17)
+        self.assertEqual(state["totalBooked"], 14)
         self.assertEqual(state["totalWaitlisted"], 1)
 
     def test_queue_available_target_is_ready_in_dry_run(self):
         source = FakeFastSource(
-            queue_target_keys={"ballet-l2-2026-08-03-1945-2115-0"}
+            queue_target_keys={"ballet-l2-2026-08-04-1945-2115-0"}
         )
         result, state = fast.run_fast(
             source,
@@ -968,7 +969,7 @@ class FastBookingTests(unittest.TestCase):
         disabled = copy.deepcopy(config())
         disabled["allowWaitlist"] = False
         source = FakeFastSource(
-            queue_target_keys={"ballet-l2-2026-08-03-1945-2115-0"}
+            queue_target_keys={"ballet-l2-2026-08-04-1945-2115-0"}
         )
         result, state = fast.run_fast(
             source,
@@ -977,10 +978,10 @@ class FastBookingTests(unittest.TestCase):
             self.release,
             execute=True,
         )
-        self.assertEqual(source.mutation_count, 17)
+        self.assertEqual(source.mutation_count, 14)
         self.assertEqual(result["records"][0]["status"], "not_available")
         self.assertEqual(result["records"][0]["availability"], "queue_available")
-        self.assertEqual(state["totalBooked"], 17)
+        self.assertEqual(state["totalBooked"], 14)
         self.assertEqual(state["totalWaitlisted"], 0)
 
     def test_read_and_preflight_are_bounded_concurrent_but_mutation_is_serial(self):
@@ -996,7 +997,7 @@ class FastBookingTests(unittest.TestCase):
         self.assertEqual(source.max_active_timetable, 3)
         self.assertEqual(source.max_active_preflight, 2)
         self.assertEqual(source.max_active_mutation, 1)
-        self.assertGreaterEqual(source.request_count, 79)
+        self.assertGreaterEqual(source.request_count, 65)
 
     def test_persistent_source_reuses_connection_and_requests_keep_alive(self):
         connection = FakeHttpConnection(

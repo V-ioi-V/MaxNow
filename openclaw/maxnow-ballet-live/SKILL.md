@@ -87,19 +87,19 @@ For multiple exact classes without an owner-specified order, sort them by the pe
 
 The enabled production fast path runs entirely on the MaxNow server. It arms at Sunday 14:19:35 Beijing time, warms the live session, waits until 14:20:00, and submits configured targets sequentially. It does not invoke Codex, this Skill, or SSH on the timing-critical path.
 
-After every production fast-path execution reaches either a successful or failed terminal state, systemd immediately starts the existing GET-only rolling ballet sync so the MaxNow panel reflects the latest booking and waitlist state. This post-run refresh is outside the mutation-critical path and does not change the fast-path result.
+A separate Sunday 14:30 read-only sync refreshes the MaxNow panel with current booking and waitlist data.
 
-After release, the fast path reads Monday through Saturday timetable pages and dynamically discovers every matching occurrence. Each discovered occurrence is an independent failure domain. Match exactly one live course by date, exact discovered course name, course type/level, start/end time, and selected venue. Teacher is display-only and must not affect matching or the occurrence idempotency key, so a substitute teacher does not block a configured rule. Transient pre-mutation failures and an explicit `NOTOPEN` response may be retried three times with short bounded backoff. A course-level failure or ambiguous mutation must not block later targets. Never retry an ambiguous mutation because Wenda may already have accepted it; include it in the final unified live-bookings verification instead. Stop later targets only for a global safety failure such as expired authentication, invalid configuration, or a changed page/endpoint contract.
+After release, the fast path reads Tuesday through Saturday timetable pages and dynamically discovers every matching occurrence. Each discovered occurrence is an independent failure domain. Match exactly one live course by date, exact discovered course name, course type/level, start/end time, and selected venue. Teacher is display-only and must not affect matching or the occurrence idempotency key, so a substitute teacher does not block a configured rule. Transient pre-mutation failures and an explicit `NOTOPEN` response may be retried three times with short bounded backoff. A course-level failure or ambiguous mutation must not block later targets. Never retry an ambiguous mutation because Wenda may already have accepted it; include it in the final unified live-bookings verification instead. Stop later targets only for a global safety failure such as expired authentication, invalid configuration, or a changed page/endpoint contract.
 
 For these configured recurring targets only, `allowWaitlist=true` authorizes the same exact-course fast path to join the waitlist when live availability is `queue_available`. If availability is `available`, book normally. If it is already `booked` or `waitlist`, do not submit again. Final verification must preserve Wenda's actual `bookingStatus` (`booked` or `waitlist`) and a safe positive `waitlistPosition` when present. This authorization does not extend to conversational bookings or any unconfigured class.
 
-Current recurring rules are:
+The fast path processes Tuesday through Saturday in order, with L2, exact-name soft-open, then L1.5 on each day.
 
-- Monday through Friday: every standard ballet L2 occurrence starting at or after 18:40, any teacher.
-- Monday through Friday: every standard ballet L1.5 occurrence starting at or after 18:40, any teacher.
-- Monday through Friday: only a course whose normalized name is exactly `软开` or `软开课` and starts at or after 18:40, any teacher.
+- Tuesday through Friday: every standard ballet L2 occurrence starting at or after 18:40, any teacher.
+- Tuesday through Friday: every standard ballet L1.5 occurrence starting at or after 18:40, any teacher.
+- Tuesday through Friday: only a course whose normalized name is exactly `软开` or `软开课` and starts at or after 18:40, any teacher.
 - Saturday, only classes ending strictly before 19:10: the same standard ballet L2, standard ballet L1.5, and exact-name `软开` / `软开课` rules.
-- Sunday courses are excluded. `软开专项`, `软开专项【前后腿】`, `软开-胯`, and any other merely soft-open-classified near match are excluded.
+- Monday and Sunday courses are excluded. `软开专项`, `软开专项【前后腿】`, `软开-胯`, and any other merely soft-open-classified near match are excluded.
 - For the same occurrence, prefer `大教室`; use `小教室` only when the large-room tier has no match. The selected tier must contain exactly one course.
 
 For the Sunday fast path, follow the production target rules in `WENDA_BOOKING_AGENT.md` and `config/ballet-booking-fast.json`. Preflight expires after fifteen seconds, and selected card rules are rechecked immediately before submission. Actual booking or waitlist mutations must remain strictly serial. When an eligible card needs activation, skip the affected course and continue checking later targets.

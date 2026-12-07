@@ -132,8 +132,8 @@ const fallbackBalletBookingFast =
     enabled: false,
     planMode: "weekly-rules",
     coursePriorityOrder: ["芭蕾 L2", "软开 / 软开课", "芭蕾 L1.5"],
-    priorityOrder: ["周一", "周二", "周三", "周四", "周五", "周六"],
-    prioritySummary: "按周一至周六逐日处理，每天依次为芭蕾 L2 → 软开 / 软开课 → 芭蕾 L1.5；所有日期不限老师，同课型按开始时间排序；工作日仅 18:40 后、周六仅 19:10 前结束；软开严格排除软开专项 / 软开-胯；教室按大教室 > 小教室兜底",
+    priorityOrder: ["周二", "周三", "周四", "周五", "周六"],
+    prioritySummary: "按周二至周六逐日处理，每天依次为芭蕾 L2 → 软开 / 软开课 → 芭蕾 L1.5；所有日期不限老师，同课型按开始时间排序；周二至周五仅 18:40 后、周六仅 19:10 前结束；软开严格排除软开专项 / 软开-胯；教室按大教室 > 小教室兜底",
     targets: [],
     lastStatus: "waiting",
   };
@@ -2848,6 +2848,7 @@ function getBalletPlanRecordStatus(record = {}) {
     already_waitlisted: "候补中",
     waitlist: "候补中",
     attended: "已上完",
+    transferred: "已转出",
   };
   if (labels[bookingStatus]) return { key: bookingStatus, label: labels[bookingStatus] };
   if (BALLET_BOOKING_RECORD_STATUS[bookingStatus]) {
@@ -2929,11 +2930,9 @@ function getBalletBookingSnapshotRecords() {
 
 function getBalletPlanActualRecords() {
   const records = [];
+  const transfers = Array.isArray(balletData.transferredRecords) ? balletData.transferredRecords : [];
+  const transferredKeys = new Set(transfers.map(balletTimetableCourseAndVenueKey));
   const timetableByCourse = new Map();
-  const timetableKey = (record) => {
-    const venue = String(record.venue || "").replace(/\s+/g, "");
-    return venue ? `${balletTimetableCourseKey(record)}|${venue}` : "";
-  };
   const add = (record, source) => {
     const date = balletRecordDate(record);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
@@ -2945,7 +2944,7 @@ function getBalletPlanActualRecords() {
   timetableDays.forEach((day) => {
     (Array.isArray(day.records) ? day.records : []).forEach((record) => {
       const course = { ...record, date: day.date };
-      const key = timetableKey(course);
+      const key = balletTimetableCourseAndVenueKey(course);
       if (key) timetableByCourse.set(key, timetableByCourse.has(key) ? null : course);
       if (["booked", "waitlist", "attended"].includes(String(record.availability || "").toLowerCase())) {
         add(course, "timetable");
@@ -2966,6 +2965,7 @@ function getBalletPlanActualRecords() {
 
   const unique = new Map();
   records.forEach((record) => {
+    if (transferredKeys.has(balletTimetableCourseAndVenueKey(record))) return;
     const key = balletPlanCourseKey(record);
     const current = unique.get(key);
     const sourceOrder = { upcoming: 4, timetable: 3, history: 2, "last-run": 1 };
@@ -2973,8 +2973,8 @@ function getBalletPlanActualRecords() {
       unique.set(key, record);
     }
   });
-  return [...unique.values()].map((record) => {
-    const timetable = timetableByCourse.get(timetableKey(record));
+  return [...unique.values(), ...transfers].map((record) => {
+    const timetable = timetableByCourse.get(balletTimetableCourseAndVenueKey(record));
     if (!timetable || record._planSource === "timetable") return record;
     const { bookedCount, capacity, waitlistCount, bookedAvatarUrls } = timetable;
     return { ...record, bookedCount, capacity, waitlistCount, bookedAvatarUrls };
@@ -3507,6 +3507,11 @@ function balletTimetableCourseKey(record = {}) {
     balletEndTime(record),
     courseName,
   ].join("|");
+}
+
+function balletTimetableCourseAndVenueKey(record = {}) {
+  const venue = String(record.venue || "").replace(/\s+/g, "");
+  return venue ? `${balletTimetableCourseKey(record)}|${venue}` : "";
 }
 
 function getBalletTimetableWaitlistPosition(record = {}) {
@@ -5210,15 +5215,20 @@ function getBalletTimetableStatus(record = {}) {
     available: "可约",
     booked: "已预约",
     attended: "已上完",
+    transferred: "已转出",
     waitlist: "排队中",
     queue_available: "可排队",
     full: "已满",
     cancelled: "已取消",
     past: "已过",
   };
-  const key = isBalletTimetableAttended(record)
-    ? "attended"
-    : String(record.availability || "available").toLowerCase();
+  const roomKey = balletTimetableCourseAndVenueKey(record);
+  const transfers = balletData.transferredRecords;
+  const transferred = roomKey && Array.isArray(transfers)
+    && transfers.some((item) => balletTimetableCourseAndVenueKey(item) === roomKey);
+  const key = transferred ? "transferred"
+    : isBalletTimetableAttended(record) ? "attended"
+      : String(record.availability || "available").toLowerCase();
   const waitlistPosition = key === "waitlist"
     ? getBalletTimetableWaitlistPosition(record)
     : null;

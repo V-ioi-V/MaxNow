@@ -6192,7 +6192,8 @@ body[data-view="ricky"] .topbar-ricky-status {
   --course-border: #687487;
 }
 
-.ballet-timetable-course[data-availability="past"] {
+.ballet-timetable-course[data-availability="past"],
+.ballet-timetable-course[data-availability="transferred"] {
   opacity: 0.68;
 }
 
@@ -6369,7 +6370,8 @@ body[data-view="ricky"] .topbar-ricky-status {
   color: #ffffff;
 }
 
-.ballet-timetable-state[data-availability="past"] {
+.ballet-timetable-state[data-availability="past"],
+.ballet-timetable-state[data-availability="transferred"] {
   border-color: #9b94a4;
   background: #8b8494;
   color: #ffffff;
