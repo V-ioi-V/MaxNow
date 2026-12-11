@@ -1,5 +1,5 @@
 window.MAXNOW_CODEX_MACOS_USAGE_DATA = {
-  "updatedAt": "2026-12-11 14:00",
+  "updatedAt": "2026-12-11 15:00",
   "timezone": "Asia/Shanghai",
   "currency": "USD",
   "pricingBasis": "openai-api-equivalent",
@@ -7,29 +7,29 @@ window.MAXNOW_CODEX_MACOS_USAGE_DATA = {
   "pricingStale": false,
   "sinceDays": 3650,
   "summary": {
-    "inputTokens": 1220658026,
-    "outputTokens": 3057773,
-    "cacheReadTokens": 1196793088,
-    "cacheBaseTokens": 1220658026,
-    "totalTokens": 1223715799,
-    "estimatedCostUsd": 809.454424,
-    "runs": 88,
-    "activeSeconds": 67086,
-    "completedTurns": 665
+    "inputTokens": 1235942843,
+    "outputTokens": 3115639,
+    "cacheReadTokens": 1211676288,
+    "cacheBaseTokens": 1235942843,
+    "totalTokens": 1239058482,
+    "estimatedCostUsd": 820.640089,
+    "runs": 89,
+    "activeSeconds": 68262,
+    "completedTurns": 686
   },
   "sources": [
     {
       "key": "codex-macos",
       "label": "Codex macOS",
-      "inputTokens": 1220658026,
-      "outputTokens": 3057773,
-      "cacheReadTokens": 1196793088,
-      "cacheBaseTokens": 1220658026,
-      "totalTokens": 1223715799,
-      "estimatedCostUsd": 809.454424,
-      "runs": 88,
-      "activeSeconds": 67086,
-      "completedTurns": 665
+      "inputTokens": 1235942843,
+      "outputTokens": 3115639,
+      "cacheReadTokens": 1211676288,
+      "cacheBaseTokens": 1235942843,
+      "totalTokens": 1239058482,
+      "estimatedCostUsd": 820.640089,
+      "runs": 89,
+      "activeSeconds": 68262,
+      "completedTurns": 686
     }
   ],
   "days": [
@@ -38,29 +38,29 @@ window.MAXNOW_CODEX_MACOS_USAGE_DATA = {
       "sources": [
         "codex-macos"
       ],
-      "inputTokens": 28275358,
-      "outputTokens": 101107,
-      "cacheReadTokens": 27140608,
-      "cacheBaseTokens": 28275358,
-      "totalTokens": 28376465,
-      "estimatedCostUsd": 22.277264,
-      "runs": 2,
-      "activeSeconds": 2392,
-      "completedTurns": 20,
+      "inputTokens": 43560175,
+      "outputTokens": 158973,
+      "cacheReadTokens": 42023808,
+      "cacheBaseTokens": 43560175,
+      "totalTokens": 43719148,
+      "estimatedCostUsd": 33.462929,
+      "runs": 3,
+      "activeSeconds": 3568,
+      "completedTurns": 41,
       "byModel": [
         {
           "model": "gpt-5.5",
           "provider": "openai",
           "openrouterModel": null,
-          "inputTokens": 28275358,
-          "outputTokens": 101107,
-          "cacheReadTokens": 27140608,
-          "cacheBaseTokens": 28275358,
-          "totalTokens": 28376465,
-          "estimatedCostUsd": 22.277264,
-          "runs": 2,
-          "activeSeconds": 2392,
-          "completedTurns": 20,
+          "inputTokens": 43560175,
+          "outputTokens": 158973,
+          "cacheReadTokens": 42023808,
+          "cacheBaseTokens": 43560175,
+          "totalTokens": 43719148,
+          "estimatedCostUsd": 33.462929,
+          "runs": 3,
+          "activeSeconds": 3568,
+          "completedTurns": 41,
           "pricingEstimated": true,
           "pricingModel": "gpt-5.5"
         }
@@ -70,15 +70,15 @@ window.MAXNOW_CODEX_MACOS_USAGE_DATA = {
           "kind": "codex-session",
           "label": "xs_fm_ios",
           "model": "gpt-5.5",
-          "inputTokens": 18985027,
-          "outputTokens": 74904,
-          "cacheReadTokens": 18026496,
-          "cacheBaseTokens": 18985027,
-          "totalTokens": 19059931,
-          "estimatedCostUsd": 16.053023,
-          "runs": 1,
-          "activeSeconds": 1755,
-          "completedTurns": 18,
+          "inputTokens": 34269844,
+          "outputTokens": 132770,
+          "cacheReadTokens": 32909696,
+          "cacheBaseTokens": 34269844,
+          "totalTokens": 34402614,
+          "estimatedCostUsd": 27.238688,
+          "runs": 2,
+          "activeSeconds": 2931,
+          "completedTurns": 39,
           "pricingEstimated": true,
           "pricingModel": "gpt-5.5"
         },
@@ -645,7 +645,7 @@ window.MAXNOW_CODEX_MACOS_USAGE_DATA = {
   "recentRuns": [
     {
       "date": "2026-12-11",
-      "timestamp": "2026-12-11T11:49:27+08:00",
+      "timestamp": "2026-12-11T14:59:40+08:00",
       "source": "codex-macos",
       "provider": "openai",
       "model": "gpt-5.5",
@@ -654,26 +654,58 @@ window.MAXNOW_CODEX_MACOS_USAGE_DATA = {
       "runId": "01a25fe7-6b5d-73d0-941d-7fa30c67fcdf:2026-12-11",
       "kind": "codex-session",
       "label": "xs_fm_ios",
-      "inputTokens": 18985027,
-      "outputTokens": 74904,
-      "cacheReadTokens": 18026496,
-      "cacheBaseTokens": 18985027,
-      "reasoningOutputTokens": 36687,
-      "totalTokens": 19059931,
+      "inputTokens": 31254620,
+      "outputTokens": 116877,
+      "cacheReadTokens": 30051968,
+      "cacheBaseTokens": 31254620,
+      "reasoningOutputTokens": 61640,
+      "totalTokens": 31371497,
       "pricingEstimated": true,
       "pricingModel": "gpt-5.5",
       "contextWindow": 475000,
-      "tokenCountEvents": 84,
-      "activeSeconds": 1755,
-      "completedTurns": 18,
+      "tokenCountEvents": 141,
+      "activeSeconds": 2546,
+      "completedTurns": 37,
       "activeByDate": [
         {
           "date": "2026-12-11",
-          "activeSeconds": 1755,
-          "completedTurns": 18
+          "activeSeconds": 2546,
+          "completedTurns": 37
         }
       ],
-      "estimatedCostUsd": 16.053023
+      "estimatedCostUsd": 24.545554
+    },
+    {
+      "date": "2026-12-11",
+      "timestamp": "2026-12-11T14:37:08+08:00",
+      "source": "codex-macos",
+      "provider": "openai",
+      "model": "gpt-5.5",
+      "openrouterModel": null,
+      "sessionId": "01a263cb-765d-7543-ba88-9260f25b22c4",
+      "runId": "01a263cb-765d-7543-ba88-9260f25b22c4:2026-12-11",
+      "kind": "codex-session",
+      "label": "xs_fm_ios",
+      "inputTokens": 3015224,
+      "outputTokens": 15893,
+      "cacheReadTokens": 2857728,
+      "cacheBaseTokens": 3015224,
+      "reasoningOutputTokens": 3802,
+      "totalTokens": 3031117,
+      "pricingEstimated": true,
+      "pricingModel": "gpt-5.5",
+      "contextWindow": 475000,
+      "tokenCountEvents": 26,
+      "activeSeconds": 385,
+      "completedTurns": 2,
+      "activeByDate": [
+        {
+          "date": "2026-12-11",
+          "activeSeconds": 385,
+          "completedTurns": 2
+        }
+      ],
+      "estimatedCostUsd": 2.693134
     },
     {
       "date": "2026-12-11",
@@ -1558,38 +1590,6 @@ window.MAXNOW_CODEX_MACOS_USAGE_DATA = {
       "completedTurns": 0,
       "activeByDate": [],
       "estimatedCostUsd": 0.587854
-    },
-    {
-      "date": "2026-12-09",
-      "timestamp": "2026-12-09T10:26:56+08:00",
-      "source": "codex-macos",
-      "provider": "openai",
-      "model": "gpt-5.5",
-      "openrouterModel": null,
-      "sessionId": "01a25883-b6d2-7e72-916f-91de0fe239f2",
-      "runId": "01a25883-b6d2-7e72-916f-91de0fe239f2:2026-12-09",
-      "kind": "codex-session",
-      "label": "work_summary",
-      "inputTokens": 15900734,
-      "outputTokens": 43038,
-      "cacheReadTokens": 15630080,
-      "cacheBaseTokens": 15900734,
-      "reasoningOutputTokens": 5813,
-      "totalTokens": 15943772,
-      "pricingEstimated": true,
-      "pricingModel": "gpt-5.5",
-      "contextWindow": 475000,
-      "tokenCountEvents": 90,
-      "activeSeconds": 926,
-      "completedTurns": 13,
-      "activeByDate": [
-        {
-          "date": "2026-12-09",
-          "activeSeconds": 926,
-          "completedTurns": 13
-        }
-      ],
-      "estimatedCostUsd": 10.45945
     }
   ],
   "pricingSnapshot": [
