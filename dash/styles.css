@@ -4350,7 +4350,7 @@ body[data-view="ricky"] .topbar-ricky-status {
   --tier-base: #dcd0d9;
   position: relative;
   display: grid;
-  grid-row: span 7;
+  grid-row: span 6;
   grid-template-rows: subgrid;
   row-gap: 3px;
   min-width: 0;
@@ -4588,8 +4588,7 @@ body[data-view="ricky"] .topbar-ricky-status {
 
 .ballet-achievement-progress-line {
   display: grid;
-  grid-row: span 2;
-  grid-template-rows: subgrid;
+  align-content: start;
   justify-items: center;
   align-items: start;
   text-align: center;

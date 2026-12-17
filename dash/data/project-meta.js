@@ -1,14 +1,19 @@
 window.MAXNOW_PROJECT_META_DATA = {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-17 10:16",
-  "version": "1.0.12.44",
-  "versionLabel": "v1.0.12.44",
-  "branch": "feature/ballet-dec19-afternoon",
-  "commit": "972b73d5",
+  "updatedAt": "2026-12-17 19:23",
+  "version": "1.0.12.45",
+  "versionLabel": "v1.0.12.45",
+  "branch": "feature/ballet-achievement-copy",
+  "commit": "74f0ebd3",
   "dirty": true,
   "dirtyLevel": "code",
-  "deployNote": "feature/ballet-dec19-afternoon · commit 972b73d5 · 有未提交代码改动",
+  "deployNote": "feature/ballet-achievement-copy · commit 74f0ebd3 · 有未提交代码改动",
   "recentUpdates": [
+    {
+      "date": "2026-12-17",
+      "title": "去掉芭蕾成就卡的剩余提示",
+      "summary": "节数和课时成就卡保留当前进度、下一档目标和进度条，去掉「还差」一行及其占位。"
+    },
     {
       "date": "2026-12-17",
       "title": "取消周六下午三节课",
@@ -28,11 +33,6 @@ window.MAXNOW_PROJECT_META_DATA = {
       "date": "2026-12-17",
       "title": "Mac 支持 SSH 别名登录",
       "summary": "已在 Mac 上配置并验证 `ssh maxnow`，现在 Mac 和 Windows 都能用同一条命令登录 MaxNow 服务器。"
-    },
-    {
-      "date": "2026-12-07",
-      "title": "芭蕾转出与停抢周一",
-      "summary": "将 12 月 7 日 19:45–21:15 张瀚泽在大教室的「芭蕾L2-零基础」记为已转出，从训练次数和时长中排除。"
     }
   ]
 };
