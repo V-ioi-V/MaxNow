@@ -807,7 +807,7 @@ def check_ballet_read_model():
         or "right.latestCompletedAt - left.latestCompletedAt" not in dashboard_js
         or 'setText("#ballet-week-classes", `${weekSummary.classes} 次`);' not in dashboard_js
         or ".ballet-week-grid .ballet-week-favorite {" not in dashboard_css
-        or "grid-template-rows: repeat(3, minmax(94px, 1fr));" not in dashboard_css
+        or "grid-template-rows: repeat(3, minmax(94px, auto));" not in dashboard_css
         or "grid-auto-flow: row;" not in dashboard_css
         or ".ballet-week-completion-ring {" in dashboard_css
         or ".ballet-week-grid .ballet-week-bottom {" in dashboard_css
@@ -1780,7 +1780,7 @@ def check_secondary_view_style():
         if not classes.is_file() or not hours.is_file() or classes.read_bytes() == hours.read_bytes():
             raise ValueError(f"ballet achievements: {emblem} requires separate class and hour illustrations")
     if (
-        "styles.css?v=324" not in dashboard_html
+        "styles.css?v=325" not in dashboard_html
         or "styles.css?v=127" not in login_html
         or "app.js?v=309" not in dashboard_html
     ):

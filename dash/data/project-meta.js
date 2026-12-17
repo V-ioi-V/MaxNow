@@ -1,14 +1,19 @@
 window.MAXNOW_PROJECT_META_DATA = {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-17 19:57",
-  "version": "1.0.12.48",
-  "versionLabel": "v1.0.12.48",
-  "branch": "feature/ballet-progress-single-line",
-  "commit": "0096bd0f",
+  "updatedAt": "2026-12-17 20:09",
+  "version": "1.0.12.49",
+  "versionLabel": "v1.0.12.49",
+  "branch": "bugfix/ballet-overview-height",
+  "commit": "e230bfeb",
   "dirty": true,
   "dirtyLevel": "code",
-  "deployNote": "feature/ballet-progress-single-line · commit 0096bd0f · 有未提交代码改动",
+  "deployNote": "bugfix/ballet-overview-height · commit e230bfeb · 有未提交代码改动",
   "recentUpdates": [
+    {
+      "date": "2026-12-17",
+      "title": "收紧芭蕾顶部概览，突出成就名称和档位",
+      "summary": "训练概览三排按各自内容定高，长课名完整换行。按 1728 像素宽度和同一份训练记录测量，顶部三列高度从 663 像素降至 445 像素。"
+    },
     {
       "date": "2026-12-17",
       "title": "芭蕾成就显示距离下一级还差多少",
@@ -28,11 +33,6 @@ window.MAXNOW_PROJECT_META_DATA = {
       "date": "2026-12-17",
       "title": "取消周六下午三节课",
       "summary": "已取消 12 月 19 日 15:30 的芭蕾 L1.5 和 16:00、17:30 的两节芭蕾 L2。保留当天 10:00 的芭蕾 L1 候补和周四晚的预约。"
-    },
-    {
-      "date": "2026-12-17",
-      "title": "精简芭蕾成就卡文案",
-      "summary": "成就卡保留档位配色，正面只标已达到的节数或小时数，背面按节数或小时数列出达成日期。"
     }
   ]
 };

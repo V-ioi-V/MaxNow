@@ -4297,8 +4297,9 @@ body[data-view="ricky"] .topbar-ricky-status {
 }
 
 .ballet-overview-grid .ballet-week-grid {
+  gap: 8px;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  grid-template-rows: repeat(3, minmax(94px, 1fr));
+  grid-template-rows: repeat(3, minmax(94px, auto));
   grid-auto-flow: row;
   grid-auto-rows: auto;
 }
@@ -4523,6 +4524,10 @@ body[data-view="ricky"] .topbar-ricky-status {
   line-height: 1.25;
 }
 
+.ballet-achievement-front h4 {
+  font-size: 15px;
+}
+
 .ballet-achievement-art {
   position: relative;
   isolation: isolate;
@@ -4597,6 +4602,18 @@ body[data-view="ricky"] .topbar-ricky-status {
   row-gap: 2px;
 }
 
+@media (min-width: 621px) {
+  .ballet-achievement-progress-line {
+    margin-inline: 3px;
+  }
+}
+
+@media (max-width: 620px) {
+  .ballet-achievement-front h4 {
+    word-spacing: -0.15em;
+  }
+}
+
 .ballet-achievement-remaining {
   white-space: nowrap;
   width: max-content;
@@ -4609,7 +4626,9 @@ body[data-view="ricky"] .topbar-ricky-status {
 }
 
 .ballet-achievement-progress-line strong {
-  font-size: 13px;
+  color: var(--tier-muted);
+  font-size: 12px;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
@@ -4681,7 +4700,7 @@ body[data-view="ricky"] .topbar-ricky-status {
 }
 
 .ballet-achievement-rank {
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
 }
 
@@ -6622,9 +6641,21 @@ body[data-view="ricky"] .topbar-ricky-status {
   overflow-wrap: anywhere;
 }
 
+.ballet-week-grid section {
+  padding: 8px 4px;
+  gap: 4px;
+}
+
+.ballet-week-grid span,
+.ballet-week-grid small {
+  font-size: 11px;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+
 .ballet-week-grid .ballet-week-favorite {
   max-width: 100%;
-  font-size: clamp(15px, 1.45vw, 20px);
+  font-size: clamp(15px, 1vw, 18px);
   line-height: 1.2;
   text-wrap: balance;
 }
@@ -9332,7 +9363,7 @@ body[data-view="ricky"] .topbar-ricky-status {
 .ballet-manual-plans > h3 { margin: 0 0 12px; color: var(--soft); font-size: 14px; }
 
 /* Training summary: week, month, then four independent averages. */
-#ballet-week-hours, #ballet-month-hours {
+#ballet-week-hours, #ballet-month-hours, #ballet-total-hours {
   font-size: clamp(14px, 1vw, 18px);
   word-break: keep-all;
   overflow-wrap: normal;
