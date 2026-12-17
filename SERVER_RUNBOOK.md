@@ -434,7 +434,7 @@ Owner 确认 10:00–11:30 李俊大教室芭蕾 L1 入门已完成。等待 `/r
 
 ```text
 Host: 124.156.230.138
-SSH alias (Owner Windows): maxnow
+SSH alias (Owner macOS / Windows): maxnow
 Port: 22
 User: ubuntu
 Domain: dash.maxnow.cn
@@ -444,15 +444,15 @@ Blog web root: /var/www/maxnow-dashboard/blog
 Web server: nginx
 ```
 
-本地 Windows 连接命令：
+Owner 的 Mac 和 Windows 电脑都可以用同一条命令登录当前服务器。Mac 上的别名配置在 `~/.ssh/config`。
 
-```powershell
+```sh
 ssh maxnow
 ```
 
-一条命令执行远程检查：
+两端都可以用以下命令检查连接。2026-12-17 在 Mac 上验证通过，主机名为 `VM-0-7-ubuntu`，登录用户为 `ubuntu`。
 
-```powershell
+```sh
 ssh maxnow "hostname && whoami && uptime"
 ```
 

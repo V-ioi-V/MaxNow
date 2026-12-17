@@ -4,7 +4,7 @@
 
 ## Session 优先级
 
-- 从 Owner 的 Windows 电脑调用服务器入口时使用 `ssh maxnow`，当前地址与部署目录见 `SERVER_RUNBOOK.md`。
+- 从 Owner 的 Mac 或 Windows 电脑调用服务器入口时使用 `ssh maxnow`，当前地址与部署目录见 `SERVER_RUNBOOK.md`。
 
 - MaxNow 服务器已有有效、受保护的闻道 Session 时，所有已获 Owner 明确授权的闻道查询或写操作，都优先使用该 Session。
 - 现有 runner 没有实现某项功能，只代表 runner 能力不足，不代表 Session 或闻道官方协议不支持该操作；不得因此直接改用微信、浏览器或其他交互登录渠道。

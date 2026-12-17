@@ -1,14 +1,19 @@
 window.MAXNOW_PROJECT_META_DATA = {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-07 22:13",
-  "version": "1.0.12.41",
-  "versionLabel": "v1.0.12.41",
-  "branch": "feature/ballet-skip-mondays",
-  "commit": "8a057b01",
+  "updatedAt": "2026-12-17 09:56",
+  "version": "1.0.12.42",
+  "versionLabel": "v1.0.12.42",
+  "branch": "feature/mac-ssh-docs",
+  "commit": "a1062f29",
   "dirty": true,
   "dirtyLevel": "code",
-  "deployNote": "feature/ballet-skip-mondays · commit 8a057b01 · 有未提交代码改动",
+  "deployNote": "feature/mac-ssh-docs · commit a1062f29 · 有未提交代码改动",
   "recentUpdates": [
+    {
+      "date": "2026-12-17",
+      "title": "Mac 支持 SSH 别名登录",
+      "summary": "已在 Mac 上配置并验证 `ssh maxnow`，现在 Mac 和 Windows 都能用同一条命令登录 MaxNow 服务器。"
+    },
     {
       "date": "2026-12-07",
       "title": "芭蕾转出与停抢周一",
@@ -28,11 +33,6 @@ window.MAXNOW_PROJECT_META_DATA = {
       "date": "2026-12-04",
       "title": "芭蕾成就剩余进度统一另起一行",
       "summary": "节数和课时成就卡的「还差」提示统一居中显示在进度数字下方。版本 `1.0.12.38`。"
-    },
-    {
-      "date": "2026-12-04",
-      "title": "移除本周课表刷新时间",
-      "summary": "移除芭蕾页「本周课程表」右上角的刷新时间。版本 `1.0.12.37`。"
     }
   ]
 };
