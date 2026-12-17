@@ -4687,9 +4687,10 @@ function getBalletAchievementCards(records, historyAvailable) {
   );
 }
 
-function createBalletAchievementArt(emblem) {
+function createBalletAchievementArt(emblem, metric) {
   const name = emblem.toLowerCase().replace(".", "-");
-  return `<span class="ballet-achievement-art"><img src="./assets/ballet/achievement-pixel-${name}.webp" alt="" width="380" height="252" loading="lazy" decoding="async"></span>`;
+  const suffix = metric === "hours" ? "-hours" : "";
+  return `<span class="ballet-achievement-art"><img src="./assets/ballet/achievement-pixel-${name}${suffix}.webp?v=2" alt="" width="380" height="252" loading="lazy" decoding="async"></span>`;
 }
 
 function createBalletAchievementFaces(key, title, front, back, flipped) {
@@ -4711,7 +4712,7 @@ function createBalletAchievementCard(card, flippedCards) {
   const rewardUnlocked = metric === "classes" && key === reward.track && reached >= reward.target;
   const rewardClaimed = rewardUnlocked && getBalletAchievementPreference(rewardSetting) === "true";
   const escapedTitle = escapeHtml(title);
-  const front = `<header>${createBalletAchievementArt(card.emblem)}<h4>${escapedTitle}</h4><span class="ballet-achievement-rank">${current}</span></header>
+  const front = `<header>${createBalletAchievementArt(card.emblem, metric)}<h4>${escapedTitle}</h4><span class="ballet-achievement-rank">${current}</span></header>
     <div class="ballet-achievement-progress-line"><strong>${count === null ? "—" : next ? `${formatValue(count)} / ${next} ${unit}` : `${formatValue(count)} ${unit}`}</strong>${status ? `<span>${status}</span>` : ""}</div>
     <div class="ballet-achievement-control">${count === null ? "" : `<progress aria-label="${escapedTitle}进度" value="${Math.min(count, next ?? reached)}" max="${next ?? reached}"></progress>`}</div>
     ${rewardUnlocked ? `<div class="ballet-achievement-reward"><p>100 节奖励 · ${escapeHtml(reward.label)}</p>

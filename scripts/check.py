@@ -1773,10 +1773,16 @@ def check_secondary_view_style():
     digits_root = digits_manifest_path.parent
     if any(not (digits_root / digits[digit]["file"]).is_file() for digit in "0123456789"):
         raise ValueError("secondary views: ballet weekly cover digit PNG is missing")
+    achievement_art = ROOT / "dash/assets/ballet"
+    for emblem in ("swan", "studio", "ribbon", "l1", "l1-5", "l2", "l3", "l4", "strength", "pose", "technique"):
+        classes = achievement_art / f"achievement-pixel-{emblem}.webp"
+        hours = achievement_art / f"achievement-pixel-{emblem}-hours.webp"
+        if not classes.is_file() or not hours.is_file() or classes.read_bytes() == hours.read_bytes():
+            raise ValueError(f"ballet achievements: {emblem} requires separate class and hour illustrations")
     if (
         "styles.css?v=323" not in dashboard_html
         or "styles.css?v=127" not in login_html
-        or "app.js?v=306" not in dashboard_html
+        or "app.js?v=307" not in dashboard_html
     ):
         raise ValueError("secondary views: stylesheet cache version is stale")
     if (
@@ -2033,7 +2039,7 @@ def check_data_health_contract():
     )
     if any(value not in dashboard_js for value in required_frontend):
         raise ValueError("data health: frontend state or last-good fallback is incomplete")
-    if "app.js?v=306" not in dashboard_html:
+    if "app.js?v=307" not in dashboard_html:
         raise ValueError("data health: script cache version is stale")
     if (
         'cache: force ? "no-store" : "default"' not in dashboard_js

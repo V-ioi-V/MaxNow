@@ -1,14 +1,19 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-17 19:23",
-  "version": "1.0.12.45",
-  "versionLabel": "v1.0.12.45",
-  "branch": "feature/ballet-achievement-copy",
-  "commit": "74f0ebd3",
+  "updatedAt": "2026-12-17 19:48",
+  "version": "1.0.12.46",
+  "versionLabel": "v1.0.12.46",
+  "branch": "feature/ballet-achievement-art",
+  "commit": "07038c2e",
   "dirty": true,
   "dirtyLevel": "code",
-  "deployNote": "feature/ballet-achievement-copy · commit 74f0ebd3 · 有未提交代码改动",
+  "deployNote": "feature/ballet-achievement-art · commit 07038c2e · 有未提交代码改动",
   "recentUpdates": [
+    {
+      "date": "2026-12-17",
+      "title": "更新芭蕾成就的 22 张插画",
+      "summary": "11 组成就的节数卡和课时卡各有独立的像素画。两张卡用同一主题下的不同动作或物件，未点亮时也能通过轮廓区分。横叉、竖叉保留原图。"
+    },
     {
       "date": "2026-12-17",
       "title": "去掉芭蕾成就卡的剩余提示",
@@ -28,11 +33,6 @@
       "date": "2026-12-17",
       "title": "取消周五两节课",
       "summary": "已取消 12 月 18 日 18:45 的芭蕾 L1.5 和 20:15 的软开课。闻道实时查询和看板同步结果一致，周四和周六仍有 4 节预约、1 节候补。"
-    },
-    {
-      "date": "2026-12-17",
-      "title": "Mac 支持 SSH 别名登录",
-      "summary": "已在 Mac 上配置并验证 `ssh maxnow`，现在 Mac 和 Windows 都能用同一条命令登录 MaxNow 服务器。"
     }
   ]
 }
