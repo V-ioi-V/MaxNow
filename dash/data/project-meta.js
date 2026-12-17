@@ -1,18 +1,18 @@
 window.MAXNOW_PROJECT_META_DATA = {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-17 19:55",
-  "version": "1.0.12.47",
-  "versionLabel": "v1.0.12.47",
-  "branch": "feature/ballet-next-level",
-  "commit": "8f1d21ad",
+  "updatedAt": "2026-12-17 19:57",
+  "version": "1.0.12.48",
+  "versionLabel": "v1.0.12.48",
+  "branch": "feature/ballet-progress-single-line",
+  "commit": "0096bd0f",
   "dirty": true,
   "dirtyLevel": "code",
-  "deployNote": "feature/ballet-next-level · commit 8f1d21ad · 有未提交代码改动",
+  "deployNote": "feature/ballet-progress-single-line · commit 0096bd0f · 有未提交代码改动",
   "recentUpdates": [
     {
       "date": "2026-12-17",
       "title": "芭蕾成就显示距离下一级还差多少",
-      "summary": "节数和课时卡用「还差 28 节达到下一个级别」这样的提示替换进度分数。已达档位和进度条保持不变。"
+      "summary": "节数和课时卡用「还差 28 节达到下一个级别」这样的提示替换进度分数。整句居中显示在一行，空间不足时自动缩小字号。已达档位和进度条保持不变。"
     },
     {
       "date": "2026-12-17",
