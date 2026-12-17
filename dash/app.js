@@ -4604,13 +4604,6 @@ const BALLET_ACHIEVEMENT_SKILLS = [
   { title: "横叉", emblem: "side-split", completedOn: null },
   { title: "竖叉", emblem: "front-split", completedOn: null },
 ];
-const BALLET_ACHIEVEMENT_TIER_NAMES = {
-  10: "雾银",
-  20: "冰蓝",
-  50: "紫晶",
-  100: "玫瑰金",
-  200: "鎏金",
-};
 const BALLET_ACHIEVEMENT_STORAGE = "maxnow:ballet-achievement:";
 const balletAchievementPreferences = new Map();
 let balletAchievementResizeObserver;
@@ -4711,7 +4704,7 @@ function createBalletAchievementCard(card, flippedCards) {
   const flipKey = `${metric}:${key}`;
   const unit = metric === "hours" ? "小时" : "节";
   const formatValue = (value) => value.toLocaleString("zh-CN", { maximumFractionDigits: 2 });
-  const current = reached ? `${BALLET_ACHIEVEMENT_TIER_NAMES[reached]} · ${reached} ${unit}` : "待点亮";
+  const current = reached ? `${reached} ${unit}` : "待点亮";
   const status = count === null ? "等待训练记录" : next ? `还差 ${formatValue(next - count)} ${unit}` : "最高档";
   const reward = BALLET_ACHIEVEMENT_REWARD;
   const rewardSetting = `reward:${reward.track}:${reward.target}`;
@@ -4725,7 +4718,7 @@ function createBalletAchievementCard(card, flippedCards) {
       <div class="ballet-achievement-actions"><label><input type="checkbox" data-achievement-setting="${rewardSetting}" aria-label="${escapedTitle} ${reward.target} 节奖励已领取"${rewardClaimed ? " checked" : ""}> 已领取</label></div></div>` : ""}`;
   const back = milestones.length
     ? `<dl>${milestones.slice().reverse().map(({ tier, date }) =>
-        `<div><dt>${BALLET_ACHIEVEMENT_TIER_NAMES[tier]}</dt><dd><time datetime="${date}">${date}</time></dd></div>`).join("")}</dl>`
+        `<div><dt>${tier} ${unit}</dt><dd><time datetime="${date}">${date}</time></dd></div>`).join("")}</dl>`
     : `<p>${count === null ? "等待训练记录" : "尚未达到首档"}</p>`;
   return `<article class="ballet-achievement-card" data-course-achievement="${escapeHtml(flipKey)}" data-emblem="${card.emblem}" data-tier="${reached ?? 10}" data-unlocked="${Boolean(reached)}">
     ${createBalletAchievementFaces(flipKey, title, front, back, flippedCards.has(flipKey))}
