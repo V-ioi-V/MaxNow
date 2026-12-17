@@ -4706,14 +4706,15 @@ function createBalletAchievementCard(card, flippedCards) {
   const unit = metric === "hours" ? "小时" : "节";
   const formatValue = (value) => value.toLocaleString("zh-CN", { maximumFractionDigits: 2 });
   const current = reached ? `${reached} ${unit}` : "待点亮";
-  const status = count === null ? "等待训练记录" : next ? "" : "最高档";
+  const progress = count === null ? "—" : next ? `还差 ${formatValue(next - count)} ${unit}` : `${formatValue(count)} ${unit}`;
+  const status = count === null ? "等待训练记录" : next ? "达到下一个级别" : "最高档";
   const reward = BALLET_ACHIEVEMENT_REWARD;
   const rewardSetting = `reward:${reward.track}:${reward.target}`;
   const rewardUnlocked = metric === "classes" && key === reward.track && reached >= reward.target;
   const rewardClaimed = rewardUnlocked && getBalletAchievementPreference(rewardSetting) === "true";
   const escapedTitle = escapeHtml(title);
   const front = `<header>${createBalletAchievementArt(card.emblem, metric)}<h4>${escapedTitle}</h4><span class="ballet-achievement-rank">${current}</span></header>
-    <div class="ballet-achievement-progress-line"><strong>${count === null ? "—" : next ? `${formatValue(count)} / ${next} ${unit}` : `${formatValue(count)} ${unit}`}</strong>${status ? `<span>${status}</span>` : ""}</div>
+    <div class="ballet-achievement-progress-line"><strong>${progress}</strong><span>${status}</span></div>
     <div class="ballet-achievement-control">${count === null ? "" : `<progress aria-label="${escapedTitle}进度" value="${Math.min(count, next ?? reached)}" max="${next ?? reached}"></progress>`}</div>
     ${rewardUnlocked ? `<div class="ballet-achievement-reward"><p>100 节奖励 · ${escapeHtml(reward.label)}</p>
       <div class="ballet-achievement-actions"><label><input type="checkbox" data-achievement-setting="${rewardSetting}" aria-label="${escapedTitle} ${reward.target} 节奖励已领取"${rewardClaimed ? " checked" : ""}> 已领取</label></div></div>` : ""}`;

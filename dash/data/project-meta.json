@@ -1,14 +1,19 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-17 19:48",
-  "version": "1.0.12.46",
-  "versionLabel": "v1.0.12.46",
-  "branch": "feature/ballet-achievement-art",
-  "commit": "07038c2e",
+  "updatedAt": "2026-12-17 19:55",
+  "version": "1.0.12.47",
+  "versionLabel": "v1.0.12.47",
+  "branch": "feature/ballet-next-level",
+  "commit": "8f1d21ad",
   "dirty": true,
   "dirtyLevel": "code",
-  "deployNote": "feature/ballet-achievement-art · commit 07038c2e · 有未提交代码改动",
+  "deployNote": "feature/ballet-next-level · commit 8f1d21ad · 有未提交代码改动",
   "recentUpdates": [
+    {
+      "date": "2026-12-17",
+      "title": "芭蕾成就显示距离下一级还差多少",
+      "summary": "节数和课时卡用「还差 28 节达到下一个级别」这样的提示替换进度分数。已达档位和进度条保持不变。"
+    },
     {
       "date": "2026-12-17",
       "title": "更新芭蕾成就的 22 张插画",
@@ -28,11 +33,6 @@
       "date": "2026-12-17",
       "title": "精简芭蕾成就卡文案",
       "summary": "成就卡保留档位配色，正面只标已达到的节数或小时数，背面按节数或小时数列出达成日期。"
-    },
-    {
-      "date": "2026-12-17",
-      "title": "取消周五两节课",
-      "summary": "已取消 12 月 18 日 18:45 的芭蕾 L1.5 和 20:15 的软开课。闻道实时查询和看板同步结果一致，周四和周六仍有 4 节预约、1 节候补。"
     }
   ]
 }
