@@ -4755,14 +4755,14 @@ function layoutBalletAchievements(grid) {
   qs("#ballet-achievement-toggle").hidden = previewCount >= grid.childElementCount;
 
   const labels = [...grid.querySelectorAll(".ballet-achievement-remaining")];
-  labels.forEach((label) => label.style.removeProperty("font-size"));
-  const sizes = labels.map((label) => {
+  // Layout widths exclude transforms, even when the browser enforces a minimum font size.
+  const scales = labels.map((label) => {
     const available = label.parentElement.clientWidth;
-    if (!available || label.offsetWidth <= available) return null;
-    return parseFloat(getComputedStyle(label).fontSize) * (available - 1) / label.offsetWidth;
+    const width = label.offsetWidth;
+    return available && width >= available ? (available - 2) / width : 1;
   });
   labels.forEach((label, index) => {
-    if (sizes[index]) label.style.fontSize = `${sizes[index]}px`;
+    label.style.scale = scales[index] < 1 ? String(scales[index]) : "";
   });
 }
 
@@ -4824,8 +4824,12 @@ function renderBalletAchievements() {
   layoutBalletAchievements(grid);
   if (!balletAchievementResizeObserver) {
     balletAchievementResizeObserver = new ResizeObserver(() => layoutBalletAchievements(grid));
-    balletAchievementResizeObserver.observe(grid);
   }
+  balletAchievementResizeObserver.disconnect();
+  balletAchievementResizeObserver.observe(grid);
+  grid.querySelectorAll(".ballet-achievement-remaining").forEach((label) => {
+    balletAchievementResizeObserver.observe(label);
+  });
   const unlocked = achievements.filter((card) => card.reached).length;
   setText("#ballet-achievement-count", `已点亮 ${unlocked} / ${achievements.length}`);
   const toggle = qs("#ballet-achievement-toggle");

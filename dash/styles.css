@@ -4592,6 +4592,7 @@ body[data-view="ricky"] .topbar-ricky-status {
 }
 
 .ballet-achievement-progress-line {
+  overflow-x: clip;
   display: grid;
   min-width: 0;
   grid-template-columns: minmax(0, 1fr);

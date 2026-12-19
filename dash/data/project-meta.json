@@ -1,14 +1,19 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-17 20:09",
-  "version": "1.0.12.49",
-  "versionLabel": "v1.0.12.49",
-  "branch": "bugfix/ballet-overview-height",
-  "commit": "e230bfeb",
+  "updatedAt": "2026-12-19 22:25",
+  "version": "1.0.12.50",
+  "versionLabel": "v1.0.12.50",
+  "branch": "bugfix/achievement-text-fit",
+  "commit": "d94ba50a",
   "dirty": true,
   "dirtyLevel": "code",
-  "deployNote": "bugfix/ballet-overview-height · commit e230bfeb · 有未提交代码改动",
+  "deployNote": "bugfix/achievement-text-fit · commit d94ba50a · 有未提交代码改动",
   "recentUpdates": [
+    {
+      "date": "2026-12-19",
+      "title": "修复芭蕾成就卡升级提示越界",
+      "summary": "根据实际文字宽度等比缩放单行提示，字体加载或展开卡片后重新测量，避免长课时数字挤到相邻卡片。"
+    },
     {
       "date": "2026-12-17",
       "title": "收紧芭蕾顶部概览，突出成就名称和档位",
@@ -28,11 +33,6 @@
       "date": "2026-12-17",
       "title": "去掉芭蕾成就卡的剩余提示",
       "summary": "节数和课时成就卡保留当前进度、下一档目标和进度条，去掉「还差」一行及其占位。"
-    },
-    {
-      "date": "2026-12-17",
-      "title": "取消周六下午三节课",
-      "summary": "已取消 12 月 19 日 15:30 的芭蕾 L1.5 和 16:00、17:30 的两节芭蕾 L2。保留当天 10:00 的芭蕾 L1 候补和周四晚的预约。"
     }
   ]
 }
