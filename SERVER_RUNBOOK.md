@@ -1,5 +1,9 @@
 # MaxNow 服务器操作说明
 
+## 2026-12-19 芭蕾成就升级提示越界修复
+
+- Windows 已重新验证通过 `ssh maxnow` 登录。静态版本 `1.0.12.50` 引用 `styles.css?v=326` 和 `app.js?v=310`，保留生产运行数据，仅刷新项目元信息。备份目录为 `/home/ubuntu/maxnow-deploy-backups/20261219-achievement-fit`。
+
 ## 2026-12-17 芭蕾顶部概览与成就字号
 
 - 静态版本 `1.0.12.49` 引用 `styles.css?v=325` 和 `app.js?v=309`。保留生产芭蕾快照，仅刷新项目元信息。
