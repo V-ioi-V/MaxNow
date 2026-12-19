@@ -668,6 +668,21 @@ a {
   --nav-color: var(--orange);
 }
 
+.nav-cloud[data-alert="error"] { --nav-color: var(--danger); }
+.nav-cloud[data-alert]:not([data-alert=""]) small { color: var(--nav-color); }
+.nav-cloud .nav-icon { position: relative; }
+.nav-cloud[data-alert]:not([data-alert=""]) .nav-icon::after {
+  content: "";
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 9px;
+  height: 9px;
+  border: 2px solid white;
+  border-radius: 50%;
+  background: var(--nav-color);
+}
+
 .workspace {
   min-width: 0;
   background: var(--bg);
@@ -4236,6 +4251,7 @@ body[data-view="ricky"] .topbar-ricky-status {
 
 .ballet-session-summary-meta {
   display: flex;
+  padding-right: 3px;
   flex: 0 0 auto;
   align-items: center;
   gap: 12px;
@@ -4268,6 +4284,33 @@ body[data-view="ricky"] .topbar-ricky-status {
 #cloud-view .ballet-session-card[data-state="delayed"] {
   border-color: var(--orange-border);
 }
+
+#cloud-view #schoolpal-card {
+  --card-color: var(--accent-strong);
+  --card-border: var(--blue-border);
+  scroll-margin-top: 100px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--card-color) 6%, white), white 58%);
+}
+
+#cloud-view #schoolpal-card[data-state="error"] {
+  --card-color: var(--danger);
+  --card-border: var(--red-border);
+  border-color: var(--danger);
+}
+
+#cloud-view #schoolpal-card[data-state="stale"] {
+  --card-color: #b85f18;
+  --card-border: var(--orange-border);
+  border-color: var(--orange-border);
+}
+
+#schoolpal-card:is([data-state="error"], [data-state="stale"]) .ballet-session-note {
+  color: var(--card-color);
+}
+
+#cloud-runtime-pill[hidden], #cloud-probe-alert[hidden] { display: none; }
+#cloud-probe-alert { cursor: pointer; }
+#cloud-probe-alert:is(:hover, :focus-visible) { box-shadow: var(--focus-ring); }
 
 .ballet-overview-grid {
   display: grid;
@@ -8799,6 +8842,11 @@ body[data-view="ricky"] .topbar-ricky-status {
 }
 
 @media (max-width: 860px) {
+  #cloud-view #schoolpal-card { scroll-margin-top: 148px; }
+  #cloud-traffic > div { display: contents; }
+  #cloud-traffic .system-value { grid-row: 1; grid-column: 2; }
+  #cloud-traffic .item-copy { grid-column: 1 / -1; margin: 0; text-wrap: balance; }
+
   .app-shell {
     grid-template-columns: 1fr;
   }

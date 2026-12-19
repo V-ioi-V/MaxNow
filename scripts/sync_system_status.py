@@ -227,8 +227,13 @@ def consecutive_failure_count(path, start_marker, success_marker):
 
 def automation_failures_state():
     failures = []
+    unavailable = []
     for label, filename, start_marker, success_marker in AUTOMATION_LOG_SPECS:
-        count = consecutive_failure_count(LOG_DIR / filename, start_marker, success_marker)
+        try:
+            count = consecutive_failure_count(LOG_DIR / filename, start_marker, success_marker)
+        except OSError:
+            unavailable.append(label)
+            continue
         if count >= CONSECUTIVE_FAILURE_THRESHOLD:
             failures.append((label, count))
     if failures:
@@ -239,6 +244,13 @@ def automation_failures_state():
             "value": "Alert",
             "note": f"{label} 已连续失败 {count} 次",
         }, False
+    if unavailable:
+        return {
+            "key": "automation-failures",
+            "name": "连续失败",
+            "value": "部分未知",
+            "note": f"{'、'.join(unavailable)} 日志暂不可读，其余未达告警阈值",
+        }, None
     return {
         "key": "automation-failures",
         "name": "连续失败",
@@ -718,9 +730,13 @@ def failure_log_state():
 
     failure_markers = ("[fail]", "error", "traceback", "failed")
     failure_lines = []
-    latest = max(existing, key=lambda path: path.stat().st_mtime)
+    timestamps = {}
     for path in existing:
-        lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+        try:
+            lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+            timestamps[path] = path.stat().st_mtime
+        except OSError:
+            continue
         recent_lines = lines[-160:]
         for index in range(len(recent_lines) - 1, -1, -1):
             if "maxnow dashboard sync start" in recent_lines[index]:
@@ -745,11 +761,19 @@ def failure_log_state():
             "note": failure_lines[-1][:140],
         }, False
 
+    if len(timestamps) != len(existing):
+        return {
+            "key": "failure-log",
+            "name": "失败日志",
+            "value": "Unknown",
+            "note": "部分日志暂不可读",
+        }, None
+    latest = max(timestamps, key=timestamps.get)
     return {
         "key": "failure-log",
         "name": "失败日志",
         "value": "Clear",
-        "note": f"latest {latest.relative_to(ROOT)} at {format_local_datetime(latest.stat().st_mtime)}",
+        "note": f"latest {latest.relative_to(ROOT)} at {format_local_datetime(timestamps[latest])}",
     }, True
 
 

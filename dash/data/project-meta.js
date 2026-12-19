@@ -1,14 +1,19 @@
 window.MAXNOW_PROJECT_META_DATA = {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-19 22:58",
-  "version": "1.0.12.51",
-  "versionLabel": "v1.0.12.51",
-  "branch": "feature/schoolpal-session-probe",
-  "commit": "075c6e83",
-  "dirty": false,
-  "dirtyLevel": "clean",
-  "deployNote": "feature/schoolpal-session-probe · commit 075c6e83 · 干净",
+  "updatedAt": "2026-12-19 23:17",
+  "version": "1.0.12.52",
+  "versionLabel": "v1.0.12.52",
+  "branch": "feature/cloud-schoolpal-traffic",
+  "commit": "e8144abe",
+  "dirty": true,
+  "dirtyLevel": "code",
+  "deployNote": "feature/cloud-schoolpal-traffic · commit e8144abe · 有未提交代码改动",
   "recentUpdates": [
+    {
+      "date": "2026-12-19",
+      "title": "云服务增加校宝观察卡和服务器流量",
+      "summary": "云服务每分钟更新校宝观察状态。检查失败或中断时，导航出现提醒，点击“系统与托管”右上角的提示可定位到失败原因和最后成功时间。"
+    },
     {
       "date": "2026-12-19",
       "title": "校宝会话通过服务器独立读取验证",
@@ -28,11 +33,6 @@ window.MAXNOW_PROJECT_META_DATA = {
       "date": "2026-12-17",
       "title": "芭蕾成就显示距离下一级还差多少",
       "summary": "节数和课时卡用「还差 28 节达到下一个级别」这样的提示替换进度分数。整句居中显示在一行，空间不足时自动缩小字号。已达档位和进度条保持不变。"
-    },
-    {
-      "date": "2026-12-17",
-      "title": "更新芭蕾成就的 22 张插画",
-      "summary": "11 组成就的节数卡和课时卡各有独立的像素画。两张卡用同一主题下的不同动作或物件，未点亮时也能通过轮廓区分。横叉、竖叉保留原图。"
     }
   ]
 };

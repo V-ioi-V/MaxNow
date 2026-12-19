@@ -1,0 +1,27 @@
+[Unit]
+Description=Publish local SchoolPal health and network totals for MaxNow
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -IB /usr/local/lib/maxnow-cloud-status/sync_cloud_status.py
+StateDirectory=maxnow-cloud-status
+StateDirectoryMode=0755
+UMask=0077
+TimeoutStartSec=15
+CapabilityBoundingSet=CAP_DAC_READ_SEARCH
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+InaccessiblePaths=-/etc/credstore.encrypted -/run/credentials -/var/www
+RestrictAddressFamilies=AF_UNIX
+IPAddressDeny=any
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes

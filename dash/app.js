@@ -10,6 +10,7 @@ const RICKY_URL = "./data/ricky.json";
 const LIFE_FOODS_URL = "./data/life-foods.json";
 const BALLET_URL = "./data/ballet.json";
 const BALLET_SESSION_URL = "./data/ballet-session.json";
+const CLOUD_STATUS_URL = "./data/cloud-status.json";
 const BALLET_BOOKING_FAST_URL = "./data/ballet-booking-fast.json";
 const BALLET_WEEK_TEMPLATE_URL = "./assets/ballet-week-cover/template.json";
 const BALLET_WEEK_FALLBACK_CONFIG = {
@@ -1051,7 +1052,7 @@ function getSystemHealth(item) {
   const value = String(item.value || "").toLowerCase();
   const note = String(item.note || "").toLowerCase();
   if (["fail", "failed", "check", "alert", "not set"].includes(value)) return "bad";
-  if (value === "unknown" || value === "pending") return "unknown";
+  if (value === "unknown" || value === "pending" || value === "部分未知") return "unknown";
   if (item.key === "failure-log" && note.includes("[fail]")) return "bad";
   return "ok";
 }
@@ -2510,7 +2511,7 @@ function renderBalletSessionCountdown(now = new Date()) {
 function renderBalletSessionExperiment(now = new Date()) {
   const state = getBalletSessionState(now);
   const status = qs("#ballet-session-status");
-  const card = qs(".ballet-session-card");
+  const card = status?.closest(".ballet-session-card");
   setText("#ballet-session-status", state.label);
   if (status) status.dataset.state = state.tone;
   if (card) card.dataset.state = state.key;
@@ -6041,6 +6042,102 @@ function renderHome() {
   renderLast30Column("mainlines", "#last30-mainline-list");
 }
 
+let cloudSnapshot;
+let cloudReadFailed = false;
+let cloudStatusRequest = null;
+
+function refreshCloudStatus() {
+  if (cloudStatusRequest) return cloudStatusRequest;
+  cloudStatusRequest = readJson(CLOUD_STATUS_URL, null, null, { force: true })
+    .then((snapshot) => {
+      cloudReadFailed = !parseBalletSessionTimestamp(snapshot?.updatedAt);
+      if (!cloudReadFailed) cloudSnapshot = snapshot;
+      renderCloudStatus();
+    })
+    .finally(() => { cloudStatusRequest = null; });
+  return cloudStatusRequest;
+}
+
+function describeSchoolpal(data, outdated, now) {
+  if (data?.status === "stopped") {
+    const reason = {
+      network: "网络连接失败或请求超时",
+      verification: "账号、机构或接口返回结果未通过验证",
+      response: "课表返回格式异常",
+    }[data.reason] || "本次检查未通过";
+    return ["检查失败", "error", `${reason}，观察已停止，不再重试。`];
+  }
+  if (data?.status === "interrupted") {
+    return ["观察中断", "error", "观察任务已停止，未收到正常结束记录。请检查服务器任务。"];
+  }
+  if (data?.status === "completed") return ["观察结束", "success", "已完成计划观察，后续不再检查。"];
+  if (outdated || data?.status !== "running" || !data.lastSuccessAt) {
+    return ["状态待确认", "stale", "未收到最新状态，暂时无法确认校宝会话是否有效。"];
+  }
+  if (now - Date.parse(data.lastSuccessAt) > data.intervalSeconds * 1000 + 120000) {
+    return ["检查超时", "error", "已超过预计检查时间 2 分钟，仍未收到本轮结果。"];
+  }
+  return ["正常运行", "success", "学员身份和课表读取正常。连续观察 100 天，任一次检查失败即停止。"];
+}
+
+function formatTraffic(bytes) {
+  const units = ["B", "KB", "MB", "GB", "TB", "PB"];
+  let unit = 0;
+  while (bytes >= 1000 && unit < units.length - 1) {
+    bytes /= 1000;
+    unit += 1;
+  }
+  return `${Number(bytes.toFixed(2))} ${units[unit]}`;
+}
+
+function renderCloudStatus(now = new Date()) {
+  if (!cloudSnapshot && !cloudReadFailed) return;
+  const outdated = cloudReadFailed || now - Date.parse(cloudSnapshot.updatedAt) > 180000;
+  const data = cloudSnapshot?.schoolpal;
+  const [label, tone, message] = describeSchoolpal(data, outdated, now);
+  const warning = tone !== "success";
+  const nav = qs(".nav-cloud");
+  nav.dataset.alert = warning ? tone : "";
+  setText(".nav-cloud small", warning ? `校宝${label}` : "服务器自动化");
+  const alert = qs("#cloud-probe-alert");
+  alert.hidden = !warning;
+  alert.dataset.state = tone;
+  alert.textContent = `校宝${label} · 查看`;
+  qs("#cloud-runtime-pill").hidden = warning;
+  qs("#schoolpal-card").dataset.state = tone;
+  const status = qs("#schoolpal-status");
+  status.dataset.state = tone;
+  if (status.textContent !== label) status.textContent = label;
+  setText("#schoolpal-note", message);
+  const stamp = formatBalletSessionTimestamp;
+  setText("#schoolpal-duration", data?.samples ? formatBalletVerifiedDuration(data.verifiedSeconds) : "--");
+  setText("#schoolpal-started", stamp(data?.startedAt));
+  setText("#schoolpal-last", stamp(data?.lastSuccessAt));
+  setText("#schoolpal-interval", data ? `每 ${data.intervalSeconds / 60} 分钟` : "--");
+  let next = "--";
+  if (data?.status === "running" && data.lastSuccessAt && !outdated) {
+    const target = Date.parse(data.lastSuccessAt) + data.intervalSeconds * 1000;
+    const delta = target - now;
+    next = target >= Date.parse(data.plannedEndAt) ? "等待结束"
+      : `${stamp(new Date(target).toISOString())} · ${delta > 0 ? formatBalletSessionCountdown(delta) + "后" : "等待结果"}`;
+  }
+  setText("#schoolpal-next", next);
+  setText("#schoolpal-samples", data ? `成功 ${data.samples} 次` : "成功次数 --");
+  setText("#schoolpal-end", data?.endedAt ? `实际结束 ${stamp(data.endedAt)}` : `计划结束 ${stamp(data?.plannedEndAt)}`);
+  setText("#schoolpal-updated", `${outdated ? "状态未更新" : "状态更新"} ${stamp(cloudSnapshot?.updatedAt)}`);
+
+  const traffic = qs("#cloud-traffic");
+  if (!traffic) return;
+  const { rxBytes, txBytes } = cloudSnapshot?.traffic || {};
+  const available = [rxBytes, txBytes].every((v) => Number.isSafeInteger(v) && v >= 0);
+  setText("#cloud-traffic .system-value", available ? formatTraffic(rxBytes + txBytes) : "--");
+  setText("#cloud-traffic .item-copy", available
+    ? `${outdated ? "上次记录 · " : ""}开机以来 · 上传 ${formatTraffic(txBytes)} · 下载 ${formatTraffic(rxBytes)}`
+    : "暂时无法读取网卡统计");
+  traffic.dataset.health = available && !outdated ? "ok" : "unknown";
+  traffic.title = `默认网卡累计收发，含内网流量。更新于 ${stamp(cloudSnapshot?.updatedAt)}`;
+}
+
 function renderCloud() {
   const automation = dashboardData.automation || {};
   const automationStatus = automation.status || copy.waiting;
@@ -6063,6 +6160,10 @@ function renderCloud() {
     ...(dashboardData.system || []),
   ];
   clearAndFill(qs("#cloud-system-list"), createCloudSystemItem, cloudSystemItems);
+  const traffic = createCloudSystemItem({ key: "traffic", name: "服务器流量", note: "正在读取网卡统计" });
+  traffic.id = "cloud-traffic";
+  qs("#cloud-system-list").append(traffic);
+  renderCloudStatus();
   renderBalletBookingFast();
   renderBalletSessionExperiment();
 }
@@ -6497,7 +6598,10 @@ function loadBalletData(options = {}) {
 }
 
 function loadCloudData(options = {}) {
-  return loadDataSources(["dashboard", "ballet", "ballet-session", "ballet-booking-fast"], options);
+  return Promise.all([
+    loadDataSources(["dashboard", "ballet", "ballet-session", "ballet-booking-fast"], options),
+    refreshCloudStatus(),
+  ]);
 }
 
 function loadStylesheetOnce(id, url) {
@@ -7026,8 +7130,16 @@ function updateClock() {
   updateTodayPhase();
   if (qs("#cloud-view")?.classList.contains("is-active")) {
     renderBalletSessionExperiment(now);
+    renderCloudStatus(now);
   }
 }
+
+qs("#cloud-probe-alert").addEventListener("click", () => {
+  const card = qs("#schoolpal-card");
+  card.open = true;
+  card.querySelector("summary").focus({ preventScroll: true });
+  card.scrollIntoView({ block: "start" });
+});
 
 qsa("[data-view]").forEach((button) => {
   button.addEventListener("click", () => setView(button.dataset.view));
@@ -7223,7 +7335,10 @@ window.addEventListener("hashchange", () => {
 
 window.addEventListener("focus", () => updateBalletWeekTrigger());
 document.addEventListener("visibilitychange", () => {
-  if (!document.hidden) updateBalletWeekTrigger();
+  if (!document.hidden) {
+    updateBalletWeekTrigger();
+    refreshCloudStatus();
+  }
 });
 
 let resizeTimer = 0;
@@ -7241,4 +7356,6 @@ window.addEventListener("resize", () => {
 updateClock();
 setInterval(updateClock, 30000);
 setView(location.hash.replace("#", ""));
+if (getActiveView() !== "cloud") refreshCloudStatus();
+setInterval(() => { if (!document.hidden) refreshCloudStatus(); }, 60000);
 setInterval(() => loadData({ force: true }), DATA_AUTO_REFRESH_INTERVAL_MS);

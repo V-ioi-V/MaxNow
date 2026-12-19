@@ -6,8 +6,8 @@
     <title>MaxNow</title>
     <meta name="description" content="MaxNow personal dashboard maintained by OpenClaw data files." />
     <link rel="icon" type="image/png" href="./assets/maxnow-icon.png?v=1" />
-    <script src="./app.js?v=310" defer></script>
-    <link rel="stylesheet" href="./styles.css?v=326" />
+    <script src="./app.js?v=311" defer></script>
+    <link rel="stylesheet" href="./styles.css?v=327" />
   </head>
   <body>
     <div class="app-shell">
@@ -971,9 +971,10 @@
                   <p class="eyebrow">System / Hosting</p>
                   <h2>&#31995;&#32479;&#19982;&#25176;&#31649;</h2>
                 </div>
-                <span class="status-pill">runtime</span>
+                <button type="button" hidden class="status-pill" id="cloud-probe-alert" aria-controls="schoolpal-card"></button>
+                <span class="status-pill" id="cloud-runtime-pill">runtime</span>
               </header>
-              <p class="item-copy">Host&#12289;nginx&#12289;HTTPS &#35777;&#20070;&#12289;&#31449;&#28857;&#25176;&#31649;&#12289;&#37096;&#32626;&#29256;&#26412;&#12289;CPU&#12289;&#30913;&#30424;&#12289;&#20869;&#23384;&#21644;&#36816;&#34892;&#26102;&#38388;&#30340;&#26368;&#26032;&#24555;&#29031;&#12290;</p>
+              <p class="item-copy">主机与站点、HTTPS 证书、部署版本、CPU、磁盘、内存、运行时间和网络流量的最新快照。</p>
               <div class="system-list cloud-system-list" id="cloud-system-list"></div>
             </article>
 
@@ -1106,6 +1107,38 @@
                   <span id="ballet-session-samples">样本 --</span>
                   <span id="ballet-session-next-plan" hidden>更新凭据后自动恢复每 20 分钟检查</span>
                   <span id="ballet-session-observations">等待观察结果</span>
+                </div>
+              </div>
+            </details>
+
+            <details class="panel cloud-card ballet-session-card" id="schoolpal-card" open data-tone="blue" aria-labelledby="schoolpal-title">
+              <summary class="ballet-session-summary">
+                <div>
+                  <p class="eyebrow">SchoolPal / 怡睿韵</p>
+                  <h2 id="schoolpal-title">校宝 Session 实验</h2>
+                </div>
+                <div class="ballet-session-summary-meta">
+                  <span class="status-pill" id="schoolpal-status" aria-live="polite">等待状态</span>
+                  <span class="ballet-session-toggle" aria-hidden="true"></span>
+                </div>
+              </summary>
+              <div class="ballet-session-details">
+                <div class="ballet-session-duration">
+                  <span>已确认有效</span>
+                  <strong id="schoolpal-duration">--</strong>
+                  <small>有效时长计算到最近一次成功读取课表。</small>
+                </div>
+                <dl class="ballet-session-metrics">
+                  <div><dt>实验开始</dt><dd id="schoolpal-started">--</dd></div>
+                  <div><dt>最近成功</dt><dd id="schoolpal-last">--</dd></div>
+                  <div><dt>下次自动检查</dt><dd id="schoolpal-next">--</dd></div>
+                  <div><dt>检查间隔</dt><dd id="schoolpal-interval">--</dd></div>
+                </dl>
+                <p class="ballet-session-note" id="schoolpal-note">正在读取观察状态…</p>
+                <div class="ballet-session-evidence" aria-label="校宝检查记录">
+                  <span id="schoolpal-samples">成功次数 --</span>
+                  <span id="schoolpal-end">计划结束 --</span>
+                  <span id="schoolpal-updated">状态每分钟更新</span>
                 </div>
               </div>
             </details>

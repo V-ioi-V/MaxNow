@@ -75,6 +75,10 @@ WENDA_BOOKING_AGENT.md
 scripts/check.py
 scripts/update_data.py
 scripts/sync_system_status.py
+scripts/sync_cloud_status.py
+scripts/test_sync_cloud_status.py
+server/maxnow-cloud-status.service
+server/maxnow-cloud-status.timer
 scripts/sync_wiki_todos.py
 scripts/sync_openclaw_usage.py
 scripts/sync_codex_usage.py
@@ -153,6 +157,8 @@ dash/data/life-foods.js
 OpenClaw routine jobs must not edit page code or documentation.
 
 ## Data Rules
+
+- Cloud monitoring reads only the sanitized, runtime-only `dash/data/cloud-status.json` link. Keep the publisher separate from course access. Never commit runtime snapshots, credentials, identity fields or raw errors.
 
 - Dounai was retired at the owner request on 2026-10-11. Do not restore its UI, cron, credentials, or data.
 

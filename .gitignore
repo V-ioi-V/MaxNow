@@ -1,6 +1,7 @@
 .DS_Store
 Thumbs.db
 *.log
+/dash/data/cloud-status.json
 
 # Local editor state
 .vscode/
