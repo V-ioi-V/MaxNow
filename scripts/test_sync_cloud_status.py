@@ -35,27 +35,15 @@ class CloudStatusTests(unittest.TestCase):
         self.sample.update(status="completed")
         self.assertEqual(cloud.schoolpal(self.sample, False)["status"], "completed")
 
-    def test_only_default_interface_is_counted(self):
+    def test_missing_or_invalid_state_stays_unknown(self):
         with tempfile.TemporaryDirectory() as folder:
-            root = Path(folder)
-            table = root / "route"
-            table.write_text("header\neth1 00000000 x 3 0 0 200 00000000\n"
-                             "eth0 00000000 x 3 0 0 100 00000000\n")
-            stats = root / "eth0/statistics"
-            stats.mkdir(parents=True)
-            (stats / "rx_bytes").write_text("0")
-            (stats / "tx_bytes").write_text("5500000000")
-            self.assertEqual(cloud.traffic(table, root), {"rxBytes": 0, "txBytes": 5500000000})
-
-    def test_missing_or_invalid_state_preserves_traffic(self):
-        with tempfile.TemporaryDirectory() as folder, patch.object(cloud, "traffic", return_value={"rxBytes": 1}):
             path = Path(folder) / "status.json"
             with patch.object(cloud, "SOURCE", path):
                 self.assertIsNone(cloud.snapshot()["schoolpal"])
                 path.write_text("invalid")
                 data = cloud.snapshot()
                 self.assertIsNone(data["schoolpal"])
-                self.assertEqual(data["traffic"]["rxBytes"], 1)
+                self.assertEqual(set(data), {"updatedAt", "schoolpal"})
                 cloud.publish(data, path)
                 self.assertEqual(json.loads(path.read_text()), data)
 

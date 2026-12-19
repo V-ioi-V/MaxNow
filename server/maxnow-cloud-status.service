@@ -1,5 +1,5 @@
 [Unit]
-Description=Publish local SchoolPal health and network totals for MaxNow
+Description=Publish local SchoolPal health for MaxNow
 
 [Service]
 Type=oneshot

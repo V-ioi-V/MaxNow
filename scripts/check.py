@@ -1784,9 +1784,9 @@ def check_secondary_view_style():
         if not classes.is_file() or not hours.is_file() or classes.read_bytes() == hours.read_bytes():
             raise ValueError(f"ballet achievements: {emblem} requires separate class and hour illustrations")
     if (
-        "styles.css?v=327" not in dashboard_html
+        "styles.css?v=328" not in dashboard_html
         or "styles.css?v=127" not in login_html
-        or "app.js?v=311" not in dashboard_html
+        or "app.js?v=312" not in dashboard_html
     ):
         raise ValueError("secondary views: stylesheet cache version is stale")
     if (
@@ -2043,7 +2043,7 @@ def check_data_health_contract():
     )
     if any(value not in dashboard_js for value in required_frontend):
         raise ValueError("data health: frontend state or last-good fallback is incomplete")
-    if "app.js?v=311" not in dashboard_html:
+    if "app.js?v=312" not in dashboard_html:
         raise ValueError("data health: script cache version is stale")
     if (
         'cache: force ? "no-store" : "default"' not in dashboard_js
@@ -2152,7 +2152,7 @@ def main():
     )
     if cloud.returncode:
         raise ValueError(f"cloud status checks failed: {cloud.stderr}")
-    checks.append("cloud status: network counters, interruption and redaction checks passed")
+    checks.append("cloud status: interruption and redaction checks passed")
     checks.append(check_auth_surface())
     checks.append(check_local_server("http://127.0.0.1:4173/"))
     checks.append(check_local_server("http://127.0.0.1:4173/dash/"))

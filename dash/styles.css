@@ -8843,10 +8843,6 @@ body[data-view="ricky"] .topbar-ricky-status {
 
 @media (max-width: 860px) {
   #cloud-view #schoolpal-card { scroll-margin-top: 148px; }
-  #cloud-traffic > div { display: contents; }
-  #cloud-traffic .system-value { grid-row: 1; grid-column: 2; }
-  #cloud-traffic .item-copy { grid-column: 1 / -1; margin: 0; text-wrap: balance; }
-
   .app-shell {
     grid-template-columns: 1fr;
   }

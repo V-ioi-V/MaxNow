@@ -1,10 +1,10 @@
 # MaxNow 服务器操作说明
 
-## 2026-12-19 云服务校宝卡和网卡流量
+## 2026-12-19 云服务校宝状态卡
 
-- 版本 `1.0.12.52`，缓存版本 `app.js?v=311`、`styles.css?v=327`。云服务页加入校宝状态卡与网卡流量。采集器按默认 IPv4 路由选取网卡，使用 Linux 自网卡启动以来的收发字节计数，含内网，本机为 eth0。重启或网卡重建会清零。
-- `server/maxnow-cloud-status.service` 和同名 timer 安装在 `/usr/local/lib/systemd/system/`。该目录下的 `timers.target.wants/maxnow-cloud-status.timer` 链接到 `../maxnow-cloud-status.timer`。开机后及每分钟运行一次，由 systemd 启动 root 所有的固定脚本 `/usr/local/lib/maxnow-cloud-status/sync_cloud_status.py`。服务禁止联网及访问凭证目录，仅保留 `CAP_DAC_READ_SEARCH` 以读取受保护的本地观察结果，同时检查服务活动状态及网卡计数。更新脚本时安装对应仓库文件，更新单元后执行 `sudo systemctl daemon-reload`。
-- 发布器将允许的时间、状态、次数、受控错误类别和字节数原子写到 `/var/lib/maxnow-cloud-status/cloud-status.json`。部署目录 `dash/data/cloud-status.json` 为指向该文件的运行时软链接，部署时保留或重建，沿用 nginx 的 `/data/` 登录检查。禁止链接到校宝私有目录、提交线上状态或输出原始异常信息。
+- 版本 `1.0.12.53`，缓存版本 `app.js?v=312`、`styles.css?v=328`。云服务页展示校宝状态，已撤下网卡流量统计。
+- `server/maxnow-cloud-status.service` 和同名 timer 安装在 `/usr/local/lib/systemd/system/`。该目录下的 `timers.target.wants/maxnow-cloud-status.timer` 链接到 `../maxnow-cloud-status.timer`。开机后及每分钟运行一次，由 systemd 启动 root 所有的固定脚本 `/usr/local/lib/maxnow-cloud-status/sync_cloud_status.py`。服务禁止联网及访问凭证目录，仅保留 `CAP_DAC_READ_SEARCH` 以读取受保护的本地观察结果，同时检查服务活动状态。更新脚本时安装对应仓库文件，更新单元后执行 `sudo systemctl daemon-reload`。
+- 发布器将允许的时间、状态、次数和受控错误类别原子写到 `/var/lib/maxnow-cloud-status/cloud-status.json`。部署目录 `dash/data/cloud-status.json` 为指向该文件的运行时软链接，部署时保留或重建，沿用 nginx 的 `/data/` 登录检查。禁止链接到校宝私有目录、提交线上状态或输出原始异常信息。
 - 用 `ssh maxnow 'systemctl list-timers maxnow-cloud-status.timer --no-pager && cat /var/lib/maxnow-cloud-status/cloud-status.json'` 核对发布时刻。前端每分钟读取一次，快照超过 3 分钟或请求失败提示待确认，正常发布但检查超期 2 分钟提示超时。观察程序不在运行且最后记录仍为运行时提示中断。定时发布不会重试或唤醒校宝任务。
 - 修复系统采集因 `ballet-sync.log` 不可读而整体失败。按原权限逐项检查，无法读取的任务标为部分未知，仍优先报出可确认的连续失败。使用 `python3 scripts/sync_system_status.py` 单独更新系统与自动化字段。
 

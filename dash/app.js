@@ -6080,16 +6080,6 @@ function describeSchoolpal(data, outdated, now) {
   return ["正常运行", "success", "学员身份和课表读取正常。连续观察 100 天，任一次检查失败即停止。"];
 }
 
-function formatTraffic(bytes) {
-  const units = ["B", "KB", "MB", "GB", "TB", "PB"];
-  let unit = 0;
-  while (bytes >= 1000 && unit < units.length - 1) {
-    bytes /= 1000;
-    unit += 1;
-  }
-  return `${Number(bytes.toFixed(2))} ${units[unit]}`;
-}
-
 function renderCloudStatus(now = new Date()) {
   if (!cloudSnapshot && !cloudReadFailed) return;
   const outdated = cloudReadFailed || now - Date.parse(cloudSnapshot.updatedAt) > 180000;
@@ -6125,17 +6115,6 @@ function renderCloudStatus(now = new Date()) {
   setText("#schoolpal-samples", data ? `成功 ${data.samples} 次` : "成功次数 --");
   setText("#schoolpal-end", data?.endedAt ? `实际结束 ${stamp(data.endedAt)}` : `计划结束 ${stamp(data?.plannedEndAt)}`);
   setText("#schoolpal-updated", `${outdated ? "状态未更新" : "状态更新"} ${stamp(cloudSnapshot?.updatedAt)}`);
-
-  const traffic = qs("#cloud-traffic");
-  if (!traffic) return;
-  const { rxBytes, txBytes } = cloudSnapshot?.traffic || {};
-  const available = [rxBytes, txBytes].every((v) => Number.isSafeInteger(v) && v >= 0);
-  setText("#cloud-traffic .system-value", available ? formatTraffic(rxBytes + txBytes) : "--");
-  setText("#cloud-traffic .item-copy", available
-    ? `${outdated ? "上次记录 · " : ""}开机以来 · 上传 ${formatTraffic(txBytes)} · 下载 ${formatTraffic(rxBytes)}`
-    : "暂时无法读取网卡统计");
-  traffic.dataset.health = available && !outdated ? "ok" : "unknown";
-  traffic.title = `默认网卡累计收发，含内网流量。更新于 ${stamp(cloudSnapshot?.updatedAt)}`;
 }
 
 function renderCloud() {
@@ -6160,9 +6139,6 @@ function renderCloud() {
     ...(dashboardData.system || []),
   ];
   clearAndFill(qs("#cloud-system-list"), createCloudSystemItem, cloudSystemItems);
-  const traffic = createCloudSystemItem({ key: "traffic", name: "服务器流量", note: "正在读取网卡统计" });
-  traffic.id = "cloud-traffic";
-  qs("#cloud-system-list").append(traffic);
   renderCloudStatus();
   renderBalletBookingFast();
   renderBalletSessionExperiment();

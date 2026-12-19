@@ -3,7 +3,6 @@ from datetime import datetime, timedelta, timezone
 import json
 import os
 from pathlib import Path
-import re
 import subprocess
 import tempfile
 
@@ -12,22 +11,6 @@ SOURCE = Path("/var/lib/maxnow-schoolpal-probe/status.json")
 TARGET = Path("/var/lib/maxnow-cloud-status/cloud-status.json")
 UNIT = "maxnow-schoolpal-session-probe-20261219.service"
 CST = timezone(timedelta(hours=8))
-
-
-def traffic(route=Path("/proc/net/route"), interfaces=Path("/sys/class/net")):
-    defaults = []
-    for row in route.read_text().splitlines()[1:]:
-        fields = row.split()
-        if fields[1] == fields[7] == "00000000" and int(fields[3], 16) & 1:
-            defaults.append((int(fields[6]), fields[0]))
-    _, interface = min(defaults)
-    if not re.fullmatch(r"[A-Za-z0-9][\w.-]*", interface) or interface == "lo":
-        raise ValueError("invalid interface")
-    stats = interfaces / interface / "statistics"
-    rx, tx = (int((stats / name).read_text()) for name in ("rx_bytes", "tx_bytes"))
-    if min(rx, tx) < 0:
-        raise ValueError("invalid counter")
-    return {"rxBytes": rx, "txBytes": tx}
 
 
 def instant(value):
@@ -84,11 +67,7 @@ def schoolpal(record, active):
 
 def snapshot():
     data = {"updatedAt": datetime.now(CST).isoformat(timespec="seconds"),
-            "schoolpal": None, "traffic": None}
-    try:
-        data["traffic"] = traffic()
-    except (IndexError, ValueError, OSError):
-        pass
+            "schoolpal": None}
     try:
         flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
         with os.fdopen(os.open(SOURCE, flags), encoding="utf-8") as source:
