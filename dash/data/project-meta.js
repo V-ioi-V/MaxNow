@@ -1,14 +1,19 @@
 window.MAXNOW_PROJECT_META_DATA = {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-19 22:25",
-  "version": "1.0.12.50",
-  "versionLabel": "v1.0.12.50",
-  "branch": "bugfix/achievement-text-fit",
-  "commit": "d94ba50a",
-  "dirty": true,
-  "dirtyLevel": "code",
-  "deployNote": "bugfix/achievement-text-fit · commit d94ba50a · 有未提交代码改动",
+  "updatedAt": "2026-12-19 22:58",
+  "version": "1.0.12.51",
+  "versionLabel": "v1.0.12.51",
+  "branch": "feature/schoolpal-session-probe",
+  "commit": "075c6e83",
+  "dirty": false,
+  "dirtyLevel": "clean",
+  "deployNote": "feature/schoolpal-session-probe · commit 075c6e83 · 干净",
   "recentUpdates": [
+    {
+      "date": "2026-12-19",
+      "title": "校宝会话通过服务器独立读取验证",
+      "summary": "桌面微信退出后，MaxNow 服务器使用已授权的学员会话成功读取怡睿韵身份及真实课表，验证同步不必依赖微信常开。"
+    },
     {
       "date": "2026-12-19",
       "title": "修复芭蕾成就卡升级提示越界",
@@ -28,11 +33,6 @@ window.MAXNOW_PROJECT_META_DATA = {
       "date": "2026-12-17",
       "title": "更新芭蕾成就的 22 张插画",
       "summary": "11 组成就的节数卡和课时卡各有独立的像素画。两张卡用同一主题下的不同动作或物件，未点亮时也能通过轮廓区分。横叉、竖叉保留原图。"
-    },
-    {
-      "date": "2026-12-17",
-      "title": "去掉芭蕾成就卡的剩余提示",
-      "summary": "节数和课时成就卡保留当前进度、下一档目标和进度条，去掉「还差」一行及其占位。"
     }
   ]
 };

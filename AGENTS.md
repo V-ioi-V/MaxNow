@@ -91,6 +91,8 @@ scripts/sync_weather.py
 scripts/sync_ricky_travel.py
 scripts/sync_life_foods.py
 scripts/sync_ballet.py
+scripts/probe_schoolpal_session.py
+scripts/test_probe_schoolpal_session.py
 scripts/cancel_ballet.py
 scripts/run_ballet_cancellation.sh
 scripts/test_cancel_ballet.py

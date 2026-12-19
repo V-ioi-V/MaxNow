@@ -1,5 +1,23 @@
 # MaxNow 服务器操作说明
 
+## 2026-12-19 校宝学员会话独立观察
+
+- Owner 授权验证自己的怡睿韵校宝会话能否在微信退出后使用。通过当前 Windows 账号正常的系统解密能力读取仅 `sph.schoolpal.cn` 的会话，凭证不输出到聊天、命令参数、Git 或日志。Owner 正常退出桌面微信后，本机相关进程为零，服务器已独立通过身份和真实课表查询。
+- 校宝学员端使用 `sso-sessionid`，保存记录没有固定 Cookie 到期时间。两小时有效期属于机构开放平台 Token，不适用于此会话。`acw_tc` 的 30 分钟有效期也不代表学员会话时长。
+- 只读业务接口为 POST `/sphcapi/User/GetUserInfo`（空 JSON）和 POST `/sphcapi/Class/GetScheduleListByDay`（`day` 日期）。这是网页实际使用的查询接口。请求校验业务 `status=true`、`errorCode=0`、绑定学员、怡睿韵机构及课程机构一致性；HTTP 200 本身不足以表示成功。拒绝重定向及其他端点，不调用预约、取消、请假、登录或激活接口。
+- 服务器固定脚本 `/usr/local/lib/maxnow-schoolpal-probe/probe.py` 对应仓库 `scripts/probe_schoolpal_session.py`。host-bound 加密凭证 `/etc/credstore.encrypted/maxnow-schoolpal-probe.cred` 由 root 管理、权限 `0600`，服务通过 `LoadCredentialEncrypted=schoolpal-session:...` 使用短期运行目录。系统提示主机密钥所在磁盘未加密，该机制不等价于全盘加密。不得把解密值写到磁盘或终端。
+- 独立 transient service `maxnow-schoolpal-session-probe-20261219.service` 最初按 24 小时启动，Owner 随后明确改为 100 天、失败即停。最终代次于北京时间 22:56:21 启动并完成首轮，固定检查 `2026-12-19`，课程数为 1。应用每 1200 秒一次、100 天后停止；systemd 的 8640120 秒上限只作为退出兜底。动态低权限用户运行，`ProtectSystem=strict`、`ProtectHome=yes`、`PrivateTmp=yes`、`NoNewPrivileges=yes`、`Restart=no`。首次请求或校验异常即停止，不重试。没有新增 timer 或 cron，重启服务器不会自动恢复实验。
+- 脱敏状态 `/var/lib/maxnow-schoolpal-probe/status.json` 只含时间、间隔、采样数、课程条数、终止原因；凭证与响应正文不进入日志。`initial.json` 保存独立单次验收结果，`initial-24h.json` 保留被替换代次的状态。观察失败后的 `reason` 需区分传输故障与身份失效，不能把每种失败都解释为凭证过期。
+- 这一轮最多证明“每 20 分钟访问时持续可用多久”，不能证明静默闲置寿命或无限续期。当前未修改闻道生产凭证及单元，未向公开 Ballet 数据写入校宝数据。后续按真实采样决定长期同步和凭证更换方案。
+
+读取状态及停止实验使用以下命令。
+
+```bash
+ssh maxnow 'sudo cat /var/lib/maxnow-schoolpal-probe/status.json'
+ssh maxnow 'systemctl status maxnow-schoolpal-session-probe-20261219.service --no-pager'
+ssh maxnow 'sudo systemctl stop maxnow-schoolpal-session-probe-20261219.service'
+```
+
 ## 2026-12-19 芭蕾成就升级提示越界修复
 
 - Windows 已重新验证通过 `ssh maxnow` 登录。静态版本 `1.0.12.50` 引用 `styles.css?v=326` 和 `app.js?v=310`，保留生产运行数据，仅刷新项目元信息。备份目录为 `/home/ubuntu/maxnow-deploy-backups/20261219-achievement-fit`。
