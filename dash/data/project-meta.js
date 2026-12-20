@@ -1,14 +1,19 @@
 window.MAXNOW_PROJECT_META_DATA = {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-20 10:49",
-  "version": "1.0.12.55",
-  "versionLabel": "v1.0.12.55",
-  "branch": "feature/dance-overview",
-  "commit": "9a9e8dc3",
+  "updatedAt": "2026-12-20 11:15",
+  "version": "1.0.12.56",
+  "versionLabel": "v1.0.12.56",
+  "branch": "feature/yiruiyun-courses",
+  "commit": "280e26dc",
   "dirty": true,
   "dirtyLevel": "code",
-  "deployNote": "feature/dance-overview · commit 9a9e8dc3 · 有未提交代码改动",
+  "deployNote": "feature/yiruiyun-courses · commit 280e26dc · 有未提交代码改动",
   "recentUpdates": [
+    {
+      "date": "2026-12-20",
+      "title": "怡睿韵接入场馆课表、上课记录和课时包",
+      "summary": "每次打开本站后首次进入舞蹈页，同时刷新两家机构。总览刷新两家，机构页单独刷新。两家各自保留上次成功结果。"
+    },
     {
       "date": "2026-12-20",
       "title": "舞蹈页默认打开总览",
@@ -28,11 +33,6 @@ window.MAXNOW_PROJECT_META_DATA = {
       "date": "2026-12-19",
       "title": "云服务增加校宝观察卡和服务器流量",
       "summary": "云服务每分钟更新校宝观察状态。检查失败或中断时，导航出现提醒，点击“系统与托管”右上角的提示可定位到失败原因和最后成功时间。"
-    },
-    {
-      "date": "2026-12-19",
-      "title": "校宝会话通过服务器独立读取验证",
-      "summary": "桌面微信退出后，MaxNow 服务器使用已授权的学员会话成功读取怡睿韵身份及真实课表，验证同步不必依赖微信常开。"
     }
   ]
 };

@@ -8652,6 +8652,8 @@ body[data-view="ballet"]:not([data-studio="lijun"]) .topbar-ballet-status,
 }
 #dance-metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 #dance-details { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#ballet-view[data-studio="yiruiyun"] #dance-details { grid-row: 2; }
+#ballet-view[data-studio="yiruiyun"] #dance-details article:nth-child(2) { max-height: 320px; overflow-y: auto; }
 #dance-dashboard .panel {
   min-width: 0;
   margin: 0;
@@ -8708,6 +8710,13 @@ body[data-view="ballet"]:not([data-studio="lijun"]) .topbar-ballet-status,
   overflow: hidden;
 }
 .dance-day { min-width: 0; background: #fbfdff; }
+@media (min-width: 1181px) {
+  #dance-calendar.dance-sparse { grid-template-columns: minmax(0,1fr); }
+  .dance-sparse .dance-day { display: grid; grid-template-columns: repeat(auto-fill, minmax(178px,1fr)); }
+  .dance-sparse .dance-day[data-empty="true"] { display: none; }
+  .dance-sparse .dance-day header { grid-column: 1/-1; justify-content: start; padding-left: 14px; }
+  .dance-sparse .dance-day + .dance-day { border-left: 0; }
+}
 .dance-day + .dance-day { border-left: 1px solid var(--line); }
 .dance-day header {
   justify-content: center;

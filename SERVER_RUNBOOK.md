@@ -1,5 +1,118 @@
 # MaxNow 服务器操作说明
 
+## 2026-12-20 校宝按需同步与小时观察分离
+
+版本 `1.0.12.56`，`app.js?v=315`，`styles.css?v=330`。以下为当前配置，旧六小时同步和 `maxnow-dance-publish.path` 已停用。保留旧快照供回滚，旧的小时交接命令不再执行。
+
+- 首次进入舞蹈和手动刷新总览同时启动两家独立任务。机构内只刷新本机构。校宝固定路径 `/api/yiruiyun/refresh`，nginx 会话检查后转到 127.0.0.1:8767。提交同源空 JSON，要求 `X-MaxNow-Refresh: 1`，查询状态使用 GET。并发共用任务，完成后 60 秒复用结果。刷新代理没有凭据，只可启动校宝同步单元。原闻道代理及授权规则不变。
+- `--refresh-courses` 仅在专属 oneshot 内访问校宝，使用原加密凭据，禁止重定向。按学员端实际菜单只读查询机构开关、绑定学员、排课日和个人课表、开放约课日及列表、课程与课时、上课记录和评价页的上课状态。严禁预约、续费、请假、评价写入、激活和登录。按绑定学员匹配，报名档案可按课程不同，保留同一班级时间的不同机构记录。身份、源编号、原始响应和错误正文不得输出。仅在全流程验证通过后原子替换脱敏数据，失败保留此前结果。
+- 生产 `dash/data/yiruiyun.json` 仍在服务器本地排除，链接目标改为 `/var/lib/maxnow-yiruiyun/yiruiyun.json`。模式 0644，目录 0711，仅放脱敏文件。校宝业务任务及小时检查各自持有短期凭据副本，不共享状态文件。云服务状态仅表示小时检查，额外访问会影响闲置判断。业务服务随开机可用，观察仍为临时进程，不自动恢复。
+- 在当前受信提交上核验固定脚本及刷新代理源文件后安装。以下创建专属账号、polkit 和单元的命令用于首次部署。升级需另行确认受影响的服务切换。执行前备份原配置、固定脚本、链接和状态。对照下方虚拟主机步骤安装 `server/maxnow-auth-locations.conf`，验证 `nginx -t` 后平滑重载。用本机 8767 做首次只读同步，验证成功且 www-data 可读再原子换链，匿名访问新 API 和数据均须返回 401。
+
+```bash
+source=/var/www/maxnow-dashboard/scripts/probe_schoolpal_session.py
+set -eu
+cd /var/www/maxnow-dashboard
+base=/usr/local/lib/maxnow-schoolpal-probe
+for acct in maxnow-yiruiyun maxnow-yiruiyun-refresh; do
+  getent passwd "$acct" >/dev/null || sudo -n useradd --system --user-group --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin "$acct"
+  test "$(getent passwd "$acct" | cut -d: -f7)" = /usr/sbin/nologin
+done
+sudo -n install -o root -g root -m 0755 "$source" "$base/probe.new"
+sudo -n mv "$base/probe.new" "$base/probe.py"
+sudo -n install -o root -g root -m 0644 scripts/ballet_refresh_service.py "$base/ballet_refresh_service.py"
+sudo -n tee /etc/polkit-1/rules.d/49-maxnow-yiruiyun-refresh.rules >/dev/null <<'RULE'
+polkit.addRule(function(action, subject) {
+    if (subject.user === "maxnow-yiruiyun-refresh" &&
+        action.id === "org.freedesktop.systemd1.manage-units" &&
+        action.lookup("unit") === "maxnow-yiruiyun-sync.service" &&
+        action.lookup("verb") === "start") {
+        return polkit.Result.YES;
+    }
+});
+RULE
+sudo -n tee /etc/systemd/system/maxnow-yiruiyun-sync.service >/dev/null <<'UNIT'
+[Unit]
+Description=MaxNow read-only SchoolPal course and attendance sync
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=maxnow-yiruiyun
+Group=maxnow-yiruiyun
+StateDirectory=maxnow-yiruiyun
+StateDirectoryMode=0711
+LoadCredentialEncrypted=schoolpal-session:/etc/credstore.encrypted/maxnow-schoolpal-probe.cred
+ExecStart=/usr/bin/python3 -IB /usr/local/lib/maxnow-schoolpal-probe/probe.py --refresh-courses --day 2026-12-19 --credential %d/schoolpal-session --output /var/lib/maxnow-yiruiyun/yiruiyun.json
+TimeoutStartSec=300
+UMask=0077
+StandardOutput=null
+StandardError=null
+NoNewPrivileges=yes
+ProtectSystem=strict
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+InaccessiblePaths=/etc/credstore.encrypted /var/www /var/lib/private -/etc/maxnow-ballet -/etc/maxnow-auth
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+CapabilityBoundingSet=
+UNIT
+sudo -n tee /etc/systemd/system/maxnow-yiruiyun-refresh.service >/dev/null <<'UNIT'
+[Unit]
+Description=MaxNow authenticated SchoolPal refresh broker
+After=network.target polkit.service
+
+[Service]
+Type=simple
+User=maxnow-yiruiyun-refresh
+Group=maxnow-yiruiyun-refresh
+ExecStart=/usr/bin/python3 -IB /usr/local/lib/maxnow-schoolpal-probe/probe.py --serve-refresh
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=yes
+ProtectSystem=strict
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+InaccessiblePaths=/etc/credstore.encrypted /run/credentials /var/www /var/lib/private -/etc/maxnow-ballet -/etc/maxnow-auth -/var/lib/maxnow-yiruiyun
+RestrictAddressFamilies=AF_UNIX AF_INET
+IPAddressDeny=any
+IPAddressAllow=localhost
+CapabilityBoundingSet=
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+sudo -n systemd-analyze verify /etc/systemd/system/maxnow-yiruiyun-{refresh,sync}.service
+sudo -n systemctl daemon-reload
+sudo -n systemctl enable --now maxnow-yiruiyun-refresh.service
+sleep 1
+systemctl is-active maxnow-yiruiyun-refresh.service
+curl -sf http://127.0.0.1:8767/api/yiruiyun/refresh
+```
+
+小时检查交接只用于同一有效凭据、同一天且旧服务正常等待的场景。此次经 Owner 确认切换，停止旧路径监听，停止原校宝检查后在私有状态目录留存 `pre-independent-refresh.json`，仅一次使用 `--continue-hourly` 沿用原始开始时间与成功次数。不可对失败或重启中断的状态续跑。新实验另行确认并去掉交接参数。
+
+```bash
+unit=maxnow-schoolpal-session-probe-20261219.service
+sudo -n systemd-run --unit="$unit" --service-type=exec \
+  -p DynamicUser=yes -p StateDirectory=maxnow-schoolpal-probe -p StateDirectoryMode=0700 \
+  -p UMask=0077 -p NoNewPrivileges=yes -p ProtectSystem=strict -p ProtectHome=yes -p PrivateTmp=yes \
+  -p StandardOutput=null -p StandardError=null -p Restart=no -p RuntimeMaxSec=infinity \
+  -p LoadCredentialEncrypted=schoolpal-session:/etc/credstore.encrypted/maxnow-schoolpal-probe.cred \
+  /usr/bin/python3 -IB /usr/local/lib/maxnow-schoolpal-probe/probe.py \
+  --credential "/run/credentials/$unit/schoolpal-session" \
+  --state /var/lib/maxnow-schoolpal-probe/status.json --day 2026-12-19 --continue-hourly
+systemctl is-active "$unit" maxnow-yiruiyun-refresh.service
+systemctl show maxnow-yiruiyun-sync.service -p Result -p ExecMainStatus
+sudo -n -u www-data test -r /var/www/maxnow-dashboard/dash/data/yiruiyun.json
+```
+
 ## 2026-12-20 舞蹈总览与校宝个人课表
 
 版本 `1.0.12.55`，`app.js?v=314`，`styles.css?v=329`。下方 20 分钟转一小时的命令仅供历史追溯。当前校宝探针沿用同一凭证、单元名和检查日期，不设截止时间。Owner 同意立即同步并打断当轮闲置。交接前确认原进程处于等待阶段，停止后在私有状态目录留存 `initial-hourly.json`。10:39 首轮完成，此后每轮全部读取成功才等待 3600 秒。每 6 小时和北京时间跨日后首次检查时读取本周一至下周日，校验机构与固定检查日学员一致，失败立即停止，保留上次完整课表。

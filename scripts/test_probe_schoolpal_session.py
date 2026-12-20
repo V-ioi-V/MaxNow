@@ -6,10 +6,76 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, call, patch
 
-from probe_schoolpal_session import Client, NoRedirect, ProbeFailure, cookie_jar, run, schedule_snapshot, publish_schedule
+from probe_schoolpal_session import (Client, NoRedirect, ProbeFailure, cookie_jar, run,
+                                    schedule_snapshot, publish_schedule, refresh_courses)
 
 
 class SchoolPalProbeTests(unittest.TestCase):
+    def full_client(self, status="上课", name="学员甲"):
+        client = self.schedule_client()
+        client.checked_courses[0].update(stuInfoId=100, classScheduleId=321, subjectName="")
+        pages = {
+            "ClassConsumptions": "<script>var classConsumptionsCount='2';</script>",
+            "ClassConsumptionsList": f"""
+              <div class="list-con"><span>体验课</span><p>学员： {name}</p>
+                <p>购买课时： 1</p><p>剩余课时： 0</p>
+                <div onclick="location.href='/Functions/ClassConsumption?studocid=12'"></div></div>
+              <div class="list-con"><span>赠送（未开卡）</span><p>学员： 学员甲</p>
+                <p>购买课时： 10</p><p>剩余课时： 10</p></div>""",
+            "ClassConsumption": """<div class="list-con">学员： 学员甲</div>
+                <div class="list-con detail-con"><b>上课记录</b><time>2026-12-19</time>
+                <p>消耗课时： 1</p><p>上课教师： 测试老师</p>
+                <div onclick="Turn(9123456,12,0,1,'2026-12-19 00:00:00')"></div></div>""",
+            "ClassAssess": f"<p>学员： 学员甲</p><span>上课状态： {status}</span>"
+        }
+        client.course_page = Mock(side_effect=lambda page, **kwargs: pages[page])
+        flags = [{"day": "2026-12-19T00:00:00+08:00", "classStatus": True}]
+        classes = [dict(classScheduleId=i, className="舞蹈", classTeacherName="老师", fullNum=8, bookedNum=2,
+                        periodStart="2026-12-19T12:00:00+08:00", periodEnd="2026-12-19T13:30:00+08:00")
+                   for i in (321, 322)]
+        client.post_read.side_effect = [flags, {"isOpenBookClass": True}, [{"stuInfoId": 100}],
+                                        flags, {"totalCount": 2, "list": classes}]
+        return client
+
+    def test_readonly_full_sync_matches_attendance_and_excludes_personal_duplicates(self):
+        data = schedule_snapshot(self.full_client(), (11, 7), "2026-12-19", date(2026, 12, 20), full=True)
+        self.assertEqual(data["records"][0]["attendanceStatus"], "attended")
+        self.assertEqual(data["records"][0]["durationMinutes"], 90)
+        self.assertEqual(data["schedule"][0]["courseName"], "体验课")
+        self.assertEqual(data["packages"][1], dict(name="赠送（未开卡）", total=10, remaining=10))
+        self.assertEqual(len(data["timetable"]), 1)
+        self.assertEqual(data["timetable"][0]["booked"], 2)
+        for private in ("学员甲", "stuInfoId", "classScheduleId", "9123456", "stuDocId"):
+            self.assertNotIn(private, json.dumps(data, ensure_ascii=False))
+
+    def test_deduction_does_not_imply_attendance(self):
+        data = schedule_snapshot(self.full_client("请假"), (11, 7), "2026-12-19", date(2026, 12, 20), full=True)
+        self.assertEqual(data["records"][0]["attendanceStatus"], "unconfirmed")
+        self.assertEqual(data["records"][0]["consumed"], 1)
+
+    def test_unrelated_package_and_non_read_pages_rejected(self):
+        with self.assertRaisesRegex(ProbeFailure, "identity_changed"):
+            schedule_snapshot(self.full_client(name="其他人"), (11, 7), "2026-12-19", date(2026, 12, 20), full=True)
+        client = self.client()
+        client.opener = Mock()
+        for page in ("RenewalCourse", "ClassAssess", "https://example.org"):
+            with self.assertRaises(ProbeFailure):
+                client.course_page(page)
+        client.opener.open.assert_not_called()
+
+    def test_failed_refresh_preserves_last_good_without_touching_probe(self):
+        with tempfile.TemporaryDirectory() as directory, patch("probe_schoolpal_session.Client") as factory:
+            output = Path(directory) / "courses"
+            output.write_bytes(b"previous")
+            cred = Path(directory) / "fixture"
+            cred.write_bytes(b"[]")
+            factory.return_value.check.side_effect = TimeoutError()
+            with self.assertRaises(TimeoutError):
+                refresh_courses(cred, "2026-12-19", output)
+            factory.return_value.check.assert_called_once()
+            self.assertEqual(output.read_bytes(), b"previous")
+            self.assertEqual(len(list(Path(directory).iterdir())), 2)
+
     def schedule_client(self):
         client = self.client()
         client.checked_courses = [dict(timeStart="2026-12-19T04:00:00Z", timeEnd="2026-12-19T05:30:00Z",

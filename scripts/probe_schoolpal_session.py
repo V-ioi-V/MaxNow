@@ -1,12 +1,15 @@
-"""Hourly, read-only SchoolPal session experiment. Stop on the first failure."""
+"""Isolated SchoolPal hourly checks and independent on-demand course reads."""
 
 import argparse
 from datetime import datetime, timedelta, timezone
 import http.cookiejar
+from html.parser import HTMLParser
 import json
 import os
 from pathlib import Path
+import re
 import time
+import urllib.parse
 import urllib.request
 
 
@@ -19,6 +22,17 @@ SCHEDULE_PUBLIC = Path("/var/lib/maxnow-dance-public/yiruiyun.json")
 READ_PATHS = {
     "/sphcapi/User/GetUserInfo",
     "/sphcapi/Class/GetScheduleListByDay",
+    "/sphcapi/Class/GetHaveScheduleDay",
+    "/sphcapi/Org/GetOrgIndexIcon",
+    "/sphcapi/Parent/GetCurrentOrgBindStuInfo",
+    "/sphcapi/Class/GetBookClassStatusbyDays",
+    "/sphcapi/Class/GetBookClassListByDay",
+}
+COURSE_PAGES = {
+    "ClassConsumptions": set(),
+    "ClassConsumptionsList": {"PageSize", "PageIndex"},
+    "ClassConsumption": {"studocid"},
+    "ClassAssess": {"stuTeachingLogId", "studocid", "unusedClassTimes", "classTimes", "dateTime"},
 }
 USER_AGENT = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
@@ -80,6 +94,21 @@ class Client:
             raise ProbeFailure("authentication_or_source_failed")
         return body.get("data")
 
+    def course_page(self, page, **params):
+        if page not in COURSE_PAGES or set(params) != COURSE_PAGES[page]:
+            raise ProbeFailure("endpoint_forbidden")
+        base = "https://" + HOST + "/Functions/"
+        url = base + page + ("?" + urllib.parse.urlencode(params) if params else "")
+        headers = {"User-Agent": USER_AGENT + " MicroMessenger/8.0 WindowsWechat",
+                   "Referer": base + "ClassConsumptions"}
+        if page == "ClassConsumptionsList":
+            headers["X-Requested-With"] = "XMLHttpRequest"
+        with self.opener.open(urllib.request.Request(url, headers=headers), timeout=20) as response:
+            raw = response.read(2_000_001)
+            if response.status != 200 or response.url != url or len(raw) > 2_000_000:
+                raise ProbeFailure("response_invalid")
+        return raw.decode("utf-8")
+
     def check(self, day, expected_identity=None):
         user = self.post_read("/sphcapi/User/GetUserInfo", {})
         org = user.get("currentOrgInfo") or {}
@@ -116,12 +145,7 @@ def schedule_row(course, day):
         return value.astimezone(CST)
 
     def label(key):
-        value = " ".join((course.get(key) or "").split())
-        student = str(course.get("studentName") or "").strip()
-        if ((student and student in value) or any(c in value for c in "<>@/\\")
-                or len(value) > 64 or sum(c.isdigit() for c in value) > 8):
-            return ""
-        return value
+        return safe_label(course.get(key), str(course.get("studentName") or "").strip())
 
     start, end = local_time("timeStart"), local_time("timeEnd")
     if start.date().isoformat() != day or start.date() != end.date() or end <= start:
@@ -132,23 +156,224 @@ def schedule_row(course, day):
             "teacher": label("teacher"), "venue": label("classroom")}
 
 
+def safe_label(value, student):
+    text = " ".join((value or "").split())
+    if (student and student in text) or any(ch in text for ch in "<>@/\\") or len(text) > 64 or sum(c.isdigit() for c in text) > 8:
+        return ""
+    return text
+
+
+class LessonPage(HTMLParser):
+    """Collect only visible course fields and the page's own detail links."""
+
+    def __init__(self, source):
+        super().__init__()
+        self.blocks = []
+        self.text = []
+        self.depth = 0
+        self.ignore = False
+        self.feed(source)
+        self.close()
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if tag in {"script", "style"}:
+            self.ignore = True
+        if tag == "div":
+            if self.depth:
+                self.depth += 1
+            elif "list-con" in (attrs.get("class") or "").split():
+                self.blocks.append({"text": [], "links": [], "lessons": []})
+                self.depth = 1
+        if self.depth:
+            click = attrs.get("onclick") or ""
+            block = self.blocks[-1]
+            block["links"].extend(re.findall(r"/Functions/ClassConsumption\?studocid=(\d+)", click))
+            block["lessons"].extend(re.findall(r"\bTurn\(([^)]+)\)", click))
+
+    def handle_endtag(self, tag):
+        if tag in {"script", "style"}:
+            self.ignore = False
+        if tag == "div" and self.depth:
+            self.depth -= 1
+
+    def handle_data(self, text):
+        if not self.ignore and text.strip():
+            self.text.append(text.strip())
+            if self.depth:
+                self.blocks[-1]["text"].append(text.strip())
+
+
+def page_field(text, label):
+    match = re.search(re.escape(label) + r"\s*[：:]\s*(\S+)", " ".join(text))
+    if not match:
+        raise ProbeFailure("course_schema_invalid")
+    return match[1]
+
+
+def credits(value):
+    if not re.fullmatch(r"\d{1,6}(?:\.\d+)?", value):
+        raise ProbeFailure("course_schema_invalid")
+    return float(value)
+
+
+def read_packages(client, student):
+    home = client.course_page("ClassConsumptions")
+    count = re.search(r"""classConsumptionsCount\s*=\s*["']?(\d+)""", home)
+    if not count:
+        raise ProbeFailure("course_schema_invalid")
+    packages, attendance, docs, seen = [], [], {}, set()
+    for index in range(0, int(count[1]), 10):
+        source = client.course_page("ClassConsumptionsList", PageSize=10, PageIndex=index // 10)
+        for block in LessonPage(source).blocks:
+            text = block["text"]
+            if page_field(text, "学员") != student:
+                raise ProbeFailure("identity_changed")
+            name = safe_label(text[0], student).rstrip("。")
+            if not name:
+                raise ProbeFailure("course_schema_invalid")
+            packages.append({"name": name, "total": credits(page_field(text, "购买课时")),
+                             "remaining": credits(page_field(text, "剩余课时"))})
+            for doc in block["links"]:
+                if doc in docs:
+                    continue
+                docs[doc] = name
+                detail = LessonPage(client.course_page("ClassConsumption", studocid=doc))
+                if page_field(detail.text, "学员") != student:
+                    raise ProbeFailure("identity_changed")
+                for entry in detail.blocks:
+                    parts = entry["text"]
+                    if "上课记录" not in parts:
+                        continue
+                    if len(entry["lessons"]) != 1:
+                        raise ProbeFailure("course_schema_invalid")
+                    values = [p.strip().strip("'\"") for p in entry["lessons"][0].split(",")]
+                    if len(values) != 5 or values[1] != doc or not all(re.fullmatch(r"[0-9:. /-]+", p) for p in values):
+                        raise ProbeFailure("course_schema_invalid")
+                    if (doc, values[0]) in seen:
+                        continue
+                    seen.add((doc, values[0]))
+                    fields = ["stuTeachingLogId", "studocid", "unusedClassTimes", "classTimes", "dateTime"]
+                    assess = LessonPage(client.course_page("ClassAssess", **dict(zip(fields, values))))
+                    if page_field(assess.text, "学员") != student:
+                        raise ProbeFailure("identity_changed")
+                    status = page_field(assess.text, "上课状态")
+                    day = next(p for p in parts if re.fullmatch(r"\d{4}-\d\d-\d\d", p))
+                    attendance.append((doc, {"date": day, "courseName": name,
+                                             "teacher": safe_label(page_field(parts, "上课教师"), student),
+                                             "consumed": credits(page_field(parts, "消耗课时")),
+                                             "attendanceStatus": "attended" if status == "上课" else "unconfirmed"}))
+    if len(packages) != int(count[1]):
+        raise ProbeFailure("course_schema_invalid")
+    return packages, attendance, docs
+
+
+def studio_timetable(client, days, student_id, student, booked):
+    if not client.post_read("/sphcapi/Org/GetOrgIndexIcon", {}).get("isOpenBookClass"):
+        return []
+    bindings = client.post_read("/sphcapi/Parent/GetCurrentOrgBindStuInfo", {})
+    if not any(row.get("stuInfoId") == student_id for row in bindings):
+        raise ProbeFailure("identity_changed")
+    flags = client.post_read("/sphcapi/Class/GetBookClassStatusbyDays",
+                             dict(stuInfoId=student_id, startDate=days[0], endDate=days[-1]))
+    slots, seen = [], set()
+    for flag in flags:
+        if not flag["classStatus"]:
+            continue
+        day = datetime.fromisoformat(flag["day"].replace("Z", "+00:00")).astimezone(CST).date().isoformat()
+        if day not in days:
+            raise ProbeFailure("course_schema_invalid")
+        span = [{"startDate": day + " 00:00:00", "endDate": day + " 23:59:59"}]
+        index = 1
+        while True:
+            data = client.post_read("/sphcapi/Class/GetBookClassListByDay",
+                                    dict(stuInfoId=student_id, pageIndex=index, pageSize=20, hrDocIds=[],
+                                         classIds=[], schoolIds=[], sortOrder=0, timeSlots=span))
+            for item in data["list"]:
+                key = item["classScheduleId"]
+                if not key or key in seen:
+                    raise ProbeFailure("course_schema_invalid")
+                seen.add(key)
+                if key in booked:
+                    continue
+                row = schedule_row(dict(timeStart=item["periodStart"], timeEnd=item["periodEnd"],
+                                        className=item["className"], teacher=item.get("classTeacherName"),
+                                        classroom=item.get("classRoomName"), studentName=student), day)
+                row.update(capacity=item["fullNum"], booked=item["bookedNum"])
+                slots.append(row)
+            if index * 20 >= data["totalCount"]:
+                break
+            if not data["list"]:
+                raise ProbeFailure("course_schema_invalid")
+            index += 1
+    return slots
+
+
+def enrich_snapshot(client, days, courses, check_day, identity):
+    # stuInfoId identifies the learner. stuDocId is specific to an enrollment.
+    anchor = client.checked_courses[0]
+    student, sid = anchor["studentName"].strip(), anchor["stuInfoId"]
+    if not student or not sid:
+        raise ProbeFailure("identity_invalid")
+    packages, history, docs = read_packages(client, student)
+    if str(anchor["stuDocId"]) not in docs:
+        raise ProbeFailure("identity_changed")
+    schedule, records, booked = [], [], set()
+    by_day = {}
+    for day in sorted({r['date'] for _, r in history} - set(days)):
+        past = client.checked_courses if day == check_day else client.courses(day, identity)
+        courses.extend((day, item) for item in past)
+    for day, course in courses:
+        if course["stuInfoId"] != sid or course["studentName"].strip() != student:
+            raise ProbeFailure("identity_changed")
+        doc = str(course["stuDocId"])
+        row = schedule_row(course, day)
+        if row["courseName"] == "怡睿韵课程" and doc in docs:
+            row["courseName"] = docs[doc]
+        by_day.setdefault((day, doc), []).append(row)
+        if day in days:
+            schedule.append(row)
+            booked.add(course["classScheduleId"])
+    for doc, record in history:
+        matches = [row for row in by_day.get((record["date"], doc), []) if row["teacher"] == record["teacher"]]
+        if len(matches) == 1 and sum(d == doc and r["date"] == record["date"] and r["teacher"] == record["teacher"]
+                                     for d, r in history) == 1:
+            record.update(matches[0])
+        records.append(record)
+    timetable = studio_timetable(client, days, sid, student, booked)
+    return {"schemaVersion": 2, "dataAsOf": timestamp(), "from": days[0], "through": days[-1],
+            "schedule": schedule, "packages": packages, "records": records, "timetable": timetable}
+
+
 def student_key(course):
-    return course.get("stuDocId"), course.get("stuInfoId")
+    return course.get("stuInfoId") or course.get("stuDocId")
 
 
-def schedule_snapshot(client, identity, check_day, today):
+def schedule_snapshot(client, identity, check_day, today, *, full=False):
     students = {student_key(row) for row in client.checked_courses}
-    if len(students) != 1 or not any(next(iter(students))):
+    if len(students) != 1 or not next(iter(students)):
         raise ProbeFailure("identity_invalid")
     monday = today - timedelta(days=today.weekday())
     days = [(monday + timedelta(days=i)).isoformat() for i in range(14)]
     rows = []
+    personal_days = set(days)
+    if full:
+        flags = client.post_read("/sphcapi/Class/GetHaveScheduleDay",
+                                 dict(startDate=days[0], endDate=days[-1]))
+        personal_days = {datetime.fromisoformat(flag["day"].replace("Z", "+00:00")).astimezone(CST).date().isoformat()
+                         for flag in flags if flag["classStatus"]}
+        if not personal_days.issubset(days) or (check_day in days and check_day not in personal_days):
+            raise ProbeFailure("course_schema_invalid")
     for day in days:
+        if day not in personal_days:
+            continue
         courses = client.checked_courses if day == check_day else client.courses(day, identity)
         for course in courses:
             if student_key(course) not in students:
                 raise ProbeFailure("identity_changed")
-            rows.append(schedule_row(course, day))
+            rows.append((day, course) if full else schedule_row(course, day))
+    if full:
+        return enrich_snapshot(client, days, rows, check_day, identity)
     return {"schemaVersion": 1, "dataAsOf": timestamp(), "from": days[0], "through": days[-1],
             "schedule": sorted(rows, key=lambda r: (r["date"], r["startTime"]))}
 
@@ -235,8 +460,52 @@ def run(args):
         return 1
 
 
+def refresh_courses(credential, day, output):
+    """One request, no probe state access and no writes until every source validates."""
+    client = Client(json.loads(Path(credential).read_text(encoding="utf-8-sig")))
+    identity, _ = client.check(day)
+    data = schedule_snapshot(client, identity, day, datetime.now(CST).date(), full=True)
+    encoded = json.dumps(data, ensure_ascii=False)
+    for course in client.checked_courses:
+        if course["studentName"].strip() in encoded:
+            raise ProbeFailure("identity_in_output")
+    publish(Path(output), data, mode=0o644)
+
+
+def serve_refresh():
+    # Dedicated broker process. Its sibling module is a root-owned copy, and
+    # systemd grants this service no credentials or access to the probe state.
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import ballet_refresh_service as broker
+    broker.UNIT = "maxnow-yiruiyun-sync.service"
+    broker.PATH = "/api/yiruiyun/refresh"
+
+    class Handler(broker.Handler):
+        def reply(self, code, data):
+            if "message" in data:
+                data = dict(data, message=data["message"].replace("芭蕾", "怡睿韵"))
+            super().reply(code, data)
+
+    broker.ThreadingHTTPServer(("127.0.0.1", 8767), Handler).serve_forever()
+
+
 if __name__ == "__main__":
     import sys
+    if sys.argv[1:] == ["--serve-refresh"]:
+        serve_refresh()
+        raise SystemExit(0)
+    if sys.argv[1:2] == ["--refresh-courses"]:
+        sync = argparse.ArgumentParser()
+        sync.add_argument("--credential", required=True)
+        sync.add_argument("--day", required=True, type=lambda x: datetime.strptime(x, "%Y-%m-%d").date().isoformat())
+        sync.add_argument("--output", required=True)
+        options = sync.parse_args(sys.argv[2:])
+        try:
+            refresh_courses(options.credential, options.day, options.output)
+        except Exception:
+            raise SystemExit(1) from None
+        raise SystemExit(0)
     if sys.argv[1:] == ["--publish-schedule"]:
         try:
             publish_schedule()
