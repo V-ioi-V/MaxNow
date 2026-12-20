@@ -1,14 +1,19 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-20 11:46",
-  "version": "1.0.12.59",
-  "versionLabel": "v1.0.12.59",
-  "branch": "feature/yiruiyun-course-colors",
-  "commit": "e5d12262",
+  "updatedAt": "2026-12-20 19:06",
+  "version": "1.0.12.60",
+  "versionLabel": "v1.0.12.60",
+  "branch": "bugfix/yiruiyun-full-timetable",
+  "commit": "6a22d0fc",
   "dirty": true,
   "dirtyLevel": "code",
-  "deployNote": "feature/yiruiyun-course-colors · commit e5d12262 · 有未提交代码改动",
+  "deployNote": "bugfix/yiruiyun-full-timetable · commit 6a22d0fc · 有未提交代码改动",
   "recentUpdates": [
+    {
+      "date": "2026-12-20",
+      "title": "怡睿韵课程表直接展示全部课程",
+      "summary": "个人课程看上方「我的周安排」。下方课表去掉重复的范围切换，保留切周、课型和老师筛选。舞蹈总览仍可切换「我的安排」和「全部课程」。"
+    },
     {
       "date": "2026-12-20",
       "title": "怡睿韵课型配色、个人周安排及课时包切换",
@@ -28,11 +33,6 @@
       "date": "2026-12-20",
       "title": "怡睿韵接入场馆课表、上课记录和课时包",
       "summary": "每次打开本站后首次进入舞蹈页，同时刷新两家机构。总览刷新两家，机构页单独刷新。两家各自保留上次成功结果。"
-    },
-    {
-      "date": "2026-12-20",
-      "title": "舞蹈页默认打开总览",
-      "summary": "合并李俊芭蕾与怡睿韵的周安排，按机构标色，提示跨机构时间冲突。每次进入先看总览，切换机构后各看各的课程和进度。"
     }
   ]
 }

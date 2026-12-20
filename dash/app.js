@@ -6006,7 +6006,7 @@ function renderBalletTimetable() {
 
 let danceStudio = "all";
 let danceWeek = 0;
-let danceFull = false;
+let danceOverviewFull = false;
 let yiruiyunData = null;
 let yiruiyunRead = "pending";
 let yiruiyunRefresh = "";
@@ -6200,8 +6200,7 @@ function renderSchoolTimetable(dates, week) {
   const empty = qs("#school-timetable-empty");
   empty.hidden = Boolean(week.length);
   if (!week.length) {
-    empty.textContent = !yiruiyunData ? danceSourceState()
-      : danceFull ? "这周暂无已同步的课程" : "这周暂无个人安排";
+    empty.textContent = yiruiyunData ? "这周暂无已同步的课程" : danceSourceState();
     updateTimetableTeacher("school", []);
     setText("#school-timetable-count", yiruiyunData ? "0 节" : "等待同步");
     return;
@@ -6220,11 +6219,12 @@ function renderSchoolTimetable(dates, week) {
 
 function renderDanceCalendar() {
   const dates = danceDates(danceWeek);
-  const full = danceFull;
+  const isSchool = danceStudio === "yiruiyun";
+  const full = isSchool || danceOverviewFull;
   const allRows = danceRows(danceStudio, full).filter(row => dates.includes(row.date));
   const teacher = qs("#dance-teacher");
-  teacher.hidden = danceStudio !== "yiruiyun";
-  if (!teacher.hidden) {
+  teacher.hidden = !isSchool;
+  if (isSchool) {
     const names = [...new Set(allRows.map(balletTeacher).filter(Boolean))].sort((a, b) => a.localeCompare(b, "zh-CN"));
     if (!names.includes(schoolTeacher)) schoolTeacher = "";
     teacher.replaceChildren(new Option("全部老师", ""), ...names.map(name => new Option(name, name)));
@@ -6246,10 +6246,11 @@ function renderDanceCalendar() {
   warning.hidden = !overlaps.size;
   warning.textContent = [...new Set([...overlaps].map(row => formatBalletWeekDate(row.date)))].join("、")
     + " 有课程时间重叠，请核对两家机构的安排。";
-  setText("#dance-week-heading", danceStudio === "yiruiyun"
+  setText("#dance-week-heading", isSchool
     ? (danceWeek ? "下周课程表" : "本周课程表")
     : (full ? "全部课程" : "周安排"));
-  qsa("[data-schedule]").forEach(button => button.setAttribute("aria-pressed", String((button.dataset.schedule === "full") === full)));
+  qs("#dance-mode").hidden = danceStudio !== "all";
+  qsa("[data-schedule]").forEach(button => button.setAttribute("aria-pressed", String((button.dataset.schedule === "full") === danceOverviewFull)));
   qs("#dance-prev").disabled = danceWeek <= (danceStudio === "all" ? -2 : 0);
   qs("#dance-next").disabled = danceWeek >= (danceStudio === "all" ? 2 : 1);
   setText("#dance-week-label", getBalletPlanWeekLabel(danceWeek));
@@ -6260,13 +6261,11 @@ function renderDanceCalendar() {
   if (full && danceStudio === "all") notes.push(hasTimetable ? "李俊芭蕾展示场馆课表" : "该周暂无李俊场馆课表，仅展示已知安排");
   notes.push(!hasSchoolpal ? "怡睿韵暂无该周数据" : !yiruiyunData.timetable ? "怡睿韵仅有个人排课"
     : full ? "怡睿韵含校宝开放的场馆课表，人数为已约 / 名额" : "仅展示个人安排，切换到「全部课程」查看场馆课表");
-  if (danceStudio === "yiruiyun") {
-    if (full && yiruiyunData?.timetableAsOf) notes.push(`场馆课表更新 ${formatBalletSessionTimestamp(yiruiyunData.timetableAsOf).slice(5)}`);
-  }
+  if (isSchool && yiruiyunData?.timetableAsOf) notes.push(`场馆课表更新 ${formatBalletSessionTimestamp(yiruiyunData.timetableAsOf).slice(5)}`);
   setText("#dance-caption", notes.join(" · "));
   const calendar = qs("#dance-calendar");
-  calendar.hidden = danceStudio === "yiruiyun";
-  if (calendar.hidden) {
+  calendar.hidden = isSchool;
+  if (isSchool) {
     calendar.replaceChildren();
     renderSchoolTimetable(dates, filterSchoolTimetable(week));
     return;
@@ -6482,7 +6481,7 @@ function selectDanceStudio(studio) {
   setText(".ballet-membership-card .eyebrow", studio === "yiruiyun" ? "Courses & Hours" : "Course Card");
   danceWeek = 0;
   schoolPlanWeek = 0;
-  danceFull = studio === "yiruiyun";
+  danceOverviewFull = false;
   qs("#ballet-view").dataset.studio = studio;
   document.body.dataset.studio = studio;
   qsa("[data-studio-choice]").forEach(button => button.setAttribute("aria-pressed", String(button.dataset.studioChoice === studio)));
@@ -7809,7 +7808,7 @@ qsa("[data-studio-choice]").forEach(button => button.addEventListener("click", (
   renderBallet();
 }));
 qsa("[data-schedule]").forEach(button => button.addEventListener("click", () => {
-  danceFull = button.dataset.schedule === "full";
+  danceOverviewFull = button.dataset.schedule === "full";
   renderDanceCalendar();
 }));
 qs("#dance-prev").addEventListener("click", () => { danceWeek--; renderDanceCalendar(); });
