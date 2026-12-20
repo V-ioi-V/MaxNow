@@ -6,8 +6,8 @@
     <title>MaxNow</title>
     <meta name="description" content="MaxNow personal dashboard maintained by OpenClaw data files." />
     <link rel="icon" type="image/png" href="./assets/maxnow-icon.png?v=1" />
-    <script src="./app.js?v=315" defer></script>
-    <link rel="stylesheet" href="./styles.css?v=330" />
+    <script src="./app.js?v=316" defer></script>
+    <link rel="stylesheet" href="./styles.css?v=331" />
   </head>
   <body>
     <div class="app-shell">
@@ -64,6 +64,10 @@
         <header class="topbar" aria-label="Site status">
           <div class="topbar-heading">
             <strong id="view-title">&#20170;&#22825;</strong>
+            <div class="topbar-data-status topbar-school-status" aria-label="怡睿韵数据状态">
+              <time class="topbar-update-time" id="school-updated">尚未更新</time>
+              <span class="status-pill" id="school-status" aria-live="polite">等待连接</span>
+            </div>
             <div class="topbar-data-status topbar-ballet-status" aria-label="芭蕾数据状态">
               <time class="topbar-update-time" id="ballet-updated" aria-live="polite">尚未更新</time>
               <span class="status-pill" id="ballet-connection-status" aria-live="polite">等待连接</span>
@@ -552,6 +556,7 @@
             </div>
             <div id="dance-sources" aria-live="polite"></div>
           </div>
+          <div class="ballet-sync-alert" id="school-alert" role="status" hidden></div>
           <div id="dance-dashboard">
             <div id="dance-metrics"></div>
             <section class="panel dance-week" aria-labelledby="dance-week-heading">
@@ -561,6 +566,7 @@
                   <button type="button" data-schedule="mine" aria-pressed="true">我的安排</button>
                   <button type="button" data-schedule="full" aria-pressed="false">全部课程</button>
                 </div>
+                <select id="dance-teacher" aria-label="按老师筛选课表" hidden></select>
                 <div class="ballet-plan-week-switcher" aria-label="切换舞蹈课表周次">
                   <button type="button" id="dance-prev" aria-label="上一周">‹</button>
                   <strong id="dance-week-label">本周</strong><span aria-hidden="true">·</span>
@@ -572,7 +578,26 @@
               <div id="dance-calendar"></div>
               <p id="dance-caption"></p>
             </section>
+            <header class="panel-head school-training-head school-only">
+              <div><p class="eyebrow">Training</p><h2>训练记录</h2></div>
+              <div class="dance-select" role="group" aria-label="怡睿韵训练周期">
+                <button type="button" data-school-period="month" aria-pressed="false">本月</button>
+                <button type="button" data-school-period="year" aria-pressed="false">今年</button>
+                <button type="button" data-school-period="all" aria-pressed="true">全部</button>
+              </div>
+            </header>
             <div id="dance-details"></div>
+            <div class="ballet-training-detail-grid school-only" id="school-trends" hidden>
+              <section class="ballet-training-trend" id="school-training-classes-trend">
+                <header><div><p class="eyebrow">Class count</p><h3 id="school-classes-trend-title">上课节数趋势</h3></div></header>
+                <div class="line-chart ballet-line-chart" id="school-classes-trend-chart"></div>
+              </section>
+              <section class="ballet-training-trend" id="school-training-time-trend">
+                <header><div><p class="eyebrow">Training time</p><h3 id="school-time-trend-title">训练时间趋势</h3></div></header>
+                <div class="line-chart ballet-line-chart" id="school-time-trend-chart"></div>
+              </section>
+              <p class="ballet-trend-placeholder" id="school-trend-placeholder" hidden></p>
+            </div>
           </div>
           <div class="ballet-sync-alert" id="ballet-sync-alert" role="status" aria-live="polite" hidden>
             <span class="ballet-sync-alert-icon" aria-hidden="true">!</span>
@@ -671,6 +696,7 @@
                 </div>
               </header>
               <div class="ballet-membership-list" id="ballet-membership-list" aria-label="课程卡详情，可通过标题栏选择会员卡，也可左右滑动"></div>
+              <div id="school-credits" class="school-only"></div>
             </article>
 
             <div class="ballet-growth-modules" aria-label="成长等级与课程等级">
@@ -714,6 +740,13 @@
                 </div>
               </article>
 
+              <article class="panel ballet-growth-module school-only" data-tone="blue" aria-label="怡睿韵个人安排">
+                <header class="panel-head ballet-growth-module-head">
+                  <div><p class="eyebrow">Upcoming</p><h2>课程预约</h2></div>
+                  <span class="status-pill" id="school-upcoming-count"></span>
+                </header>
+                <div id="school-upcoming"></div>
+              </article>
               <article class="panel ballet-growth-module" data-tone="blue" aria-labelledby="ballet-course-level-title">
                 <header class="panel-head ballet-growth-module-head">
                   <div>
@@ -1165,6 +1198,8 @@
                   <div><dt>检查间隔</dt><dd id="schoolpal-interval">--</dd></div>
                 </dl>
                 <p class="ballet-session-note" id="schoolpal-note">正在读取观察状态…</p>
+                <p class="ballet-session-note">登录检查随服务器启动，换登录后自动交接。检查失败后停止，原有成功次数和时长保留。</p>
+                <p class="ballet-session-note" id="school-course-health">课程同步状态待确认</p>
                 <p class="ballet-session-note">每次打开本站后首次进入舞蹈页，或在总览、怡睿韵点击刷新时，同步个人安排、场馆课表、上课记录和课时包。与每小时检查共用登录，不修改预约和课程卡。</p>
                 <div class="ballet-session-evidence" aria-label="校宝检查记录">
                   <span id="schoolpal-samples">成功次数 --</span>

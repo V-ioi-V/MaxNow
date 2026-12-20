@@ -90,6 +90,8 @@ class Client:
             if response.status != 200 or len(raw) > 2_000_000:
                 raise ProbeFailure("response_invalid")
         body = json.loads(raw)
+        if str(body.get("errorCode")) == "401":
+            raise ProbeFailure("authentication_required")
         if body.get("status") is not True or body.get("errorCode") != 0:
             raise ProbeFailure("authentication_or_source_failed")
         return body.get("data")
@@ -340,9 +342,16 @@ def enrich_snapshot(client, days, courses, check_day, identity):
                                      for d, r in history) == 1:
             record.update(matches[0])
         records.append(record)
-    timetable = studio_timetable(client, days, sid, student, booked)
+    # Only reuse public slots. Personal classes, attendance and credits are read every time.
+    cached = getattr(client, "slot_cache", None)
+    if isinstance(cached, dict) and cached.get("schedule") == schedule:
+        timetable, timetable_at = cached["timetable"], cached["timetableAsOf"]
+    else:
+        timetable = studio_timetable(client, days, sid, student, booked)
+        timetable_at = timestamp()
     return {"schemaVersion": 2, "dataAsOf": timestamp(), "from": days[0], "through": days[-1],
-            "schedule": schedule, "packages": packages, "records": records, "timetable": timetable}
+            "schedule": schedule, "packages": packages, "records": records, "timetable": timetable,
+            "timetableAsOf": timetable_at}
 
 
 def student_key(course):
@@ -411,6 +420,13 @@ def publish_schedule():
     publish(SCHEDULE_PUBLIC, snapshot, mode=0o644)
 
 
+def read_generation(path):
+    value = Path(path).read_text(encoding="ascii").strip()
+    if not re.fullmatch(r"[1-9][0-9]{0,8}", value):
+        raise ProbeFailure("invalid_generation")
+    return int(value)
+
+
 def run(args):
     state = {"startedAt": timestamp(), "intervalSeconds": INTERVAL_SECONDS,
              "durationSeconds": None, "samples": 0, "status": "starting",
@@ -418,6 +434,24 @@ def run(args):
     start = time.monotonic()
     state_path = Path(args.state)
     hourly = getattr(args, "continue_hourly", False)
+    managed = getattr(args, "managed_version", None)
+    delay = 0
+    if managed:
+        if getattr(args, "schedule", None):
+            return 1
+        generation = read_generation(managed)
+        state["generation"] = generation
+        if state_path.exists():
+            previous = json.loads(state_path.read_text(encoding="utf-8"))
+            prior = previous.get("generation", 1)
+            if type(prior) is not int or prior > generation:
+                return 1
+            if generation == prior:
+                if previous["status"] != "running":
+                    return 1
+                hourly = True
+            else:
+                publish(state_path.with_name(f"history-{prior}.json"), previous)
     if args.continue_from_20m or hourly:
         previous = json.loads(state_path.read_text(encoding="utf-8"))
         if (previous["status"] != "running" or previous["intervalSeconds"] != (INTERVAL_SECONDS if hourly else 1200)
@@ -430,11 +464,19 @@ def run(args):
         start -= elapsed.total_seconds()
         for key in ("startedAt", "lastSuccessAt", "observedAliveSeconds", "samples"):
             state[key] = previous[key]
+        if managed:
+            last = datetime.fromisoformat(state["lastSuccessAt"])
+            delay = max(0, INTERVAL_SECONDS - (datetime.now(CST) - last).total_seconds())
+            if delay > INTERVAL_SECONDS:
+                return 1
+            publish(state_path, dict(previous, generation=generation))
     identity = None
     schedule = getattr(args, "schedule", None)
     next_schedule = 0
     synced_day = None
     try:
+        if delay:
+            time.sleep(delay)
         client = Client(json.loads(Path(args.credential).read_text(encoding="utf-8-sig")))
         while True:
             state["checkedAt"] = timestamp()
@@ -460,16 +502,52 @@ def run(args):
         return 1
 
 
-def refresh_courses(credential, day, output):
-    """One request, no probe state access and no writes until every source validates."""
+def cached_slots(path, now, generation):
+    try:
+        meta = json.loads(path.with_name("sync-state.json").read_text(encoding="utf-8"))
+        if meta["generation"] != generation or meta["status"] != "success":
+            return None
+        data = json.loads(path.read_text(encoding="utf-8"))
+        stamp = datetime.fromisoformat(data["timetableAsOf"])
+        if (stamp.astimezone(CST).date() == now.date() and 0 <= (now - stamp).total_seconds() < 300
+                and data["dataAsOf"] == meta["dataAsOf"] and isinstance(data["timetable"], list)):
+            return data
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    return None
+
+
+def refresh_courses(credential, day, output, version=None):
+    """Isolate the business task from the probe and gate retries on verified auth failures."""
+    path = Path(output)
+    state = path.with_name("sync-state.json")
+    generation = read_generation(version) if version else None
+    if version and state.exists():
+        previous = json.loads(state.read_text(encoding="utf-8"))
+        if (previous["generation"] > generation or
+                (previous["generation"] == generation and previous["status"] == "auth")):
+            raise ProbeFailure("authentication_required")
     client = Client(json.loads(Path(credential).read_text(encoding="utf-8-sig")))
-    identity, _ = client.check(day)
-    data = schedule_snapshot(client, identity, day, datetime.now(CST).date(), full=True)
+    if version:
+        client.slot_cache = cached_slots(path, datetime.now(CST), generation)
+    try:
+        identity, _ = client.check(day)
+        data = schedule_snapshot(client, identity, day, datetime.now(CST).date(), full=True)
+    except Exception as error:
+        if version:
+            auth_error = (getattr(error, "code", None) == 401 or
+                          isinstance(error, ProbeFailure) and str(error) in {
+                              "identity_invalid", "identity_changed", "organization_mismatch",
+                              "course_organization_mismatch", "authentication_required"})
+            publish(state, dict(generation=generation, status="auth" if auth_error else "error"))
+        raise
     encoded = json.dumps(data, ensure_ascii=False)
     for course in client.checked_courses:
         if course["studentName"].strip() in encoded:
             raise ProbeFailure("identity_in_output")
-    publish(Path(output), data, mode=0o644)
+    publish(path, data, mode=0o644)
+    if version:
+        publish(state, dict(generation=generation, status="success", dataAsOf=data["dataAsOf"]))
 
 
 def serve_refresh():
@@ -500,9 +578,10 @@ if __name__ == "__main__":
         sync.add_argument("--credential", required=True)
         sync.add_argument("--day", required=True, type=lambda x: datetime.strptime(x, "%Y-%m-%d").date().isoformat())
         sync.add_argument("--output", required=True)
+        sync.add_argument("--version")
         options = sync.parse_args(sys.argv[2:])
         try:
-            refresh_courses(options.credential, options.day, options.output)
+            refresh_courses(options.credential, options.day, options.output, options.version)
         except Exception:
             raise SystemExit(1) from None
         raise SystemExit(0)
@@ -519,6 +598,7 @@ if __name__ == "__main__":
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--once", action="store_true")
     mode.add_argument("--continue-hourly", action="store_true")
+    mode.add_argument("--managed-version", help="Non-secret monotonic generation for the installed hourly service")
     parser.add_argument("--schedule", help="Separate sanitized output for the authenticated dance page")
     mode.add_argument("--continue-from-20m", action="store_true",
                       help="Carry over a running 20-minute phase after stopping its service")

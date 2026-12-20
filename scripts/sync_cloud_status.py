@@ -9,7 +9,8 @@ import tempfile
 
 SOURCE = Path("/var/lib/maxnow-schoolpal-probe/status.json")
 TARGET = Path("/var/lib/maxnow-cloud-status/cloud-status.json")
-UNIT = "maxnow-schoolpal-session-probe-20261219.service"
+SYNC_SOURCE = Path("/var/lib/maxnow-yiruiyun/sync-state.json")
+UNIT = "maxnow-schoolpal-session-probe.service"
 CST = timezone(timedelta(hours=8))
 
 
@@ -29,7 +30,7 @@ def count(value):
 def failure_category(reason):
     if reason in ("TimeoutError", "URLError", "ConnectionError", "ConnectionResetError"):
         return "network"
-    if reason in ("authentication_or_source_failed", "identity_invalid", "identity_changed",
+    if reason in ("authentication_required", "authentication_or_source_failed", "identity_invalid", "identity_changed",
                   "organization_mismatch", "course_organization_mismatch"):
         return "verification"
     if reason in ("course_schema_invalid", "JSONDecodeError", "response_invalid"):
@@ -79,6 +80,10 @@ def snapshot():
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
         ).returncode == 0
         data["schoolpal"] = schoolpal(record, active)
+        with os.fdopen(os.open(SYNC_SOURCE, flags), encoding="utf-8") as source:
+            result = json.loads(source.read(2048))
+        if result["status"] in ("auth", "success", "error"):
+            data["schoolpal"]["courseSync"] = result["status"]
     except (KeyError, ValueError, OSError, TypeError, OverflowError, subprocess.TimeoutExpired):
         pass
     return data

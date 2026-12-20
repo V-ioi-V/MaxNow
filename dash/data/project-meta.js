@@ -1,14 +1,19 @@
 window.MAXNOW_PROJECT_META_DATA = {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-20 11:15",
-  "version": "1.0.12.56",
-  "versionLabel": "v1.0.12.56",
-  "branch": "feature/yiruiyun-courses",
-  "commit": "280e26dc",
+  "updatedAt": "2026-12-20 11:26",
+  "version": "1.0.12.57",
+  "versionLabel": "v1.0.12.57",
+  "branch": "feature/yiruiyun-parity",
+  "commit": "76ffccfb",
   "dirty": true,
   "dirtyLevel": "code",
-  "deployNote": "feature/yiruiyun-courses · commit 280e26dc · 有未提交代码改动",
+  "deployNote": "feature/yiruiyun-parity · commit 76ffccfb · 有未提交代码改动",
   "recentUpdates": [
+    {
+      "date": "2026-12-20",
+      "title": "怡睿韵对齐李俊的训练页和独立同步",
+      "summary": "两家共用训练概览、成长等级、成就翻面、月度热力图和年度趋势。怡睿韵增加课程卡进度、个人安排、老师筛选、顶部刷新计时与失败提示，各自独立统计。"
+    },
     {
       "date": "2026-12-20",
       "title": "怡睿韵接入场馆课表、上课记录和课时包",
@@ -28,11 +33,6 @@ window.MAXNOW_PROJECT_META_DATA = {
       "date": "2026-12-19",
       "title": "云服务保留校宝观察，撤下流量统计",
       "summary": "未能核实腾讯云套餐额度与计费周期用量，已按要求移除流量展示和网卡采集。校宝异常提示及系统快照继续更新。"
-    },
-    {
-      "date": "2026-12-19",
-      "title": "云服务增加校宝观察卡和服务器流量",
-      "summary": "云服务每分钟更新校宝观察状态。检查失败或中断时，导航出现提醒，点击“系统与托管”右上角的提示可定位到失败原因和最后成功时间。"
     }
   ]
 };

@@ -7,10 +7,67 @@ import unittest
 from unittest.mock import Mock, call, patch
 
 from probe_schoolpal_session import (Client, NoRedirect, ProbeFailure, cookie_jar, run,
-                                    schedule_snapshot, publish_schedule, refresh_courses)
+                                    schedule_snapshot, publish_schedule, refresh_courses, cached_slots, CST)
 
 
 class SchoolPalProbeTests(unittest.TestCase):
+    def test_managed_probe_keeps_remaining_idle_time_and_requires_new_version_after_failure(self):
+        from datetime import datetime, timedelta
+        with tempfile.TemporaryDirectory() as directory:
+            state, version, cred = [Path(directory) / n for n in ("state.json", "version", "credential")]
+            now = datetime.now(CST)
+            args = SimpleNamespace(credential=cred, state=state, day="2026-12-19", once=True,
+                                   managed_version=version, continue_from_20m=False)
+            cred.write_text("[]")
+            version.write_text("1")
+            initial = (now - timedelta(hours=2)).isoformat()
+            state.write_text(json.dumps(dict(status="running", checkDay=args.day, startedAt=initial,
+                intervalSeconds=3600, lastSuccessAt=(now - timedelta(minutes=15)).isoformat(),
+                samples=5, observedAliveSeconds=6300)))
+            with patch("probe_schoolpal_session.Client") as factory, patch("probe_schoolpal_session.time.sleep") as sleep:
+                factory.return_value.check.side_effect = [((1, 2), 1), TimeoutError(), ((1, 2), 1)]
+                self.assertEqual(run(args), 0)
+                self.assertAlmostEqual(sleep.call_args.args[0], 2700, delta=3)
+                saved = json.loads(state.read_text())
+                self.assertEqual((saved["samples"], saved["startedAt"]), (6, initial))
+                self.assertEqual(run(args), 1)
+                self.assertEqual(run(args), 1)
+                self.assertEqual(factory.call_count, 2)
+                version.write_text("2")
+                self.assertEqual(run(args), 0)
+                self.assertEqual(json.loads(state.read_text())["samples"], 1)
+                self.assertEqual(json.loads((state.parent / "history-1.json").read_text())["status"], "stopped")
+                self.assertEqual(sleep.call_count, 2)
+
+    def test_cache_does_not_roll_forward_or_cross_credentials_or_midnight(self):
+        from datetime import datetime, timedelta
+        with tempfile.TemporaryDirectory() as directory:
+            out = Path(directory) / "courses.json"
+            stamp = datetime(2026, 12, 20, 8, tzinfo=CST)
+            now = stamp + timedelta(minutes=3)
+            data = dict(timetable=[], timetableAsOf=stamp.isoformat(), dataAsOf=now.isoformat())
+            out.write_text(json.dumps(data))
+            (out.parent / "sync-state.json").write_text(json.dumps(dict(status="success", dataAsOf=now.isoformat(), generation=1)))
+            self.assertEqual(cached_slots(out, now, 1), data)
+            self.assertIsNone(cached_slots(out, now, 2))
+            self.assertIsNone(cached_slots(out, now + timedelta(minutes=2), 1))
+            data["timetableAsOf"] = stamp.replace(hour=23, minute=59).isoformat()
+            out.write_text(json.dumps(data))
+            self.assertIsNone(cached_slots(out, stamp.replace(day=21, hour=0), 1))
+
+    def test_business_auth_block_only_clears_on_new_generation(self):
+        with tempfile.TemporaryDirectory() as directory, patch("probe_schoolpal_session.Client") as factory:
+            state, version, cred = [Path(directory) / n for n in ("courses.json", "version", "cred")]
+            cred.write_text("[]")
+            state.write_text("previous")
+            factory.return_value.check.side_effect = ProbeFailure("authentication_required")
+            for step, expected in ((1, 1), (1, 1), (2, 2)):
+                version.write_text(str(step))
+                with self.assertRaises(ProbeFailure):
+                    refresh_courses(cred, "2026-12-19", state, version)
+                self.assertEqual(factory.call_count, expected)
+                self.assertEqual(state.read_text(), "previous")
+
     def full_client(self, status="上课", name="学员甲"):
         client = self.schedule_client()
         client.checked_courses[0].update(stuInfoId=100, classScheduleId=321, subjectName="")

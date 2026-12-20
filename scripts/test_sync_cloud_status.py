@@ -70,6 +70,22 @@ class CloudStatusTests(unittest.TestCase):
             self.assertIsNone(system.automation_failures_state()[1])
             self.assertIsNone(system.failure_log_state()[1])
 
+    def test_business_health_never_exposes_private_generation_or_errors(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source, sync = Path(directory) / "probe", Path(directory) / "sync"
+            source.write_text(json.dumps(self.sample))
+            with patch.object(cloud, "SOURCE", source), patch.object(cloud, "SYNC_SOURCE", sync), \
+                    patch.object(cloud.subprocess, "run") as service:
+                service.return_value.returncode = 0
+                sync.write_text(json.dumps({"status": "auth", "generation": 42, "error": "private"}))
+                data = cloud.snapshot()["schoolpal"]
+                self.assertEqual(data["courseSync"], "auth")
+                self.assertEqual(data["status"], "running")
+                self.assertNotIn("private", json.dumps(data))
+                self.assertNotIn("generation", data)
+                sync.write_text('{"status":"private"}')
+                self.assertNotIn("courseSync", cloud.snapshot()["schoolpal"])
+
 
 if __name__ == "__main__":
     unittest.main()

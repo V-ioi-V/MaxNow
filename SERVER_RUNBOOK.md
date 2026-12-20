@@ -1,5 +1,98 @@
 # MaxNow 服务器操作说明
 
+## 2026-12-20 校宝小时检查常驻与登录自动交接
+
+版本 `1.0.12.57`，`app.js?v=316`，`styles.css?v=331`。当前配置以本节为准。下方按需刷新服务保留，小时检查已替代临时进程。北京时间 11:21 确认交接前后起点、最近成功时间、累计 37 次及已验证时长均不变。未改凭据。原始状态另存私有目录 `pre-managed.json`。旧临时单元和旧路径监听不得与当前服务并行启动。
+
+- 每次成功后等待 3600 秒，不设截止时间。正常重启保留累计数据并等待剩余间隔。上次检查失败的同一代次在启动时拒绝联网，凭据版本递增才归档旧状态并新建观察。只允许有授权的登录交接，先确认新登录对应同一机构与学员，再原子替换原有加密凭据，最后原子更新 `/etc/maxnow-schoolpal/credential-version` 为下一个正整数。禁止用虚增版本重试旧登录。交接后验证新检查和下次按需刷新，禁止导出任何登录值或身份字段。
+- 独立按需服务的 `sync-state.json` 保存在 `/var/lib/maxnow-yiruiyun`，0600，严禁映射到站点。只链接同目录的脱敏 `yiruiyun.json`。业务任务明确认证失败时阻断同一代次继续联网，网络故障不标为登录失效。只在同日、同一代次、个人课表一致且上次成功时复用五分钟内场馆数据，按原 `timetableAsOf` 过期。云状态发布服务不接触凭据，新增读取本地状态中的受限结果枚举 `courseSync`，不输出版本或错误正文。
+- 安装前核实原有按需服务及加密凭据就绪，将仓库受信版本 `scripts/probe_schoolpal_session.py` 和 `scripts/sync_cloud_status.py` 校验并原子安装到各自原固定路径。首次部署先安装下节业务单元，再部署本节追加配置。已有单位升级需备份并确认切换。下列配置只用于已获授权的部署。
+
+```bash
+sudo -n install -d -o root -g root -m 0755 /etc/maxnow-schoolpal /etc/systemd/system/maxnow-yiruiyun-sync.service.d
+if ! sudo -n test -e /etc/maxnow-schoolpal/credential-version; then
+  printf '1\n' | sudo -n tee /etc/maxnow-schoolpal/credential-version >/dev/null
+fi
+sudo -n tee /etc/systemd/system/maxnow-schoolpal-session-probe.service >/dev/null <<'UNIT'
+[Unit]
+Description=MaxNow hourly read-only SchoolPal session observation
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=exec
+DynamicUser=yes
+StateDirectory=maxnow-schoolpal-probe
+StateDirectoryMode=0700
+LoadCredentialEncrypted=schoolpal-session:/etc/credstore.encrypted/maxnow-schoolpal-probe.cred
+LoadCredential=credential-version:/etc/maxnow-schoolpal/credential-version
+ExecStart=/usr/bin/python3 -IB /usr/local/lib/maxnow-schoolpal-probe/probe.py --credential %d/schoolpal-session --managed-version %d/credential-version --state /var/lib/maxnow-schoolpal-probe/status.json --day 2026-12-19
+Restart=no
+RuntimeMaxSec=infinity
+UMask=0077
+StandardOutput=null
+StandardError=null
+NoNewPrivileges=yes
+ProtectSystem=strict
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+InaccessiblePaths=/etc/credstore.encrypted /var/www -/etc/maxnow-ballet -/etc/maxnow-auth -/var/lib/maxnow-yiruiyun
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+sudo -n tee /etc/systemd/system/maxnow-schoolpal-session-credential.path >/dev/null <<'UNIT'
+[Unit]
+Description=Watch the committed SchoolPal credential version
+
+[Path]
+PathChanged=/etc/maxnow-schoolpal/credential-version
+Unit=maxnow-schoolpal-session-handoff.service
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+sudo -n tee /etc/systemd/system/maxnow-schoolpal-session-handoff.service >/dev/null <<'UNIT'
+[Unit]
+Description=Reload the SchoolPal observation on credential version change
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/systemctl --no-block restart maxnow-schoolpal-session-probe.service
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+RestrictAddressFamilies=AF_UNIX
+CapabilityBoundingSet=
+InaccessiblePaths=/etc/credstore.encrypted /run/credentials /var/www
+UNIT
+sudo -n tee /etc/systemd/system/maxnow-yiruiyun-sync.service.d/10-credential-version.conf >/dev/null <<'UNIT'
+[Service]
+LoadCredential=credential-version:/etc/maxnow-schoolpal/credential-version
+ExecStart=
+ExecStart=/usr/bin/python3 -IB /usr/local/lib/maxnow-schoolpal-probe/probe.py --refresh-courses --day 2026-12-19 --credential %d/schoolpal-session --output /var/lib/maxnow-yiruiyun/yiruiyun.json --version %d/credential-version
+UNIT
+sudo -n systemd-analyze verify /etc/systemd/system/maxnow-schoolpal-session-{probe.service,credential.path,handoff.service} /etc/systemd/system/maxnow-yiruiyun-sync.service
+sudo -n systemctl daemon-reload
+sudo -n systemctl enable maxnow-schoolpal-session-probe.service maxnow-schoolpal-session-credential.path maxnow-cloud-status.timer
+```
+
+仅在旧检查已安全停下且确认新服务可以启动时执行以下操作。检查新单元、监听、计时器均为 active 与 enabled。验证失败不重复启动，先查私有状态的安全类别，回滚时先停新监听和新检查再恢复原安装副本、单元和状态，避免双进程。
+
+```bash
+sudo systemctl start maxnow-schoolpal-session-probe.service maxnow-schoolpal-session-credential.path
+sudo systemctl start maxnow-cloud-status.service
+systemctl is-enabled maxnow-schoolpal-session-probe.service maxnow-schoolpal-session-credential.path maxnow-cloud-status.timer
+systemctl is-active maxnow-schoolpal-session-probe.service maxnow-schoolpal-session-credential.path maxnow-cloud-status.timer
+systemctl show maxnow-yiruiyun-sync.service -p Result -p ExecMainStatus
+cat /var/lib/maxnow-cloud-status/cloud-status.json
+```
+
 ## 2026-12-20 校宝按需同步与小时观察分离
 
 版本 `1.0.12.56`，`app.js?v=315`，`styles.css?v=330`。以下为当前配置，旧六小时同步和 `maxnow-dance-publish.path` 已停用。保留旧快照供回滚，旧的小时交接命令不再执行。
