@@ -1,14 +1,19 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-20 11:38",
-  "version": "1.0.12.58",
-  "versionLabel": "v1.0.12.58",
-  "branch": "feature/yiruiyun-timeline",
-  "commit": "bddd738d",
+  "updatedAt": "2026-12-20 11:46",
+  "version": "1.0.12.59",
+  "versionLabel": "v1.0.12.59",
+  "branch": "feature/yiruiyun-course-colors",
+  "commit": "e5d12262",
   "dirty": true,
   "dirtyLevel": "code",
-  "deployNote": "feature/yiruiyun-timeline · commit bddd738d · 有未提交代码改动",
+  "deployNote": "feature/yiruiyun-course-colors · commit e5d12262 · 有未提交代码改动",
   "recentUpdates": [
+    {
+      "date": "2026-12-20",
+      "title": "怡睿韵课型配色、个人周安排及课时包切换",
+      "summary": "按课名给课表分色，支持点选课型并按老师筛选。高级软开、基础软开、软开基本功和普通软开各自独立。"
+    },
     {
       "date": "2026-12-20",
       "title": "怡睿韵课程表与李俊共用时间轴",
@@ -28,11 +33,6 @@
       "date": "2026-12-20",
       "title": "舞蹈页默认打开总览",
       "summary": "合并李俊芭蕾与怡睿韵的周安排，按机构标色，提示跨机构时间冲突。每次进入先看总览，切换机构后各看各的课程和进度。"
-    },
-    {
-      "date": "2026-12-20",
-      "title": "校宝会话改为每小时检查",
-      "summary": "取消 100 天上限，保留之前的观察时长和成功次数。每次成功后一小时再检查，失败即停。云服务页仍每分钟更新状态，闻道检查间隔不变。"
     }
   ]
 }

@@ -6,8 +6,8 @@
     <title>MaxNow</title>
     <meta name="description" content="MaxNow personal dashboard maintained by OpenClaw data files." />
     <link rel="icon" type="image/png" href="./assets/maxnow-icon.png?v=1" />
-    <script src="./app.js?v=317" defer></script>
-    <link rel="stylesheet" href="./styles.css?v=332" />
+    <script src="./app.js?v=318" defer></script>
+    <link rel="stylesheet" href="./styles.css?v=333" />
   </head>
   <body>
     <div class="app-shell">
@@ -559,6 +559,19 @@
           <div class="ballet-sync-alert" id="school-alert" role="status" hidden></div>
           <div id="dance-dashboard">
             <div id="dance-metrics"></div>
+            <section class="panel dance-week school-only" aria-labelledby="school-plan-heading">
+              <header class="panel-head">
+                <div><p class="eyebrow">My Schedule</p><h2 id="school-plan-heading">我的周安排</h2></div>
+                <span class="status-pill" id="school-plan-count" role="status"></span>
+                <div class="ballet-plan-week-switcher" aria-label="切换怡睿韵个人安排周次">
+                  <button type="button" id="school-plan-prev" aria-label="个人安排上一周">‹</button>
+                  <strong id="school-plan-label">本周</strong><span aria-hidden="true">·</span>
+                  <time id="school-plan-range"></time>
+                  <button type="button" id="school-plan-next" aria-label="个人安排下一周">›</button>
+                </div>
+              </header>
+              <div class="ballet-plan-week-days" id="school-plan-days"></div>
+            </section>
             <section class="panel dance-week" aria-labelledby="dance-week-heading">
               <header class="panel-head">
                 <div><p class="eyebrow">Weekly Schedule</p><h2 id="dance-week-heading">周安排</h2></div>
@@ -578,6 +591,7 @@
               <div id="dance-conflicts" role="status" hidden></div>
               <div id="dance-calendar"></div>
               <div id="school-timetable" class="school-only">
+                <div id="school-course-types" role="group" aria-label="按课型筛选怡睿韵课程"></div>
                 <div class="ballet-timetable-scroll" aria-label="怡睿韵课程表，横轴为日期和教室、纵轴为时间">
                   <div class="ballet-timetable-grid" id="school-timetable-grid"></div>
                 </div>
@@ -694,7 +708,7 @@
                 <div><p class="eyebrow">Course Card</p><h2>课程卡</h2></div>
                 <div class="ballet-membership-types" id="ballet-membership-types" hidden>
                   <details class="ballet-card-picker" id="ballet-card-picker">
-                    <summary>切换课程卡 · <span id="ballet-card-picker-count">0</span></summary>
+                    <summary><span id="membership-picker-label">切换课程卡</span> · <span id="ballet-card-picker-count">0</span></summary>
                     <div class="ballet-card-picker-popover">
                       <p>我的课程卡</p>
                       <div id="ballet-card-options" role="group" aria-label="选择课程卡"></div>
@@ -704,7 +718,6 @@
                 </div>
               </header>
               <div class="ballet-membership-list" id="ballet-membership-list" aria-label="课程卡详情，可通过标题栏选择会员卡，也可左右滑动"></div>
-              <div id="school-credits" class="school-only"></div>
             </article>
 
             <div class="ballet-growth-modules" aria-label="成长等级与课程等级">

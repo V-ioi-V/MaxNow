@@ -1593,10 +1593,15 @@ def check_secondary_view_style():
         or '? "19:10 前结束"' not in dashboard_js
         or ': plannedTimeLabel || "时间待确认"' not in dashboard_js
         or 'options.planned ? [timeText, teacherText] : [teacherText, timeText]' not in dashboard_js
-        or "function renderBalletPlanWeekTimeline(container, weekDates, actualRecords)" not in dashboard_js
+        or "function renderBalletPlanWeekTimeline(container, weekDates, actualRecords, {" not in dashboard_js
         or 'id="ballet-timetable-grid"' not in ballet_view_markup
         or 'id="ballet-timetable-mobile"' not in ballet_view_markup
         or 'id="school-timetable-grid"' not in ballet_view_markup
+        or 'id="school-course-types"' not in ballet_view_markup
+        or 'id="school-plan-days"' not in ballet_view_markup
+        or 'renderBalletPlanWeekTimeline(container, days, records,' not in dashboard_js
+        or 'createSchoolMembershipItem' not in dashboard_js
+        or 'filterSchoolTimetable(week)' not in dashboard_js
         or 'id="school-timetable-mobile"' not in ballet_view_markup
         or 'renderStudioTimetable(days, grid, mobile, {' not in dashboard_js
         or 'renderStudioTimetable(days, grid, mobile);' not in dashboard_js
@@ -1607,9 +1612,9 @@ def check_secondary_view_style():
         or ".ballet-plan-week-time-corner {" not in dashboard_css
         or 'grid-template-columns: 68px var(--ballet-plan-room-columns' not in dashboard_css
         or 'roomHeader.classList.add("ballet-plan-week-room")' not in dashboard_js
-        or 'balletTimetableRoomKey(record) === room.key' not in dashboard_js
+        or 'roomKey(record) === room.key' not in dashboard_js
         or 'room.key === "unknown"' not in dashboard_js
-        or "{ showCountsOnCard: false }" not in dashboard_js
+        or "{ showCountsOnCard: false, getStatus: options.getStatus }" not in dashboard_js
         or "const showCountsOnCard = counts && options.showCountsOnCard !== false;" not in dashboard_js
         or "counts?.accessible," not in dashboard_js
         or '.ballet-plan-week-cell[data-room="small"] {' not in dashboard_css
@@ -1794,9 +1799,9 @@ def check_secondary_view_style():
         if not classes.is_file() or not hours.is_file() or classes.read_bytes() == hours.read_bytes():
             raise ValueError(f"ballet achievements: {emblem} requires separate class and hour illustrations")
     if (
-        "styles.css?v=332" not in dashboard_html
+        "styles.css?v=333" not in dashboard_html
         or "styles.css?v=127" not in login_html
-        or "app.js?v=317" not in dashboard_html
+        or "app.js?v=318" not in dashboard_html
     ):
         raise ValueError("secondary views: stylesheet cache version is stale")
     if (
@@ -2053,7 +2058,7 @@ def check_data_health_contract():
     )
     if any(value not in dashboard_js for value in required_frontend):
         raise ValueError("data health: frontend state or last-good fallback is incomplete")
-    if "app.js?v=317" not in dashboard_html:
+    if "app.js?v=318" not in dashboard_html:
         raise ValueError("data health: script cache version is stale")
     if (
         'cache: force ? "no-store" : "default"' not in dashboard_js
