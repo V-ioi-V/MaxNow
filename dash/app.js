@@ -4126,53 +4126,68 @@ function renderTrainingCharts(studio, { entries, title, xFormatter, chartType, c
   });
 }
 
-// Calendar-day span includes idle dates and freezes at the last successful snapshot.
 function getBalletTrainingAverages(aggregate = {}, completedRecords = null) {
   return trainingAveragesAt(aggregate, completedRecords, balletData.dataAsOf || balletData.sync?.lastSuccessAt);
 }
 
+// Count both partial periods and all intervening periods, including those with no classes.
+function trainingCalendarSpan(from, through) {
+  const start = new Date(utcDayFromDateKey(from));
+  const end = new Date(utcDayFromDateKey(through));
+  const monday = date => date.getTime() - ((date.getUTCDay() + 6) % 7) * 86400000;
+  const monthIndex = date => date.getUTCFullYear() * 12 + date.getUTCMonth();
+  return {
+    weeks: (monday(end) - monday(start)) / (7 * 86400000) + 1,
+    months: monthIndex(end) - monthIndex(start) + 1,
+  };
+}
+
 function trainingAveragesAt(aggregate, completedRecords, dataAsOf) {
-  const dayNumber = (key) => {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(key)) return null;
-    const stamp = Date.parse(`${key}T00:00:00Z`);
-    return Number.isFinite(stamp) && new Date(stamp).toISOString().slice(0, 10) === key
-      ? stamp / 86400000 : null;
+  const validDay = key => {
+    const stamp = utcDayFromDateKey(key);
+    return Number.isFinite(stamp) && dateKeyFromUtcDay(stamp) === key;
   };
   const through = String(dataAsOf || "").slice(0, 10);
-  const endDay = dayNumber(through);
-  if (endDay === null) return null;
-  const daily = normalizeBalletTrendEntries(balletData.aggregates?.daily, "day");
-  const entries = completedRecords
-    ? completedRecords.map((record) => ({ date: balletRecordDate(record), classes: 1, minutes: balletMinutes(record) || 0 }))
-    : (daily.length ? daily : aggregateBalletRecords("day"));
-  const dates = entries.filter((entry) => (entry.classes > 0 || entry.minutes > 0)
-    && dayNumber(entry.date) !== null && dayNumber(entry.date) <= endDay)
-    .map((entry) => entry.date).sort();
-  if (!dates.length) return null;
-  const from = dates[0];
-  const days = endDay - dayNumber(from) + 1;
-  const weeks = days / 7;
-  const months = days / (365.25 / 12);
+  if (!validDay(through)) return null;
+  let dates;
+  if (completedRecords) {
+    dates = completedRecords.map(record => balletRecordDate(record));
+  } else {
+    const daily = normalizeBalletTrendEntries(balletData.aggregates?.daily, "day");
+    dates = (daily.length ? daily : aggregateBalletRecords("day"))
+      .filter(entry => entry.classes > 0 || entry.minutes > 0).map(entry => entry.date);
+  }
+  const from = dates.filter(date => date <= through && validDay(date)).sort()[0];
+  if (!from) return null;
+  const { weeks, months } = trainingCalendarSpan(from, through);
   const classes = balletNumber(aggregate.classes);
   const hours = balletNumber(aggregate.minutes) / 60;
-  return { from, through, days, monthlyClasses: classes / months, weeklyClasses: classes / weeks,
+  return { from, through, weeks, months, monthlyClasses: classes / months, weeklyClasses: classes / weeks,
     monthlyHours: hours / months, weeklyHours: hours / weeks };
+}
+
+function trainingAverageNote({ from, through, weeks, months }) {
+  return `${from}—${through} · ${weeks} 个自然周 · ${months} 个自然月（含未上课的周和月）`;
+}
+
+function formatTrainingAverage(value, minimumFractionDigits = 0) {
+  return Number.isFinite(value)
+    ? value.toLocaleString("zh-CN", { minimumFractionDigits, maximumFractionDigits: 1 }) : "—";
 }
 
 function renderBalletTrainingAverages(aggregate) {
   const allTime = activeBalletPeriod === "all";
   const averages = allTime ? getBalletTrainingAverages(aggregate) : null;
-  const formatAverage = (value) => value == null ? "—" : value.toFixed(1).replace(/\.0$/, "");
   qsa(".ballet-training-averages").forEach((node) => { node.hidden = !allTime; });
   const overview = qs(".ballet-training-overview");
   overview?.classList.toggle("is-all-time", allTime);
   ["classes", "hours"].forEach((metric) => {
     const suffix = metric === "classes" ? "Classes" : "Hours";
-    setText(`#ballet-training-monthly-${metric}`, formatAverage(averages?.[`monthly${suffix}`]));
-    setText(`#ballet-training-weekly-${metric}`, formatAverage(averages?.[`weekly${suffix}`]));
+    setText(`#ballet-training-monthly-${metric}`, formatTrainingAverage(averages?.[`monthly${suffix}`]));
+    setText(`#ballet-training-weekly-${metric}`, formatTrainingAverage(averages?.[`weekly${suffix}`]));
   });
   setText("#ballet-training-average-note", averages
-    ? `${formatDateOnly(averages.from)}—${formatDateOnly(averages.through)} · ${averages.days} 天，含未上课日期；月均按 30.44 天折算。`
+    ? trainingAverageNote(averages)
     : "记录日期不足，暂不计算平均值。");
   const note = qs("#ballet-training-average-note");
   if (note) note.hidden = !allTime;
@@ -5002,13 +5017,12 @@ function renderTrainingSummary(week, completedRecords, school = false) {
   );
   const averages = school ? trainingAveragesAt(totalSummary, completedRecords, yiruiyunData?.dataAsOf)
     : getBalletTrainingAverages(totalSummary, completedRecords);
-  const formatAverage = (value) => Number.isFinite(value) ? value.toLocaleString("zh-CN", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : "—";
-  setText("#ballet-overview-weekly-classes", formatAverage(averages?.weeklyClasses));
-  setText("#ballet-overview-weekly-hours", formatAverage(averages?.weeklyHours));
-  setText("#ballet-overview-monthly-classes", formatAverage(averages?.monthlyClasses));
-  setText("#ballet-overview-monthly-hours", formatAverage(averages?.monthlyHours));
+  setText("#ballet-overview-weekly-classes", formatTrainingAverage(averages?.weeklyClasses, 1));
+  setText("#ballet-overview-weekly-hours", formatTrainingAverage(averages?.weeklyHours, 1));
+  setText("#ballet-overview-monthly-classes", formatTrainingAverage(averages?.monthlyClasses, 1));
+  setText("#ballet-overview-monthly-hours", formatTrainingAverage(averages?.monthlyHours, 1));
   setText("#ballet-overview-average-note", averages
-    ? `${formatDateOnly(averages.from)}—${formatDateOnly(averages.through)} · 含未上课日期，周按 7 天、月按 30.44 天折算。`
+    ? trainingAverageNote(averages)
     : "暂无有效训练区间");
   if (school) {
     setText("#ballet-total-hours", danceDuration(completedRecords));

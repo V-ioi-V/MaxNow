@@ -1683,6 +1683,9 @@ def check_secondary_view_style():
         or 'id="ballet-training-weekly-hours"' not in ballet_view_markup
         or 'if (detail) detail.hidden = allTime;' not in dashboard_js
         or 'function getBalletTrainingAverages(aggregate = {}, completedRecords = null)' not in dashboard_js
+        or 'const { weeks, months } = trainingCalendarSpan(from, through);' not in dashboard_js
+        or dashboard_js.count('trainingAverageNote(averages)') != 2
+        or '30.44 天折算' in dashboard_js
         or 'weekly-heatmap' in dashboard_js
         or ".ballet-line-chart.is-heatmap {" not in dashboard_css
         or ".ballet-line-chart.is-heatmap {\n  width: 100%;" not in dashboard_css
@@ -1804,7 +1807,7 @@ def check_secondary_view_style():
     if (
         "styles.css?v=333" not in dashboard_html
         or "styles.css?v=127" not in login_html
-        or "app.js?v=319" not in dashboard_html
+        or "app.js?v=320" not in dashboard_html
     ):
         raise ValueError("secondary views: stylesheet cache version is stale")
     if (
@@ -2061,7 +2064,7 @@ def check_data_health_contract():
     )
     if any(value not in dashboard_js for value in required_frontend):
         raise ValueError("data health: frontend state or last-good fallback is incomplete")
-    if "app.js?v=319" not in dashboard_html:
+    if "app.js?v=320" not in dashboard_html:
         raise ValueError("data health: script cache version is stale")
     if (
         'cache: force ? "no-store" : "default"' not in dashboard_js

@@ -1,14 +1,19 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-20 19:06",
-  "version": "1.0.12.60",
-  "versionLabel": "v1.0.12.60",
-  "branch": "bugfix/yiruiyun-full-timetable",
-  "commit": "6a22d0fc",
+  "updatedAt": "2026-12-20 19:14",
+  "version": "1.0.12.61",
+  "versionLabel": "v1.0.12.61",
+  "branch": "bugfix/dance-calendar-averages",
+  "commit": "883b4ad9",
   "dirty": true,
   "dirtyLevel": "code",
-  "deployNote": "bugfix/yiruiyun-full-timetable · commit 6a22d0fc · 有未提交代码改动",
+  "deployNote": "bugfix/dance-calendar-averages · commit 883b4ad9 · 有未提交代码改动",
   "recentUpdates": [
+    {
+      "date": "2026-12-20",
+      "title": "舞蹈训练次数和时长按自然周、自然月求平均",
+      "summary": "李俊芭蕾和怡睿韵分别从首次上课统计到最近成功同步。首尾不足一周或一个月也各算一期，中间没有上课的周和月也计入。"
+    },
     {
       "date": "2026-12-20",
       "title": "怡睿韵课程表直接展示全部课程",
@@ -28,11 +33,6 @@
       "date": "2026-12-20",
       "title": "怡睿韵对齐李俊的训练页和独立同步",
       "summary": "两家共用训练概览、成长等级、成就翻面、月度热力图和年度趋势。怡睿韵增加课程卡进度、个人安排、老师筛选、顶部刷新计时与失败提示，各自独立统计。"
-    },
-    {
-      "date": "2026-12-20",
-      "title": "怡睿韵接入场馆课表、上课记录和课时包",
-      "summary": "每次打开本站后首次进入舞蹈页，同时刷新两家机构。总览刷新两家，机构页单独刷新。两家各自保留上次成功结果。"
     }
   ]
 }
