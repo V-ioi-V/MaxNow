@@ -1596,6 +1596,11 @@ def check_secondary_view_style():
         or "function renderBalletPlanWeekTimeline(container, weekDates, actualRecords)" not in dashboard_js
         or 'id="ballet-timetable-grid"' not in ballet_view_markup
         or 'id="ballet-timetable-mobile"' not in ballet_view_markup
+        or 'id="school-timetable-grid"' not in ballet_view_markup
+        or 'id="school-timetable-mobile"' not in ballet_view_markup
+        or 'renderStudioTimetable(days, grid, mobile, {' not in dashboard_js
+        or 'renderStudioTimetable(days, grid, mobile);' not in dashboard_js
+        or '课程与课时' not in dashboard_js
         or 'class="ballet-course-plan-summary"' not in ballet_view_markup
         or ".ballet-plan-week-days {" not in dashboard_css
         or '.ballet-plan-week-days[data-mode="timeline"] > .ballet-timetable-course.is-plan {' not in dashboard_css
@@ -1789,9 +1794,9 @@ def check_secondary_view_style():
         if not classes.is_file() or not hours.is_file() or classes.read_bytes() == hours.read_bytes():
             raise ValueError(f"ballet achievements: {emblem} requires separate class and hour illustrations")
     if (
-        "styles.css?v=331" not in dashboard_html
+        "styles.css?v=332" not in dashboard_html
         or "styles.css?v=127" not in login_html
-        or "app.js?v=316" not in dashboard_html
+        or "app.js?v=317" not in dashboard_html
     ):
         raise ValueError("secondary views: stylesheet cache version is stale")
     if (
@@ -2048,7 +2053,7 @@ def check_data_health_contract():
     )
     if any(value not in dashboard_js for value in required_frontend):
         raise ValueError("data health: frontend state or last-good fallback is incomplete")
-    if "app.js?v=316" not in dashboard_html:
+    if "app.js?v=317" not in dashboard_html:
         raise ValueError("data health: script cache version is stale")
     if (
         'cache: force ? "no-store" : "default"' not in dashboard_js

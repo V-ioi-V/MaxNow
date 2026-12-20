@@ -6,8 +6,8 @@
     <title>MaxNow</title>
     <meta name="description" content="MaxNow personal dashboard maintained by OpenClaw data files." />
     <link rel="icon" type="image/png" href="./assets/maxnow-icon.png?v=1" />
-    <script src="./app.js?v=316" defer></script>
-    <link rel="stylesheet" href="./styles.css?v=331" />
+    <script src="./app.js?v=317" defer></script>
+    <link rel="stylesheet" href="./styles.css?v=332" />
   </head>
   <body>
     <div class="app-shell">
@@ -566,6 +566,7 @@
                   <button type="button" data-schedule="mine" aria-pressed="true">我的安排</button>
                   <button type="button" data-schedule="full" aria-pressed="false">全部课程</button>
                 </div>
+                <span class="status-pill school-only" id="school-timetable-count" role="status">等待同步</span>
                 <select id="dance-teacher" aria-label="按老师筛选课表" hidden></select>
                 <div class="ballet-plan-week-switcher" aria-label="切换舞蹈课表周次">
                   <button type="button" id="dance-prev" aria-label="上一周">‹</button>
@@ -576,6 +577,13 @@
               </header>
               <div id="dance-conflicts" role="status" hidden></div>
               <div id="dance-calendar"></div>
+              <div id="school-timetable" class="school-only">
+                <div class="ballet-timetable-scroll" aria-label="怡睿韵课程表，横轴为日期和教室、纵轴为时间">
+                  <div class="ballet-timetable-grid" id="school-timetable-grid"></div>
+                </div>
+                <div class="ballet-timetable-mobile" id="school-timetable-mobile"></div>
+              </div>
+              <p class="school-empty school-only" id="school-timetable-empty" hidden></p>
               <p id="dance-caption"></p>
             </section>
             <header class="panel-head school-training-head school-only">

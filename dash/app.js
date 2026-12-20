@@ -176,7 +176,10 @@ const BALLET_PLAN_WEEK_LABELS = new Map([
   [2, "两周后"],
 ]);
 let balletPlanWeekOffset = 0;
-let balletTimetableTeacher = "";
+const timetableFocus = {
+  ballet: { teacher: "", days: [] },
+  school: { teacher: "", days: [] },
+};
 const browserDataHealth = new Map();
 
 const lifeFoodTones = ["cyan", "orange", "green", "purple", "blue"];
@@ -5412,7 +5415,7 @@ function createBalletTimetableCourse(record, mobile = false, options = {}) {
   article.dataset.courseType = String(record.courseType || "other").toLowerCase();
   article.dataset.level = String(record.level || "none").toLowerCase();
   article.dataset.compact = Number(record.durationMinutes) <= 60 ? "true" : "false";
-  const status = getBalletTimetableStatus(record);
+  const status = (options.getStatus || getBalletTimetableStatus)(record);
   article.dataset.availability = status.key;
 
   const title = document.createElement("strong");
@@ -5659,52 +5662,41 @@ function getBalletTimetableDays() {
     : [];
 }
 
-function updateBalletTimetableTeacher(days = getBalletTimetableDays()) {
+function updateTimetableTeacher(prefix, days = timetableFocus[prefix].days) {
+  const focus = timetableFocus[prefix];
+  focus.days = days;
   let totalCourses = 0;
   let teacherCourses = 0;
   const teacherDates = new Set();
   for (const day of days) {
     const records = Array.isArray(day.records) ? day.records : [];
     totalCourses += records.length;
-    if (!balletTimetableTeacher) continue;
+    if (!focus.teacher) continue;
     for (const record of records) {
-      if (String(balletTeacher(record)).trim() !== balletTimetableTeacher) continue;
+      if (String(balletTeacher(record)).trim() !== focus.teacher) continue;
       teacherCourses += 1;
       teacherDates.add(day.date);
     }
   }
-  if (!teacherCourses) balletTimetableTeacher = "";
+  if (!teacherCourses) focus.teacher = "";
 
-  qsa(".ballet-timetable-panel .ballet-timetable-course").forEach((course) => {
-    const selected = course.dataset.teacher === balletTimetableTeacher;
-    course.classList.toggle("is-teacher-muted", Boolean(balletTimetableTeacher) && !selected);
+  qsa(`#${prefix}-timetable-grid .ballet-timetable-course, #${prefix}-timetable-mobile .ballet-timetable-course`).forEach((course) => {
+    const selected = course.dataset.teacher === focus.teacher;
+    course.classList.toggle("is-teacher-muted", Boolean(focus.teacher) && !selected);
     if (course.dataset.teacher) course.setAttribute("aria-pressed", String(selected));
   });
-  const count = balletTimetableTeacher
-    ? `${balletTimetableTeacher} · ${teacherDates.size} 天 · ${teacherCourses} 节`
+  const count = focus.teacher
+    ? `${focus.teacher} · ${teacherDates.size} 天 · ${teacherCourses} 节`
     : days.length ? `${days.length} 天 · ${totalCourses} 节` : "等待同步";
-  setText("#ballet-timetable-count", count);
+  setText(`#${prefix}-timetable-count`, count);
 }
 
-function renderBalletTimetable() {
-  hideBalletCourseTooltip();
-  const timetable = balletData.timetable || {};
-  const days = getBalletTimetableDays().sort((a, b) => String(a.date).localeCompare(String(b.date)));
-  const grid = qs("#ballet-timetable-grid");
-  const mobile = qs("#ballet-timetable-mobile");
-  if (!grid || !mobile) return;
-
-  grid.replaceChildren();
-  mobile.replaceChildren();
-
-  if (!days.length) {
-    updateBalletTimetableTeacher(days);
-    grid.appendChild(emptyTemplate.content.cloneNode(true));
-    mobile.appendChild(emptyTemplate.content.cloneNode(true));
-    setText("#ballet-timetable-note", "同步完成后显示本周课程。");
-    return;
-  }
-
+function renderStudioTimetable(days, grid, mobile, {
+  rooms = BALLET_TIMETABLE_ROOMS,
+  roomKey = balletTimetableRoomKey,
+  getStatus = getBalletTimetableStatus,
+} = {}) {
+  const courseOptions = { teacherFocus: true, getStatus };
   const rows = buildBalletTimetableRows(days);
   grid.style.setProperty("--ballet-day-count", String(days.length));
   const timeRows = rows
@@ -5745,7 +5737,7 @@ function renderBalletTimetable() {
   });
   const roomHeaders = days.flatMap((day, index) => {
     const dayState = getBalletTimetableDayState(day.date);
-    return BALLET_TIMETABLE_ROOMS.map((room, roomIndex) => {
+    return rooms.map((room, roomIndex) => {
       const header = createBalletTimetableRoomHeader(room, dayState);
       header.style.gridColumn = String(index * 2 + roomIndex + 2);
       header.style.gridRow = "2";
@@ -5804,7 +5796,7 @@ function renderBalletTimetable() {
     const records = Array.isArray(day.records) ? day.records : [];
     const dayState = getBalletTimetableDayState(day.date);
     const dayStartColumn = index * 2 + 2;
-    BALLET_TIMETABLE_ROOMS.forEach((room, roomIndex) => {
+    rooms.forEach((room, roomIndex) => {
       layoutRows.forEach((row, rowIndex) => {
         const cell = document.createElement("div");
         cell.className = "ballet-timetable-cell";
@@ -5825,17 +5817,17 @@ function renderBalletTimetable() {
       });
     });
 
-    [...BALLET_TIMETABLE_ROOMS, { key: "unknown", label: "未标注教室" }].forEach(
+    [...rooms, { key: "unknown", label: "未标注教室" }].forEach(
       (room, roomIndex) => {
         const roomRecords = records.filter(
-          (record) => balletTimetableRoomKey(record) === room.key,
+          (record) => roomKey(record) === room.key,
         );
         const recordLayout = layoutBalletTimetableRecords(roomRecords);
         recordLayout.items.forEach(({ record, interval, lane, laneCount }) => {
           const startLine = minuteGridLines.get(interval.start);
           const endLine = minuteGridLines.get(interval.end);
           if (!startLine || !endLine || endLine <= startLine) return;
-          const course = createBalletTimetableCourse(record, false, { teacherFocus: true });
+          const course = createBalletTimetableCourse(record, false, courseOptions);
           course.dataset.dayState = dayState;
           course.dataset.room = room.key;
           course.dataset.overlap = laneCount > 1 ? "true" : "false";
@@ -5883,10 +5875,10 @@ function renderBalletTimetable() {
     header.appendChild(count);
     group.appendChild(header);
     if (records.length) {
-      [...BALLET_TIMETABLE_ROOMS, { key: "unknown", label: "未标注教室" }].forEach(
+      [...rooms, { key: "unknown", label: "未标注教室" }].forEach(
         (room) => {
           const roomRecords = records
-            .filter((record) => balletTimetableRoomKey(record) === room.key)
+            .filter((record) => roomKey(record) === room.key)
             .sort(
               (left, right) =>
                 String(balletStartTime(left)).localeCompare(String(balletStartTime(right))),
@@ -5904,7 +5896,7 @@ function renderBalletTimetable() {
           roomHeader.append(roomName, roomCount);
           roomGroup.append(
             roomHeader,
-            ...roomRecords.map((record) => createBalletTimetableCourse(record, true, { teacherFocus: true })),
+            ...roomRecords.map((record) => createBalletTimetableCourse(record, true, courseOptions)),
           );
           group.appendChild(roomGroup);
         },
@@ -5917,7 +5909,29 @@ function renderBalletTimetable() {
     }
     mobile.appendChild(group);
   });
-  updateBalletTimetableTeacher(days);
+}
+
+function renderBalletTimetable() {
+  hideBalletCourseTooltip();
+  const timetable = balletData.timetable || {};
+  const days = getBalletTimetableDays().sort((a, b) => String(a.date).localeCompare(String(b.date)));
+  const grid = qs("#ballet-timetable-grid");
+  const mobile = qs("#ballet-timetable-mobile");
+  if (!grid || !mobile) return;
+
+  grid.replaceChildren();
+  mobile.replaceChildren();
+
+  if (!days.length) {
+    updateTimetableTeacher("ballet", days);
+    grid.appendChild(emptyTemplate.content.cloneNode(true));
+    mobile.appendChild(emptyTemplate.content.cloneNode(true));
+    setText("#ballet-timetable-note", "同步完成后显示本周课程。");
+    return;
+  }
+
+  renderStudioTimetable(days, grid, mobile);
+  updateTimetableTeacher("ballet", days);
 
   const through = String(timetable.availableThrough || "");
   const throughLabel = through
@@ -6044,6 +6058,64 @@ function danceSourceState() {
   return "";
 }
 
+const SCHOOL_TIMETABLE_ROOMS = [
+  { key: "one", label: "教室1" },
+  { key: "two", label: "教室2" },
+];
+
+function schoolTimetableRoomKey(record) {
+  const venue = String(record.venue || "").replace(/\s+/g, "");
+  return SCHOOL_TIMETABLE_ROOMS.find(room => venue === room.label)?.key || "unknown";
+}
+
+function schoolTimetableCourseType(name) {
+  if (name.includes("软开")) return "soft_open";
+  if (name.includes("技巧")) return "technique";
+  if (name.includes("芭蕾")) return "ballet";
+  if (/体能|素质/.test(name)) return "conditioning";
+  return "other";
+}
+
+function schoolTimetableStatus(row) {
+  if (row.mine) return { key: row.label === "已上课" ? "attended" : "booked", label: row.label };
+  if (balletTrainingCompletedAt(row) <= Date.now()) return { key: "past", label: "已结束" };
+  if (!getBalletTimetableCounts(row)) return { key: "unknown", label: "场馆排课" };
+  return row.bookedCount >= row.capacity
+    ? { key: "full", label: "已满" } : { key: "available", label: "有余位" };
+}
+
+function renderSchoolTimetable(dates, week) {
+  hideBalletCourseTooltip();
+  const grid = qs("#school-timetable-grid");
+  const mobile = qs("#school-timetable-mobile");
+  grid.replaceChildren();
+  mobile.replaceChildren();
+  qs("#school-timetable").hidden = !week.length;
+  const empty = qs("#school-timetable-empty");
+  empty.hidden = Boolean(week.length);
+  if (!week.length) {
+    empty.textContent = !yiruiyunData ? danceSourceState()
+      : danceFull ? "这周暂无已同步的课程" : "这周暂无个人安排";
+    updateTimetableTeacher("school", []);
+    setText("#school-timetable-count", yiruiyunData ? "0 节" : "等待同步");
+    return;
+  }
+  const days = dates.map(date => ({
+    date,
+    records: week.filter(row => row.date === date).map(row => ({
+      ...row,
+      bookedCount: row.booked,
+      courseType: schoolTimetableCourseType(balletCourseName(row)),
+    })),
+  }));
+  renderStudioTimetable(days, grid, mobile, {
+    rooms: SCHOOL_TIMETABLE_ROOMS,
+    roomKey: schoolTimetableRoomKey,
+    getStatus: schoolTimetableStatus,
+  });
+  updateTimetableTeacher("school", days);
+}
+
 function renderDanceCalendar() {
   const dates = danceDates(danceWeek);
   const full = danceFull;
@@ -6072,7 +6144,9 @@ function renderDanceCalendar() {
   warning.hidden = !overlaps.size;
   warning.textContent = [...new Set([...overlaps].map(row => formatBalletWeekDate(row.date)))].join("、")
     + " 有课程时间重叠，请核对两家机构的安排。";
-  setText("#dance-week-heading", full ? "全部课程" : danceStudio === "all" ? "周安排" : "个人课表");
+  setText("#dance-week-heading", danceStudio === "yiruiyun"
+    ? (danceWeek ? "下周课程表" : "本周课程表")
+    : (full ? "全部课程" : "周安排"));
   qsa("[data-schedule]").forEach(button => button.setAttribute("aria-pressed", String((button.dataset.schedule === "full") === full)));
   qs("#dance-prev").disabled = danceWeek <= (danceStudio === "all" ? -2 : 0);
   qs("#dance-next").disabled = danceWeek >= (danceStudio === "all" ? 2 : 1);
@@ -6085,10 +6159,16 @@ function renderDanceCalendar() {
   notes.push(!hasSchoolpal ? "怡睿韵暂无该周数据" : !yiruiyunData.timetable ? "怡睿韵仅有个人排课"
     : full ? "怡睿韵含校宝开放的场馆课表，人数为已约 / 名额" : "仅展示个人安排，切换到「全部课程」查看场馆课表");
   if (danceStudio === "yiruiyun") {
-    notes.unshift(`${week.length} 节`);
     if (full && yiruiyunData?.timetableAsOf) notes.push(`场馆课表更新 ${formatBalletSessionTimestamp(yiruiyunData.timetableAsOf).slice(5)}`);
   }
   setText("#dance-caption", notes.join(" · "));
+  const calendar = qs("#dance-calendar");
+  calendar.hidden = danceStudio === "yiruiyun";
+  if (calendar.hidden) {
+    calendar.replaceChildren();
+    renderSchoolTimetable(dates, week);
+    return;
+  }
   const course = row => {
     const meta = [balletTeacher(row), row.venue].filter(Boolean).map(escapeHtml).join(" · ");
     return `<article class="dance-lesson" data-school="${row.school}" data-mine="${row.mine}" data-clash="${overlaps.has(row)}">
@@ -6098,9 +6178,6 @@ function renderDanceCalendar() {
       ${meta ? `<small>${meta}</small>` : ""}
     </article>`;
   };
-  const calendar = qs("#dance-calendar");
-  const activeDays = new Set(week.map(r => r.date)).size;
-  calendar.classList.toggle("dance-sparse", full && danceStudio === "yiruiyun" && activeDays > 0 && activeDays <= 3);
   calendar.innerHTML = dates.map((date, index) => {
     const items = week.filter(row => row.date === date);
     return `<section class="dance-day" data-today="${date === today}" data-empty="${!items.length}">
@@ -6268,11 +6345,16 @@ function selectDanceStudio(studio) {
     qs("#ballet-achievement-toggle").setAttribute("aria-expanded", "false");
     setText("#ballet-achievement-toggle", "全部成就");
     schoolTeacher = "";
+    timetableFocus.school.teacher = "";
   }
   danceStudio = studio;
   qs(".ballet-growth-modules").setAttribute("aria-label", studio === "yiruiyun" ? "成长等级与课程预约" : "成长等级与课程等级");
   qs(".ballet-overview-grid").setAttribute("aria-label", studio === "yiruiyun"
-    ? "训练概览、课程卡、成长等级与课程预约" : "训练概览、课程卡、成长等级与课程等级");
+    ? "训练概览、课程与课时、成长等级与课程预约" : "训练概览、课程卡、成长等级与课程等级");
+  const cardTitle = studio === "yiruiyun" ? "课程与课时" : "课程卡";
+  qs(".ballet-membership-card").setAttribute("aria-label", cardTitle);
+  setText(".ballet-membership-card h2", cardTitle);
+  setText(".ballet-membership-card .eyebrow", studio === "yiruiyun" ? "Courses & Hours" : "Course Card");
   danceWeek = 0;
   danceFull = studio === "yiruiyun";
   qs("#ballet-view").dataset.studio = studio;
@@ -7608,6 +7690,7 @@ qs("#dance-prev").addEventListener("click", () => { danceWeek--; renderDanceCale
 qs("#dance-next").addEventListener("click", () => { danceWeek++; renderDanceCalendar(); });
 qs("#dance-teacher").addEventListener("change", event => {
   schoolTeacher = event.target.value;
+  timetableFocus.school.teacher = "";
   renderDanceCalendar();
 });
 qsa("[data-school-period]").forEach(button => button.addEventListener("click", () => {
@@ -7686,20 +7769,22 @@ qsa("[data-ballet-sort]").forEach((button) => {
   });
 });
 
-qsa("#ballet-timetable-grid, #ballet-timetable-mobile").forEach((timetable) => {
+qsa("#ballet-timetable-grid, #ballet-timetable-mobile, #school-timetable-grid, #school-timetable-mobile").forEach((timetable) => {
+  const prefix = timetable.id.split("-")[0];
+  const focus = timetableFocus[prefix];
   timetable.addEventListener("click", (event) => {
     const course = event.target.closest(".ballet-timetable-course");
     if (course && !course.dataset.teacher) return;
-    if (!course && !balletTimetableTeacher) return;
+    if (!course && !focus.teacher) return;
     const teacher = course?.dataset.teacher || "";
-    balletTimetableTeacher = teacher === balletTimetableTeacher ? "" : teacher;
-    updateBalletTimetableTeacher();
+    focus.teacher = teacher === focus.teacher ? "" : teacher;
+    updateTimetableTeacher(prefix);
   });
   timetable.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && balletTimetableTeacher) {
+    if (event.key === "Escape" && focus.teacher) {
       event.preventDefault();
-      balletTimetableTeacher = "";
-      updateBalletTimetableTeacher();
+      focus.teacher = "";
+      updateTimetableTeacher(prefix);
     } else if (event.target.matches(".ballet-timetable-course[data-teacher]") && ["Enter", " "].includes(event.key)) {
       event.preventDefault();
       if (!event.repeat) event.target.click();

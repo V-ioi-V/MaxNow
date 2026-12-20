@@ -1,14 +1,19 @@
 window.MAXNOW_PROJECT_META_DATA = {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-20 11:26",
-  "version": "1.0.12.57",
-  "versionLabel": "v1.0.12.57",
-  "branch": "feature/yiruiyun-parity",
-  "commit": "76ffccfb",
+  "updatedAt": "2026-12-20 11:38",
+  "version": "1.0.12.58",
+  "versionLabel": "v1.0.12.58",
+  "branch": "feature/yiruiyun-timeline",
+  "commit": "bddd738d",
   "dirty": true,
   "dirtyLevel": "code",
-  "deployNote": "feature/yiruiyun-parity · commit 76ffccfb · 有未提交代码改动",
+  "deployNote": "feature/yiruiyun-timeline · commit bddd738d · 有未提交代码改动",
   "recentUpdates": [
+    {
+      "date": "2026-12-20",
+      "title": "怡睿韵课程表与李俊共用时间轴",
+      "summary": "怡睿韵按日期、教室和实际起止时间展示课程，窄屏按日期和教室分组。保留本周、下周、个人安排与老师筛选，支持点击课程高亮同一老师的课。"
+    },
     {
       "date": "2026-12-20",
       "title": "怡睿韵对齐李俊的训练页和独立同步",
@@ -28,11 +33,6 @@ window.MAXNOW_PROJECT_META_DATA = {
       "date": "2026-12-20",
       "title": "校宝会话改为每小时检查",
       "summary": "取消 100 天上限，保留之前的观察时长和成功次数。每次成功后一小时再检查，失败即停。云服务页仍每分钟更新状态，闻道检查间隔不变。"
-    },
-    {
-      "date": "2026-12-19",
-      "title": "云服务保留校宝观察，撤下流量统计",
-      "summary": "未能核实腾讯云套餐额度与计费周期用量，已按要求移除流量展示和网卡采集。校宝异常提示及系统快照继续更新。"
     }
   ]
 };

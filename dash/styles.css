@@ -5908,13 +5908,15 @@ body[data-view="ricky"] .topbar-ricky-status {
   text-align: center;
 }
 
-.ballet-timetable-room[data-room="large"] {
+.ballet-timetable-room[data-room="large"],
+.ballet-timetable-room[data-room="one"] {
   border-left: 1px solid var(--ballet-day-divider);
   background: #fff7fa;
   color: #a14569;
 }
 
-.ballet-timetable-room[data-room="small"] {
+.ballet-timetable-room[data-room="small"],
+.ballet-timetable-room[data-room="two"] {
   background: #f7fafc;
   color: #65758a;
 }
@@ -5963,7 +5965,8 @@ body[data-view="ricky"] .topbar-ricky-status {
   background: rgba(255, 255, 255, 0.88);
 }
 
-.ballet-timetable-cell[data-room="large"] {
+.ballet-timetable-cell[data-room="large"],
+.ballet-timetable-cell[data-room="one"] {
   border-left: 1px solid var(--ballet-day-divider);
 }
 
@@ -6082,7 +6085,8 @@ body[data-view="ricky"] .topbar-ricky-status {
   filter: none;
 }
 
-.ballet-timetable-panel .ballet-timetable-course.is-teacher-muted {
+.ballet-timetable-panel .ballet-timetable-course.is-teacher-muted,
+#school-timetable .ballet-timetable-course.is-teacher-muted {
   opacity: 0.65;
   filter: grayscale(1);
 }
@@ -6531,7 +6535,8 @@ body[data-view="ricky"] .topbar-ricky-status {
   font-weight: 750;
 }
 
-.ballet-timetable-mobile-room[data-room="small"] .ballet-timetable-mobile-room-head strong {
+.ballet-timetable-mobile-room[data-room="small"] .ballet-timetable-mobile-room-head strong,
+.ballet-timetable-mobile-room[data-room="two"] .ballet-timetable-mobile-room-head strong {
   color: #5f7186;
 }
 
@@ -8727,12 +8732,9 @@ body[data-view="ballet"][data-studio="yiruiyun"] .topbar-school-status { display
   overflow: hidden;
 }
 .dance-day { min-width: 0; background: #fbfdff; }
-@media (min-width: 1181px) {
-  #dance-calendar.dance-sparse { grid-template-columns: minmax(0,1fr); }
-  .dance-sparse .dance-day { display: grid; grid-template-columns: repeat(auto-fill, minmax(178px,1fr)); }
-  .dance-sparse .dance-day[data-empty="true"] { display: none; }
-  .dance-sparse .dance-day header { grid-column: 1/-1; justify-content: start; padding-left: 14px; }
-  .dance-sparse .dance-day + .dance-day { border-left: 0; }
+#school-timetable .ballet-timetable-course[data-course-type="other"] {
+  --course-fill: #e1f5ef;
+  --course-border: var(--dance-jade);
 }
 .dance-day + .dance-day { border-left: 1px solid var(--line); }
 .dance-day header {
