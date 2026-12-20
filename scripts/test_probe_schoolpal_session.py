@@ -1,14 +1,81 @@
 import json
+from datetime import date
 from pathlib import Path
 import tempfile
 from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, call, patch
 
-from probe_schoolpal_session import Client, NoRedirect, ProbeFailure, cookie_jar, run
+from probe_schoolpal_session import Client, NoRedirect, ProbeFailure, cookie_jar, run, schedule_snapshot, publish_schedule
 
 
 class SchoolPalProbeTests(unittest.TestCase):
+    def schedule_client(self):
+        client = self.client()
+        client.checked_courses = [dict(timeStart="2026-12-19T04:00:00Z", timeEnd="2026-12-19T05:30:00Z",
+                                      className="学员甲的私教", studentName="学员甲", subjectName="身韵",
+                                      teacher="测试老师", classroom="A", stuDocId=12, orgId=7, classId=42)]
+        client.post_read = Mock(return_value=[])
+        return client
+
+    def test_schedule_two_weeks_reuses_check_does_not_export_identity_or_claim_attendance(self):
+        client = self.schedule_client()
+        data = schedule_snapshot(client, (11, 7), "2026-12-19", date(2026, 12, 20))
+        self.assertEqual(client.post_read.call_count, 13)
+        self.assertEqual((data["from"], data["through"]), ("2026-12-14", "2026-12-27"))
+        self.assertEqual(data["schedule"], [dict(courseName="身韵", date="2026-12-19", startTime="12:00",
+                                                endTime="13:30", durationMinutes=90, teacher="测试老师", venue="A")])
+
+    def test_schedule_rejects_unrelated_student_or_date_before_publish(self):
+        client = self.schedule_client()
+        for change in (dict(stuDocId=21), dict(timeStart="2026-12-20T01:00:00Z")):
+            client.post_read.return_value = [dict(client.checked_courses[0], timeStart="2026-12-14T04:00:00Z",
+                                                   timeEnd="2026-12-14T05:30:00Z")]
+            client.post_read.return_value[0].update(change)
+            with self.assertRaises(ProbeFailure):
+                schedule_snapshot(client, (11, 7), "2026-12-19", date(2026, 12, 20))
+
+    def test_publisher_rejects_extra_fields_and_retains_last_good(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source, target = Path(directory) / "source", Path(directory) / "target"
+            data = schedule_snapshot(self.schedule_client(), (11, 7), "2026-12-19", date(2026, 12, 20))
+            with patch("probe_schoolpal_session.SCHEDULE_SOURCE", source), \
+                    patch("probe_schoolpal_session.SCHEDULE_PUBLIC", target), \
+                    patch("probe_schoolpal_session.os.O_NOFOLLOW", 0, create=True), \
+                    patch("probe_schoolpal_session.os.O_NONBLOCK", 0, create=True):
+                source.write_text(json.dumps(data))
+                publish_schedule()
+                saved = target.read_bytes()
+                data["schedule"][0]["studentName"] = "private"
+                source.write_text(json.dumps(data))
+                with self.assertRaises(ValueError):
+                    publish_schedule()
+                self.assertEqual(saved, target.read_bytes())
+
+    def test_hourly_handoff_writes_only_complete_schedule_and_stops_before_any_retry(self):
+        with tempfile.TemporaryDirectory() as directory:
+            folder = Path(directory)
+            state = folder / "status.json"
+            schedule = folder / "schedule.json"
+            credential = folder / "fixture.json"
+            credential.write_text("[]")
+            args = SimpleNamespace(credential=credential, state=state, schedule=schedule, continue_from_20m=False,
+                                   continue_hourly=True, day="2026-12-19", once=False)
+            state.write_text(json.dumps(dict(startedAt="2026-12-19T22:56:21+08:00", checkDay=args.day,
+                                        lastSuccessAt="2026-12-20T10:14:54+08:00", intervalSeconds=3600,
+                                        observedAliveSeconds=40712, samples=35, status="running")))
+            with patch("probe_schoolpal_session.Client") as client, patch("probe_schoolpal_session.timestamp",
+                    return_value="2026-12-20T10:45:00+08:00"), patch("probe_schoolpal_session.time.sleep") as sleep, \
+                    patch("probe_schoolpal_session.schedule_snapshot", return_value={"schedule": []}) as collect:
+                client.return_value.checked_courses = [{"stuDocId": 12}]
+                client.return_value.check.side_effect = [((11, 7), 1), ((11, 7), 1), TimeoutError()]
+                self.assertEqual(run(args), 1)
+                collect.assert_called_once()
+                self.assertEqual(sleep.call_args_list, [call(3600), call(3600)])
+                self.assertEqual(json.loads(schedule.read_text()), {"schedule": []})
+                self.assertEqual(json.loads(state.read_text())["samples"], 37)
+                self.assertEqual(json.loads(state.read_text())["status"], "stopped")
+
     def client(self):
         return Client([{"domain": "sph.schoolpal.cn", "path": "/",
                         "name": "sso-sessionid", "value": "synthetic", "expires": -1}])

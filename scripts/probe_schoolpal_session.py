@@ -12,6 +12,10 @@ import urllib.request
 
 HOST = "sph.schoolpal.cn"
 INTERVAL_SECONDS = 3600
+CST = timezone(timedelta(hours=8))
+SCHEDULE_INTERVAL = 6 * INTERVAL_SECONDS
+SCHEDULE_SOURCE = Path("/run/maxnow-dance/yiruiyun.json")
+SCHEDULE_PUBLIC = Path("/var/lib/maxnow-dance-public/yiruiyun.json")
 READ_PATHS = {
     "/sphcapi/User/GetUserInfo",
     "/sphcapi/Class/GetScheduleListByDay",
@@ -86,6 +90,11 @@ class Client:
         identity = (user["sphUserId"], org.get("orgId"))
         if expected_identity is not None and identity != expected_identity:
             raise ProbeFailure("identity_changed")
+        courses = self.courses(day, identity)
+        self.checked_courses = courses
+        return identity, len(courses)
+
+    def courses(self, day, identity):
         courses = self.post_read("/sphcapi/Class/GetScheduleListByDay", {"day": day})
         if not isinstance(courses, list):
             raise ProbeFailure("course_schema_invalid")
@@ -93,22 +102,88 @@ class Client:
             for key in ("timeStart", "timeEnd"):
                 if not isinstance(course.get(key), str):
                     raise ProbeFailure("course_schema_invalid")
-                datetime.fromisoformat(course[key])
+                datetime.fromisoformat(course[key].replace("Z", "+00:00"))
             if course.get("orgId") != identity[1]:
                 raise ProbeFailure("course_organization_mismatch")
-        return identity, len(courses)
+        return courses
+
+
+def schedule_row(course, day):
+    def local_time(key):
+        value = datetime.fromisoformat(course[key].replace("Z", "+00:00"))
+        if value.tzinfo is None:
+            raise ProbeFailure("course_schema_invalid")
+        return value.astimezone(CST)
+
+    def label(key):
+        value = " ".join((course.get(key) or "").split())
+        student = str(course.get("studentName") or "").strip()
+        if ((student and student in value) or any(c in value for c in "<>@/\\")
+                or len(value) > 64 or sum(c.isdigit() for c in value) > 8):
+            return ""
+        return value
+
+    start, end = local_time("timeStart"), local_time("timeEnd")
+    if start.date().isoformat() != day or start.date() != end.date() or end <= start:
+        raise ProbeFailure("course_schema_invalid")
+    return {"date": day, "startTime": start.strftime("%H:%M"), "endTime": end.strftime("%H:%M"),
+            "durationMinutes": int((end - start).total_seconds() // 60),
+            "courseName": label("className") or label("subjectName") or "怡睿韵课程",
+            "teacher": label("teacher"), "venue": label("classroom")}
+
+
+def student_key(course):
+    return course.get("stuDocId"), course.get("stuInfoId")
+
+
+def schedule_snapshot(client, identity, check_day, today):
+    students = {student_key(row) for row in client.checked_courses}
+    if len(students) != 1 or not any(next(iter(students))):
+        raise ProbeFailure("identity_invalid")
+    monday = today - timedelta(days=today.weekday())
+    days = [(monday + timedelta(days=i)).isoformat() for i in range(14)]
+    rows = []
+    for day in days:
+        courses = client.checked_courses if day == check_day else client.courses(day, identity)
+        for course in courses:
+            if student_key(course) not in students:
+                raise ProbeFailure("identity_changed")
+            rows.append(schedule_row(course, day))
+    return {"schemaVersion": 1, "dataAsOf": timestamp(), "from": days[0], "through": days[-1],
+            "schedule": sorted(rows, key=lambda r: (r["date"], r["startTime"]))}
 
 
 def timestamp():
     return datetime.now(timezone(timedelta(hours=8))).isoformat(timespec="seconds")
 
 
-def publish(path, state):
+def publish(path, state, mode=0o600):
     path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     temporary = path.with_suffix(".tmp")
     temporary.write_text(json.dumps(state, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    os.chmod(temporary, 0o600)
+    os.chmod(temporary, mode)
     temporary.replace(path)
+
+
+def publish_schedule():
+    """Local publisher. Never mount credentials or grant network access to this unit."""
+    flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
+    with os.fdopen(os.open(SCHEDULE_SOURCE, flags), encoding="utf-8") as stream:
+        snapshot = json.loads(stream.read(262145))
+    if (set(snapshot) != {"schemaVersion", "dataAsOf", "from", "through", "schedule"}
+            or snapshot["schemaVersion"] != 1 or not isinstance(snapshot["schedule"], list)):
+        raise ValueError("invalid schedule")
+    first = datetime.strptime(snapshot["from"], "%Y-%m-%d")
+    if ((first + timedelta(days=13)).date().isoformat() != snapshot["through"]
+            or not datetime.fromisoformat(snapshot["dataAsOf"]).tzinfo):
+        raise ValueError("invalid window")
+    fields = {"date", "startTime", "endTime", "durationMinutes", "courseName", "teacher", "venue"}
+    for row in snapshot["schedule"]:
+        if (set(row) != fields or type(row["durationMinutes"]) is not int
+                or any(type(row[k]) is not str or len(row[k]) > 64 for k in fields - {"durationMinutes"})
+                or not snapshot["from"] <= row["date"] <= snapshot["through"]):
+            raise ValueError("invalid course")
+    publish(SCHEDULE_PUBLIC, snapshot, mode=0o644)
 
 
 def run(args):
@@ -117,10 +192,10 @@ def run(args):
              "checkDay": args.day, "lastSuccessAt": None}
     start = time.monotonic()
     state_path = Path(args.state)
-    if args.continue_from_20m:
-        # Only carry forward an active phase on the same credential and check day.
+    hourly = getattr(args, "continue_hourly", False)
+    if args.continue_from_20m or hourly:
         previous = json.loads(state_path.read_text(encoding="utf-8"))
-        if (previous["status"] != "running" or previous["intervalSeconds"] != 1200
+        if (previous["status"] != "running" or previous["intervalSeconds"] != (INTERVAL_SECONDS if hourly else 1200)
                 or previous["checkDay"] != args.day or previous["samples"] < 1
                 or not previous["lastSuccessAt"]):
             return 1
@@ -131,11 +206,20 @@ def run(args):
         for key in ("startedAt", "lastSuccessAt", "observedAliveSeconds", "samples"):
             state[key] = previous[key]
     identity = None
+    schedule = getattr(args, "schedule", None)
+    next_schedule = 0
+    synced_day = None
     try:
         client = Client(json.loads(Path(args.credential).read_text(encoding="utf-8-sig")))
         while True:
             state["checkedAt"] = timestamp()
             identity, count = client.check(args.day, identity)
+            today = datetime.now(CST).date()
+            if schedule and (synced_day != today or time.monotonic() >= next_schedule):
+                snapshot = schedule_snapshot(client, identity, args.day, today)
+                publish(Path(schedule), snapshot, mode=0o644)
+                next_schedule = time.monotonic() + SCHEDULE_INTERVAL
+                synced_day = today
             state.update(status="running", samples=state["samples"] + 1,
                          lastSuccessAt=timestamp(), courseCount=count,
                          observedAliveSeconds=int(time.monotonic() - start))
@@ -152,12 +236,21 @@ def run(args):
 
 
 if __name__ == "__main__":
+    import sys
+    if sys.argv[1:] == ["--publish-schedule"]:
+        try:
+            publish_schedule()
+        except Exception:
+            raise SystemExit(1) from None
+        raise SystemExit(0)
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--credential", required=True)
     parser.add_argument("--state", required=True)
     parser.add_argument("--day", required=True, type=lambda x: datetime.strptime(x, "%Y-%m-%d").date().isoformat())
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--once", action="store_true")
+    mode.add_argument("--continue-hourly", action="store_true")
+    parser.add_argument("--schedule", help="Separate sanitized output for the authenticated dance page")
     mode.add_argument("--continue-from-20m", action="store_true",
                       help="Carry over a running 20-minute phase after stopping its service")
     raise SystemExit(run(parser.parse_args()))

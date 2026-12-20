@@ -1,14 +1,19 @@
 window.MAXNOW_PROJECT_META_DATA = {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-20 10:13",
-  "version": "1.0.12.54",
-  "versionLabel": "v1.0.12.54",
-  "branch": "feature/schoolpal-hourly",
-  "commit": "f2a8659c",
+  "updatedAt": "2026-12-20 10:49",
+  "version": "1.0.12.55",
+  "versionLabel": "v1.0.12.55",
+  "branch": "feature/dance-overview",
+  "commit": "9a9e8dc3",
   "dirty": true,
   "dirtyLevel": "code",
-  "deployNote": "feature/schoolpal-hourly · commit f2a8659c · 有未提交代码改动",
+  "deployNote": "feature/dance-overview · commit 9a9e8dc3 · 有未提交代码改动",
   "recentUpdates": [
+    {
+      "date": "2026-12-20",
+      "title": "舞蹈页默认打开总览",
+      "summary": "合并李俊芭蕾与怡睿韵的周安排，按机构标色，提示跨机构时间冲突。每次进入先看总览，切换机构后各看各的课程和进度。"
+    },
     {
       "date": "2026-12-20",
       "title": "校宝会话改为每小时检查",
@@ -28,11 +33,6 @@ window.MAXNOW_PROJECT_META_DATA = {
       "date": "2026-12-19",
       "title": "校宝会话通过服务器独立读取验证",
       "summary": "桌面微信退出后，MaxNow 服务器使用已授权的学员会话成功读取怡睿韵身份及真实课表，验证同步不必依赖微信常开。"
-    },
-    {
-      "date": "2026-12-19",
-      "title": "修复芭蕾成就卡升级提示越界",
-      "summary": "根据实际文字宽度等比缩放单行提示，字体加载或展开卡片后重新测量，避免长课时数字挤到相邻卡片。"
     }
   ]
 };

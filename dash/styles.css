@@ -8590,6 +8590,200 @@ body[data-view="ricky"] .topbar-ricky-status {
   line-height: 1.35;
 }
 
+/* Dance shares the existing Ballet route. Keep the original studio's panels intact. */
+#ballet-view:not([data-studio="lijun"]) > :not(.dance-toolbar, #dance-dashboard),
+#ballet-view[data-studio="lijun"] > #dance-dashboard,
+body[data-view="ballet"]:not([data-studio="lijun"]) .topbar-ballet-status,
+#dance-dashboard [hidden] { display: none; }
+
+#ballet-view {
+  --dance-jade: #137566;
+  --dance-accent: #367cca;
+}
+#ballet-view[data-studio="yiruiyun"] { --dance-accent: var(--dance-jade); }
+#ballet-view[data-studio="lijun"] { --dance-accent: var(--ballet); }
+.dance-toolbar, #dance-sources, #dance-sources span, .dance-select, .dance-day header,
+.dance-lesson > div, .dance-detail, .dance-teacher {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.dance-toolbar {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  margin-bottom: var(--page-section-gap);
+}
+.dance-select {
+  gap: 4px;
+  padding: 4px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-soft);
+}
+.dance-select button {
+  min-width: 0;
+  padding: 9px 22px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  color: var(--soft);
+  background: transparent;
+  font-weight: 650;
+  font-size: 14px;
+  transition: background 160ms ease, color 160ms ease, border-color 160ms ease;
+}
+[data-studio-choice="lijun"], #ballet-view [data-school="lijun"] { --tone: var(--ballet); }
+[data-studio-choice="yiruiyun"], #ballet-view [data-school="yiruiyun"] { --tone: var(--dance-jade); }
+[data-studio-choice="all"] { --tone: #256cbb; }
+.dance-select button:hover { background: var(--surface-muted); }
+.dance-select button[aria-pressed="true"] {
+  color: var(--tone, var(--dance-accent));
+  border-color: color-mix(in srgb, var(--tone, var(--dance-accent)) 26%, white);
+  background: color-mix(in srgb, var(--tone, var(--dance-accent)) 9%, white);
+}
+.dance-select button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#dance-sources { flex-wrap: wrap; gap: 6px 18px; font-size: 12px; color: #546780; }
+#dance-sources span::before { content:""; width: 7px; height: 7px; border-radius: 50%; background: var(--tone); }
+#dance-dashboard, #dance-metrics, #dance-details {
+  min-width: 0;
+  display: grid;
+  gap: var(--page-grid-gap);
+  grid-template-columns: minmax(0,1fr);
+}
+#dance-metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+#dance-details { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#dance-dashboard .panel {
+  min-width: 0;
+  margin: 0;
+  --card-color: var(--dance-accent);
+  --card-border: color-mix(in srgb, var(--card-color) 38%, #dbe8f5);
+}
+#dance-dashboard .panel:is(:hover, :focus-within) {
+  border-color: var(--card-border);
+  box-shadow: 0 12px 28px color-mix(in srgb, var(--card-color) 14%, #1720330a);
+  transform: translateY(-2px);
+}
+#dance-dashboard .dance-metric { padding: 18px 20px; overflow-wrap: anywhere; }
+#dance-dashboard .dance-metric[data-tone="jade"] { --card-color: var(--dance-jade); }
+#dance-dashboard .dance-metric[data-tone="rose"] { --card-color: var(--ballet); }
+#dance-dashboard .dance-metric[data-tone="purple"] { --card-color: #8254c9; }
+.dance-metric span { font-size: 13px; font-weight: 700; color: var(--card-color); }
+.dance-metric strong { display: block; font-size: clamp(20px, 1.5vw, 26px); margin: 8px 0 4px; }
+.dance-metric small, #dance-caption, .dance-trend small { color: #596c82; font-size: 12px; }
+#dance-dashboard progress {
+  display: block;
+  width: 100%;
+  height: 6px;
+  border: 0;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #ebf0f6;
+  color: var(--card-color);
+  appearance: none;
+}
+#dance-dashboard progress::-webkit-progress-bar { background: #ebf0f6; }
+#dance-dashboard progress::-webkit-progress-value { background: var(--card-color); border-radius: 6px; }
+#dance-dashboard progress::-moz-progress-bar { background: var(--card-color); }
+.dance-metric progress { margin-top: 10px; }
+#dance-dashboard .eyebrow { color: var(--dance-accent); }
+.dance-week .panel-head { flex-wrap: wrap; gap: 12px; }
+#dance-mode { box-shadow: none; padding: 3px; border-radius: 11px; }
+#dance-mode button { padding: 5px 12px; font-size: 12px; border-radius: 8px; }
+.dance-week .ballet-plan-week-switcher { margin-left: auto; border-color: var(--line); }
+.dance-week .ballet-plan-week-switcher button { color: var(--dance-accent); }
+.dance-week .ballet-plan-week-switcher button:disabled { color: #aab7c7; }
+#dance-conflicts {
+  margin-bottom: 12px;
+  background: #fff6e7;
+  color: #8c500b;
+  padding: 10px 14px;
+  font-size: 13px;
+  border-radius: 10px;
+}
+#dance-calendar {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.dance-day { min-width: 0; background: #fbfdff; }
+.dance-day + .dance-day { border-left: 1px solid var(--line); }
+.dance-day header {
+  justify-content: center;
+  background: #f3f7fc;
+  border-bottom: 1px solid var(--line);
+  padding: 11px 4px;
+  font-weight: 700;
+  color: var(--soft);
+  font-size: 13px;
+}
+.dance-day header time { font-size: 12px; font-weight: 500; }
+.dance-day[data-today="true"] header {
+  color: var(--dance-accent);
+  background: color-mix(in srgb, var(--dance-accent) 10%, white);
+}
+.dance-empty { display: block; color: #99aabd; text-align: center; padding: 26px 0; }
+.dance-lesson {
+  background: color-mix(in srgb, var(--tone) 7%, #fff);
+  border: 1px solid color-mix(in srgb, var(--tone) 22%, #fff);
+  border-radius: 10px;
+  margin: 7px;
+  padding: 10px;
+  display: grid;
+  gap: 4px;
+  color: var(--soft);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  transition: box-shadow 160ms ease, border-color 160ms ease, transform 160ms ease;
+}
+.dance-lesson:hover { border-color: var(--tone); box-shadow: var(--shadow-soft); transform: translateY(-1px); }
+.dance-lesson[data-mine="false"] { background: #fff; border-color: var(--line); }
+.dance-lesson > div { justify-content: space-between; gap: 2px 5px; flex-wrap: wrap; font-size: 11px; }
+.dance-lesson b { color: var(--tone); }
+.dance-lesson strong { font-size: 14px; color: var(--text); }
+.dance-lesson small { font-size: 12px; }
+.dance-lesson[data-clash="true"] { border-color: #eba655; }
+#dance-caption { margin: 14px 0 0; }
+.dance-detail, .dance-teacher { justify-content: space-between; padding: 8px 0; font-size: 13px; overflow-wrap: anywhere; }
+.dance-detail + .dance-detail, .dance-teacher + .dance-teacher { border-top: 1px solid #eef2f7; }
+.dance-detail span, .dance-teacher span { color: var(--soft); }
+.dance-detail b { text-align: right; }
+.dance-teacher span { width: 32%; }
+.dance-teacher progress { flex: 1; min-width: 0; }
+.dance-trend { display: flex; align-items: end; gap: 8px; height: 160px; }
+.dance-trend div { flex: 1; display: grid; gap: 6px; justify-items: center; font-size: 13px; }
+.dance-trend i { width: min(80%,38px); border-radius: 5px 5px 0 0; background: linear-gradient(#7ebdf9,#4285d0); }
+@media (max-width: 1390px) {
+  .dance-lesson { margin: 4px; padding: 7px; }
+}
+@media (max-width: 1180px) {
+  #dance-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #dance-details { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #dance-details article:last-child { grid-column: 1/-1; }
+  #dance-calendar { grid-template-columns: minmax(0,1fr); }
+  .dance-day { display: grid; gap: 6px; grid-template-columns: repeat(2,minmax(0,1fr)); padding: 10px; }
+  .dance-day header { grid-column: 1/-1; padding: 6px 12px; border: none; border-radius: 8px; justify-content: start; }
+  .dance-day + .dance-day { border-left: 0; border-top: 1px solid var(--line); }
+  .dance-day[data-empty="true"] { display: none; }
+  #dance-calendar:not(:has([data-empty="false"]))::after { content: "该周没有已同步的课程"; padding: 18px; color: var(--muted); }
+  .dance-lesson { margin: 0; padding: 10px; }
+}
+@media (max-width: 760px) {
+  #dance-details { grid-template-columns: minmax(0, 1fr); }
+  #dance-dashboard .panel { padding: 14px; }
+  .dance-toolbar { gap: 12px; }
+  .dance-toolbar .dance-select { width: 100%; }
+  .dance-toolbar button { padding: 9px 3px; flex: 1; font-size: 13px; }
+  .dance-week .ballet-plan-week-switcher { width: 100%; margin: 0; }
+  #dance-mode { margin-left: auto; }
+  #dance-sources { gap: 4px 10px; }
+  #dance-sources span { font-size: 11px; gap: 4px; }
+  #dance-dashboard .dance-metric { padding: 13px; }
+  .dance-metric strong { font-size: 18px; }
+  .dance-day { grid-template-columns: minmax(0,1fr); }
+}
+
 /* Shared visual shell for every sidebar view except Home. */
 .secondary-view {
   --view-accent: var(--accent-strong);

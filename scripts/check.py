@@ -1786,9 +1786,9 @@ def check_secondary_view_style():
         if not classes.is_file() or not hours.is_file() or classes.read_bytes() == hours.read_bytes():
             raise ValueError(f"ballet achievements: {emblem} requires separate class and hour illustrations")
     if (
-        "styles.css?v=328" not in dashboard_html
+        "styles.css?v=329" not in dashboard_html
         or "styles.css?v=127" not in login_html
-        or "app.js?v=313" not in dashboard_html
+        or "app.js?v=314" not in dashboard_html
     ):
         raise ValueError("secondary views: stylesheet cache version is stale")
     if (
@@ -2045,12 +2045,14 @@ def check_data_health_contract():
     )
     if any(value not in dashboard_js for value in required_frontend):
         raise ValueError("data health: frontend state or last-good fallback is incomplete")
-    if "app.js?v=313" not in dashboard_html:
+    if "app.js?v=314" not in dashboard_html:
         raise ValueError("data health: script cache version is stale")
     if (
         'cache: force ? "no-store" : "default"' not in dashboard_js
         or "const DATA_SOURCE_REUSE_MS = 60 * 1000;" not in dashboard_js
-        or 'return loadDataSources(["ballet", "ballet-session", "ballet-booking-fast"], options);' not in dashboard_js
+        or 'return loadDataSources(VIEW_DATA_SOURCES.ballet, options);' not in dashboard_js
+        or 'ballet: ["ballet", "ballet-session", "ballet-booking-fast", "yiruiyun"]' not in dashboard_js
+        or 'if (nextView === "ballet") selectDanceStudio("all");' not in dashboard_js
         or 'setView(location.hash.replace("#", ""));' not in dashboard_js
         or 'loadHomeData().then(() => setView' in dashboard_js
     ):

@@ -440,7 +440,7 @@ const copy = {
   cloudTitle: "\u4e91\u670d\u52a1",
   rickyTitle: "\u6211\u548c Ricky",
   lifeTitle: "\u751f\u6d3b",
-  balletTitle: "\u82ad\u857e",
+  balletTitle: "舞蹈",
   today: "\u4eca\u5929",
   energy: "\u8282\u594f",
   focus: "\u7126\u70b9",
@@ -5907,16 +5907,265 @@ function renderBalletTimetable() {
   );
 }
 
+let danceStudio = "all";
+let danceWeek = 0;
+let danceFull = false;
+let yiruiyunData = null;
+let yiruiyunRead = "pending";
+const DANCE_STUDIOS = { lijun: "李俊芭蕾", yiruiyun: "怡睿韵" };
+
+function assignYiruiyun(data) {
+  const valid = data?.schemaVersion === 1 && Number.isFinite(Date.parse(data.dataAsOf))
+    && Array.isArray(data.schedule) && data.schedule.every((row) =>
+      row && row.date >= data.from && row.date <= data.through
+      && /^\d{2}:\d{2}$/.test(row.startTime) && /^\d{2}:\d{2}$/.test(row.endTime)
+      && row.endTime > row.startTime && typeof row.courseName === "string");
+  yiruiyunRead = valid ? "success" : "error";
+  if (valid) yiruiyunData = data;
+}
+
+function danceDates(offset = 0) {
+  const monday = utcDayFromDateKey(getBalletWeekInfo().monday);
+  return BALLET_PLAN_WEEKDAYS.map((_, i) => dateKeyFromUtcDay(monday + (offset * 7 + i) * 86400000));
+}
+
+function danceRows(studio, full = false) {
+  const rows = [];
+  if (studio !== "yiruiyun") {
+    const personal = new Map();
+    const add = (row, label) => {
+      if (row.date && row.startTime && row.endTime) {
+        personal.set(balletPlanCourseKey(row), { ...row, school: "lijun", label, mine: true });
+      }
+    };
+    for (const row of balletData.manualPlans || []) add(row, "待上课");
+    for (const row of getBalletPlanActualRecords()) {
+      const state = getBalletPlanRecordStatus(row);
+      if (["booked", "already_booked", "waitlist", "waitlisted", "already_waitlisted"].includes(state.key)) {
+        add(row, state.label);
+      }
+    }
+    for (const row of getBalletCompletedTrainingRecords(Date.now())) add(row, "已上课");
+    if (full) {
+      for (const day of getBalletTimetableDays()) {
+        for (const item of day.records || []) {
+          const row = { ...item, date: day.date };
+          const other = personal.get(balletPlanCourseKey(row));
+          if (other && (!row.venue || !other.venue || row.venue === other.venue)) continue;
+          rows.push({ ...row, school: "lijun", label: getBalletTimetableStatus(row).label, mine: false });
+        }
+      }
+    }
+    rows.push(...personal.values());
+  }
+  if (studio !== "lijun") {
+    for (const row of yiruiyunData?.schedule || []) {
+      // The student timetable proves a scheduled lesson only, including for past dates.
+      rows.push({ ...row, school: "yiruiyun", label: "已排课", mine: true });
+    }
+  }
+  return rows.sort((a, b) => a.date.localeCompare(b.date) || a.startTime.localeCompare(b.startTime));
+}
+
+function danceNext(rows) {
+  return rows.find(row => row.mine && row.label !== "已上课"
+    && Date.parse(`${row.date}T${row.startTime}:00+08:00`) >= Date.now());
+}
+
+function danceDuration(rows) {
+  const minutes = rows.reduce((sum, row) => sum + (balletMinutes(row) || 0), 0);
+  return `${formatBalletHours(minutes)} 小时`;
+}
+
+function danceSourceState() {
+  if (yiruiyunRead === "error") return yiruiyunData ? "读取失败 · 上次课表" : "课表暂不可用";
+  if (!yiruiyunData) return "等待同步";
+  if (["stopped", "interrupted"].includes(cloudSnapshot?.schoolpal?.status)) return "同步停止 · 上次课表";
+  if (Date.now() - Date.parse(yiruiyunData.dataAsOf) > 7 * 3600000) return "课表待更新";
+  return "";
+}
+
+function renderDanceCalendar() {
+  const dates = danceDates(danceWeek);
+  const full = danceStudio === "all" && danceFull;
+  const week = danceRows(danceStudio, full).filter(row => dates.includes(row.date));
+  const today = dateKeyInTimeZone();
+  const overlaps = new Set();
+  for (const row of week.filter(item => item.mine && item.date >= today)) {
+    for (const other of week) {
+      if (other.mine && row.school !== other.school && row.date === other.date
+          && row.startTime < other.endTime && other.startTime < row.endTime) {
+        overlaps.add(row);
+        overlaps.add(other);
+      }
+    }
+  }
+  const warning = qs("#dance-conflicts");
+  warning.hidden = !overlaps.size;
+  warning.textContent = [...new Set([...overlaps].map(row => formatBalletWeekDate(row.date)))].join("、")
+    + " 有课程时间重叠，请核对两家机构的安排。";
+  setText("#dance-week-heading", full ? "全部课程" : danceStudio === "all" ? "周安排" : "个人课表");
+  qs("#dance-mode").hidden = danceStudio !== "all";
+  qsa("[data-schedule]").forEach(button => button.setAttribute("aria-pressed", String((button.dataset.schedule === "full") === full)));
+  qs("#dance-prev").disabled = danceWeek <= (danceStudio === "all" ? -2 : 0);
+  qs("#dance-next").disabled = danceWeek >= (danceStudio === "all" ? 2 : 1);
+  setText("#dance-week-label", getBalletPlanWeekLabel(danceWeek));
+  setText("#dance-range", dates[0].slice(5).replace("-", "/") + "–" + dates[6].slice(5).replace("-", "/"));
+  const hasSchoolpal = dates[0] >= yiruiyunData?.from && dates[6] <= yiruiyunData?.through;
+  const hasTimetable = getBalletTimetableDays().some(day => dates.includes(day.date));
+  const notes = [];
+  if (full) notes.push(hasTimetable ? "李俊芭蕾展示场馆课表" : "该周暂无李俊场馆课表，仅展示已知安排");
+  notes.push(hasSchoolpal ? "怡睿韵仅展示个人排课，未确认出勤" : "怡睿韵暂无该周数据");
+  setText("#dance-caption", notes.join(" · "));
+  const course = row => {
+    const meta = [balletTeacher(row), row.venue].filter(Boolean).map(escapeHtml).join(" · ");
+    return `<article class="dance-lesson" data-school="${row.school}" data-mine="${row.mine}" data-clash="${overlaps.has(row)}">
+      <div><b>${DANCE_STUDIOS[row.school]}</b><span>${escapeHtml(row.label)}</span></div>
+      <strong>${escapeHtml(balletCourseName(row))}</strong>
+      <time>${escapeHtml(row.startTime)}–${escapeHtml(row.endTime)}</time>
+      ${meta ? `<small>${meta}</small>` : ""}
+    </article>`;
+  };
+  qs("#dance-calendar").innerHTML = dates.map((date, index) => {
+    const items = week.filter(row => row.date === date);
+    return `<section class="dance-day" data-today="${date === today}" data-empty="${!items.length}">
+      <header>${BALLET_PLAN_WEEKDAYS[index]} <time>${date.slice(5).replace("-", "/")}</time></header>
+      ${items.length ? items.map(course).join("") : '<span class="dance-empty">—</span>'}
+    </section>`;
+  }).join("");
+}
+
+function danceMetric(label, value, detail, tone, ratio = null) {
+  const bar = ratio === null ? "" : `<progress max="1" value="${ratio}" aria-label="${label}"></progress>`;
+  return `<article class="panel dance-metric" data-tone="${tone}"><span>${label}</span>
+    <strong>${escapeHtml(value)}</strong><small>${escapeHtml(detail)}</small>${bar}</article>`;
+}
+
+function dancePanel(title, eyebrow, body) {
+  return `<article class="panel"><header class="panel-head"><div><p class="eyebrow">${eyebrow}</p>
+    <h2>${title}</h2></div></header>${body}</article>`;
+}
+
+function danceDetail(label, value) {
+  return `<div class="dance-detail"><span>${escapeHtml(label)}</span><b>${escapeHtml(value)}</b></div>`;
+}
+
+function danceTeacherPanel(rows, planned) {
+  const counts = new Map();
+  for (const item of rows) {
+    const name = balletTeacher(item) || "未标注";
+    counts.set(name, (counts.get(name) || 0) + 1);
+  }
+  const max = Math.max(1, ...counts.values());
+  const content = [...counts].sort((a, b) => b[1] - a[1]).map(([name, count]) =>
+    `<div class="dance-teacher"><span>${escapeHtml(name)}</span><progress max="${max}" value="${count}" aria-label="${escapeHtml(name)}"></progress><b>${count} 节</b></div>`).join("");
+  return dancePanel(planned ? "排课老师" : "授课老师", planned ? "Two Weeks" : "Attendance", content || "暂无记录");
+}
+
+function danceTrendPanel(records) {
+  const anchor = new Date(utcDayFromDateKey(dateKeyInTimeZone()));
+  anchor.setUTCDate(1);
+  const months = Array.from({ length: 6 }, (_, index) => {
+    const date = new Date(anchor);
+    date.setUTCMonth(date.getUTCMonth() - 5 + index);
+    const period = dateKeyFromUtcDay(date).slice(0, 7);
+    const rows = records.filter(row => row.date.startsWith(period));
+    return { period, count: rows.length, duration: danceDuration(rows) };
+  });
+  const max = Math.max(1, ...months.map(row => row.count));
+  return dancePanel("训练趋势", "Last 6 Months", '<div class="dance-trend">' + months.map(({ period, count, duration }) =>
+    `<div title="${period} · ${count} 节 · ${duration}"><b>${count}</b><i style="height:${count / max * 94}px"></i><small>${Number(period.slice(5))}月</small></div>`
+  ).join("") + "</div>");
+}
+
+function renderDanceDashboard() {
+  const school = danceStudio === "yiruiyun";
+  const dates = danceDates();
+  const rows = danceRows(danceStudio);
+  const next = danceNext(rows);
+  const current = rows.filter(row => dates.includes(row.date));
+  const completed = school ? [] : getBalletCompletedTrainingRecords(Date.now()).sort((a, b) => a.date.localeCompare(b.date));
+  const ready = !!(balletData.dataAsOf || balletData.sync?.lastSuccessAt);
+  const known = !!yiruiyunData && dates[0] >= yiruiyunData.from && dates[6] <= yiruiyunData.through;
+  const week = school ? current : completed.filter(row => dates.includes(row.date));
+  const metrics = [
+    danceMetric("下一节课", next ? balletCourseName(next) : "暂无已知安排",
+      next ? `${formatBalletWeekDate(next.date)} ${next.startTime} · ${DANCE_STUDIOS[next.school]} · ${next.label}` : "仅显示已同步的课程", school ? "jade" : "rose"),
+    danceMetric(school ? "本周排课" : "本周已上", (school ? known : ready) ? `${week.length} 节` : "—",
+      (school ? known : ready) ? danceDuration(week) : "等待课程数据", "blue"),
+  ];
+  const details = [];
+  if (school) {
+    const nextDates = danceDates(1);
+    const nextKnown = !!yiruiyunData && nextDates[0] >= yiruiyunData.from && nextDates[6] <= yiruiyunData.through;
+    const nextWeek = rows.filter(row => nextDates.includes(row.date));
+    metrics.push(danceMetric("下周排课", nextKnown ? `${nextWeek.length} 节` : "—", nextKnown ? danceDuration(nextWeek) : "等待课程数据", "jade"),
+      danceMetric("训练进度", "待确认", "已排课不计入出勤和成长", "purple"));
+    details.push(danceTeacherPanel(rows, true), dancePanel("课程明细", "Schedule",
+      rows.map(row => danceDetail(balletCourseName(row), formatBalletWeekDate(row.date) + " · " + danceDuration([row]))).join("") || "暂无已同步的排课"),
+      dancePanel("学习记录", "Yiruiyun", danceDetail("课程卡", "校宝课表未提供") + danceDetail("出勤记录", "尚未核实") + danceDetail("成长与成就", "等待出勤记录")));
+  } else {
+    const growth = getBalletGrowthLevelState(completed);
+    metrics.push(danceMetric("累计已上", ready ? `${completed.length} 节` : "—", ready ? danceDuration(completed) : "等待出勤记录", "jade"),
+      danceMetric("舞蹈成长", ready ? `Lv.${growth.current.level}` : "—",
+        !ready ? "等待出勤记录" : growth.next ? `距 Lv.${growth.next.level} 还差 ${growth.remaining} 节` : "已达到最高等级",
+        "purple", ready ? growth.levelCompleted / growth.levelTarget : null));
+    const achievements = ["classes", "hours"].map(metric => {
+      const progress = getBalletAchievementProgress(completed, metric, ready);
+      const unit = metric === "hours" ? "小时" : "节";
+      const reached = progress.milestones.at(-1);
+      return danceDetail(metric === "hours" ? "课时成就" : "课次成就", !ready ? "待同步" : reached
+        ? `${reached.tier} ${unit} · ${reached.date}` : `首个目标 ${progress.next} ${unit}`);
+    }).join("");
+    const cards = (balletData.membership?.cards || []).filter(card => card.cardStatus !== "expired");
+    const passes = cards.map(card => danceDetail(card.name || "李俊芭蕾", `${card.cardStatus === "unactivated" ? "未激活 · " : ""}余 ${card.remainingClasses ?? "—"} 节`)).join("");
+    details.push(danceTrendPanel(completed), danceTeacherPanel(completed, false),
+      dancePanel("综合成就与课程卡", "Milestones", achievements + (passes || danceDetail("李俊芭蕾", "暂无可用卡信息"))
+        + danceDetail("怡睿韵", "课程卡尚未接入")));
+  }
+  qs("#dance-metrics").innerHTML = metrics.join("");
+  qs("#dance-details").innerHTML = details.join("");
+  renderDanceCalendar();
+}
+
+function selectDanceStudio(studio) {
+  danceStudio = studio;
+  danceWeek = 0;
+  danceFull = false;
+  qs("#ballet-view").dataset.studio = studio;
+  document.body.dataset.studio = studio;
+  qsa("[data-studio-choice]").forEach(button => button.setAttribute("aria-pressed", String(button.dataset.studioChoice === studio)));
+  refreshButton.title = studio === "yiruiyun" ? "重新读取怡睿韵课表快照" : studio === "lijun" ? "刷新李俊芭蕾" : "刷新李俊芭蕾并读取怡睿韵课表快照";
+  refreshButton.setAttribute("aria-label", refreshButton.title);
+}
+
+function renderDanceSources() {
+  const stamp = value => value ? formatBalletSessionTimestamp(value).slice(5) : "等待同步";
+  const state = getBalletUiState();
+  const ballet = balletRefreshUiState?.state === "loading" ? "刷新中"
+    : balletRefreshUiState?.state === "error" ? "刷新失败 · 上次课表"
+    : state.key === "success" ? stamp(balletData.dataAsOf || balletData.sync?.lastSuccessAt) : state.label;
+  const school = danceSourceState() || stamp(yiruiyunData?.dataAsOf);
+  const sources = [];
+  if (danceStudio === "all") sources.push(`<span data-school="lijun">李俊芭蕾 · ${escapeHtml(ballet)}</span>`);
+  if (danceStudio !== "lijun") sources.push(`<span data-school="yiruiyun">怡睿韵 · ${escapeHtml(school)}</span>`);
+  const node = qs("#dance-sources");
+  const html = sources.join("");
+  if (node.innerHTML !== html) node.innerHTML = html;
+}
+
 function renderBalletHome() {
   const state = getBalletUiState();
   const summary = getBalletSummary();
-  const nextClass = getBalletNextClass();
-  setText("#home-ballet-status", state.label);
+  const nextClass = danceNext(danceRows("all"));
+  const partial = state.key === "success" && danceSourceState();
+  setText("#home-ballet-status", partial ? "部分待更新" : state.label);
   const statusNode = qs("#home-ballet-status");
-  if (statusNode) statusNode.dataset.state = state.key;
-  qs("#home-ballet-card")?.setAttribute("data-health", state.key);
-  setText("#home-ballet-progress", `累计 ${summary.totalClasses || "--"} 节 · ${formatBalletHours(summary.totalMinutes)} 小时`);
-  setText("#home-ballet-updated", formatBalletUpdatedAt());
+  if (statusNode) statusNode.dataset.state = partial ? "stale" : state.key;
+  qs("#home-ballet-card")?.setAttribute("data-health", partial ? "stale" : state.key);
+  const completed = getBalletCompletedTrainingRecords(Date.now());
+  setText("#home-ballet-progress", `已确认 ${completed.length} 节 · ${danceDuration(completed)}`);
+  setText("#home-ballet-updated", partial ? "怡睿韵课表待更新" : "查看舞蹈总览");
 
   if (!nextClass) {
     setText("#home-ballet-next-time", "下一节 · --");
@@ -5930,11 +6179,17 @@ function renderBalletHome() {
   setText("#home-ballet-next-course", balletCourseName(nextClass));
   setText(
     "#home-ballet-next-meta",
-    [getBalletBookingStatusLabel(nextClass), balletTeacher(nextClass)].filter(Boolean).join(" · "),
+    [DANCE_STUDIOS[nextClass.school], nextClass.label, balletTeacher(nextClass)].filter(Boolean).join(" · "),
   );
 }
 
 function renderBallet() {
+  renderDanceSources();
+  if (danceStudio !== "lijun") {
+    renderDanceDashboard();
+    renderBalletHome();
+    return;
+  }
   const state = getBalletUiState();
   const updatedValue = balletData.dataAsOf || balletData.sync?.lastSuccessAt || "";
   setText(
@@ -6077,11 +6332,12 @@ function describeSchoolpal(data, outdated, now) {
   if (now - Date.parse(data.lastSuccessAt) > data.intervalSeconds * 1000 + 120000) {
     return ["检查超时", "error", "已超过预计检查时间 2 分钟，仍未收到本轮结果。"];
   }
-  return ["正常运行", "success", "学员身份和课表读取正常。任一次检查失败即停止，不再重试。"];
+  return ["正常运行", "success", "每 6 小时和跨日后首次检查时同步本周、下周个人课表。任一次检查失败即停止，不再重试。"];
 }
 
 function renderCloudStatus(now = new Date()) {
   if (!cloudSnapshot && !cloudReadFailed) return;
+  if (getActiveView() === "ballet") renderDanceSources();
   const outdated = cloudReadFailed || now - Date.parse(cloudSnapshot.updatedAt) > 180000;
   const data = cloudSnapshot?.schoolpal;
   const [label, tone, message] = describeSchoolpal(data, outdated, now);
@@ -6473,6 +6729,10 @@ const dataSources = {
     load: (options) => readJson(BALLET_URL, window.MAXNOW_BALLET_DATA || fallbackBallet, "ballet", options),
     assign: (data) => { balletData = data; },
   },
+  yiruiyun: {
+    load: (options) => readJson("./data/yiruiyun.json", null, null, options),
+    assign: assignYiruiyun,
+  },
   "ballet-session": {
     load: (options) => readJson(BALLET_SESSION_URL, window.MAXNOW_BALLET_SESSION_DATA || fallbackBalletSession, "ballet-session", options),
     assign: (data) => { balletSessionData = data; },
@@ -6500,8 +6760,8 @@ const dataSources = {
 };
 
 const VIEW_DATA_SOURCES = {
-  home: ["dashboard", "last30", "wiki", "market", "version", "roadmap", "ballet", "token", "openclaw"],
-  ballet: ["ballet", "ballet-session", "ballet-booking-fast"],
+  home: ["dashboard", "last30", "wiki", "market", "version", "roadmap", "ballet", "yiruiyun", "token", "openclaw"],
+  ballet: ["ballet", "ballet-session", "ballet-booking-fast", "yiruiyun"],
   cloud: ["dashboard", "ballet", "ballet-session", "ballet-booking-fast"],
   tokens: ["token", "openclaw"],
   ricky: ["ricky"],
@@ -6557,7 +6817,7 @@ function loadDataSources(keys, options = {}) {
 
 async function loadHomeData(options = {}) {
   await Promise.all([
-    loadDataSources(["dashboard", "last30", "wiki", "market", "version", "roadmap", "ballet"], options),
+    loadDataSources(["dashboard", "last30", "wiki", "market", "version", "roadmap", "ballet", "yiruiyun"], options),
     loadTokenData(options),
   ]);
   updateClock();
@@ -6572,7 +6832,7 @@ async function loadTokenData(options = {}) {
 }
 
 function loadBalletData(options = {}) {
-  return loadDataSources(["ballet", "ballet-session", "ballet-booking-fast"], options);
+  return loadDataSources(VIEW_DATA_SOURCES.ballet, options);
 }
 
 function loadCloudData(options = {}) {
@@ -6659,6 +6919,7 @@ function balletRefreshDuration(seconds) {
 function setBalletRefreshStatus(state, message, elapsedSeconds = 0) {
   balletRefreshUiState = state === "success" ? null : { state, message, elapsedSeconds };
   applyBalletRefreshStatus({ state, message, elapsedSeconds });
+  if (getActiveView() === "ballet") renderDanceSources();
 }
 
 function applyBalletRefreshStatus(value = balletRefreshUiState) {
@@ -6743,6 +7004,7 @@ function refreshBalletData() {
 
 function setView(view) {
   hideBalletCourseTooltip();
+  if (view === "dance") view = "ballet";
   const nextView = ["home", "tokens", "ballet", "cloud"].includes(view) ? view : "home";
   document.body.dataset.view = nextView;
   restoreCachedView(nextView);
@@ -6775,8 +7037,9 @@ function setView(view) {
   if (nextView === "life") requestAnimationFrame(renderLife);
   if (nextView === "tokens") requestAnimationFrame(() => requestAnimationFrame(renderTokens));
   loadViewData(nextView);
-  refreshButton.title = nextView === "ballet" ? "刷新芭蕾整体数据" : "刷新页面数据";
+  refreshButton.title = "刷新页面数据";
   refreshButton.setAttribute("aria-label", refreshButton.title);
+  if (nextView === "ballet") selectDanceStudio("all");
   if (nextView === "ballet" && !balletAutoRefreshStarted) {
     balletAutoRefreshStarted = true;
     refreshBalletData();
@@ -7124,6 +7387,19 @@ qsa("[data-view]").forEach((button) => {
 });
 
 
+qsa("[data-studio-choice]").forEach(button => button.addEventListener("click", () => {
+  if (button.dataset.studioChoice === danceStudio) return;
+  hideBalletCourseTooltip();
+  selectDanceStudio(button.dataset.studioChoice);
+  renderBallet();
+}));
+qsa("[data-schedule]").forEach(button => button.addEventListener("click", () => {
+  danceFull = button.dataset.schedule === "full";
+  renderDanceCalendar();
+}));
+qs("#dance-prev").addEventListener("click", () => { danceWeek--; renderDanceCalendar(); });
+qs("#dance-next").addEventListener("click", () => { danceWeek++; renderDanceCalendar(); });
+
 qs("#home-ballet-card")?.addEventListener("click", () => setView("ballet"));
 qs("#home-ballet-card")?.addEventListener("keydown", (event) => {
   if (event.key === "Enter" || event.key === " ") {
@@ -7292,6 +7568,17 @@ qs("#ballet-week-download")?.addEventListener("click", async () => {
 });
 
 refreshButton?.addEventListener("click", async () => {
+  if (getActiveView() === "ballet" && danceStudio === "yiruiyun") {
+    refreshButton.disabled = true;
+    refreshButton.dataset.state = "loading";
+    try {
+      await loadDataSource("yiruiyun", { force: true });
+      refreshButton.dataset.state = yiruiyunRead;
+    } finally {
+      refreshButton.disabled = false;
+    }
+    return;
+  }
   if (getActiveView() === "ballet") {
     await refreshBalletData();
     return;
@@ -7308,7 +7595,7 @@ refreshButton?.addEventListener("click", async () => {
 });
 
 window.addEventListener("hashchange", () => {
-  setView(location.hash.replace("#", ""));
+  if (location.hash !== `#${getActiveView()}`) setView(location.hash.replace("#", ""));
 });
 
 window.addEventListener("focus", () => updateBalletWeekTrigger());

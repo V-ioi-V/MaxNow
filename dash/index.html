@@ -6,8 +6,8 @@
     <title>MaxNow</title>
     <meta name="description" content="MaxNow personal dashboard maintained by OpenClaw data files." />
     <link rel="icon" type="image/png" href="./assets/maxnow-icon.png?v=1" />
-    <script src="./app.js?v=313" defer></script>
-    <link rel="stylesheet" href="./styles.css?v=328" />
+    <script src="./app.js?v=314" defer></script>
+    <link rel="stylesheet" href="./styles.css?v=329" />
   </head>
   <body>
     <div class="app-shell">
@@ -44,7 +44,7 @@
               <svg viewBox="0 0 24 24"><path d="M7.1 3.4a1 1 0 0 1 1.4.1l3.4 3.8 3.6-3.8a1 1 0 1 1 1.4 1.4l-3.6 3.9 2.3 2.6c1.7 1.9 2.4 4.4 2 6.9l-.3 1.8a1 1 0 0 1-1 .9H7.7a1 1 0 0 1-1-.9l-.3-1.8a10 10 0 0 1 2.2-7l1.9-2.4L7 4.8a1 1 0 0 1 .1-1.4Zm4.8 7.1-1.8 2.2a8 8 0 0 0-1.7 5.2l.2 1.1h6.8l.2-1.1a7.9 7.9 0 0 0-1.5-5.2Z"/></svg>
             </span>
             <span class="nav-copy">
-              <strong>芭蕾</strong>
+              <strong>舞蹈</strong>
               <small>课程与进度</small>
             </span>
           </button>
@@ -364,11 +364,11 @@
 
 
 
-                <article class="panel ballet-home-card home-board-card home-card-ballet" id="home-ballet-card" data-card-size="widget-wide" role="button" tabindex="0" aria-label="打开芭蕾课程与进度">
+                <article class="panel ballet-home-card home-board-card home-card-ballet" id="home-ballet-card" data-card-size="widget-wide" role="button" tabindex="0" aria-label="打开舞蹈总览">
                   <header class="panel-head">
                     <div>
-                      <p class="eyebrow">Ballet</p>
-                      <h2>芭蕾进度</h2>
+                      <p class="eyebrow">Dance</p>
+                      <h2>舞蹈进度</h2>
                     </div>
                     <span class="status-pill" id="home-ballet-status">等待同步</span>
                   </header>
@@ -543,7 +543,37 @@
           </section>
         </section>
 
-        <section class="view secondary-view" id="ballet-view" data-view-panel="ballet">
+        <section class="view secondary-view" id="ballet-view" data-view-panel="ballet" data-studio="all">
+          <div class="dance-toolbar">
+            <div class="dance-select" role="group" aria-label="舞蹈数据范围">
+              <button type="button" data-studio-choice="all" aria-pressed="true">总览</button>
+              <button type="button" data-studio-choice="lijun" aria-pressed="false">李俊芭蕾</button>
+              <button type="button" data-studio-choice="yiruiyun" aria-pressed="false">怡睿韵</button>
+            </div>
+            <div id="dance-sources" aria-live="polite"></div>
+          </div>
+          <div id="dance-dashboard">
+            <div id="dance-metrics"></div>
+            <section class="panel dance-week" aria-labelledby="dance-week-heading">
+              <header class="panel-head">
+                <div><p class="eyebrow">Weekly Schedule</p><h2 id="dance-week-heading">周安排</h2></div>
+                <div class="dance-select" id="dance-mode" role="group" aria-label="课表范围">
+                  <button type="button" data-schedule="mine" aria-pressed="true">我的安排</button>
+                  <button type="button" data-schedule="full" aria-pressed="false">全部课程</button>
+                </div>
+                <div class="ballet-plan-week-switcher" aria-label="切换舞蹈课表周次">
+                  <button type="button" id="dance-prev" aria-label="上一周">‹</button>
+                  <strong id="dance-week-label">本周</strong><span aria-hidden="true">·</span>
+                  <time id="dance-range"></time>
+                  <button type="button" id="dance-next" aria-label="下一周">›</button>
+                </div>
+              </header>
+              <div id="dance-conflicts" role="status" hidden></div>
+              <div id="dance-calendar"></div>
+              <p id="dance-caption"></p>
+            </section>
+            <div id="dance-details"></div>
+          </div>
           <div class="ballet-sync-alert" id="ballet-sync-alert" role="status" aria-live="polite" hidden>
             <span class="ballet-sync-alert-icon" aria-hidden="true">!</span>
             <div>
@@ -1023,10 +1053,10 @@
                 </div>
                 <span class="status-pill">只读同步已启用</span>
               </header>
-              <p class="item-copy">仅周日 14:30 在抢课后定时刷新预约、候补、上课记录、课程卡与周课表。每次打开 MaxNow 后首次进入芭蕾页，或点击刷新按钮，都会同步整体数据，并发打开共用任务。日常历史增量读取，课表最多缓存 5 分钟，预约、候补与课程卡实时读取。登录失效后停止网络请求并保留最后成功缓存。</p>
+              <p class="item-copy">仅周日 14:30 在抢课后定时刷新预约、候补、上课记录、课程卡与周课表。每次打开 MaxNow 后首次进入舞蹈页，或在总览、李俊芭蕾点击刷新，都会同步闻道数据，并发打开共用任务。日常历史增量读取，课表最多缓存 5 分钟，预约、候补与课程卡实时读取。登录失效后停止网络请求并保留最后成功缓存。</p>
               <dl class="cloud-meta">
                 <div><dt>定时</dt><dd>仅周日 14:30 整体刷新</dd></div>
-                <div><dt>按需</dt><dd>首次进入芭蕾页或点击刷新按钮</dd></div>
+                <div><dt>按需</dt><dd>首次进入舞蹈页或在总览、李俊芭蕾刷新</dd></div>
                 <div><dt>范围</dt><dd>每日、周日晚间与月度定时已停用</dd></div>
                 <div><dt>失败</dt><dd>保留最后成功缓存并提示重新登录</dd></div>
               </dl>

@@ -1,5 +1,37 @@
 # MaxNow 服务器操作说明
 
+## 2026-12-20 舞蹈总览与校宝个人课表
+
+版本 `1.0.12.55`，`app.js?v=314`，`styles.css?v=329`。下方 20 分钟转一小时的命令仅供历史追溯。当前校宝探针沿用同一凭证、单元名和检查日期，不设截止时间。Owner 同意立即同步并打断当轮闲置。交接前确认原进程处于等待阶段，停止后在私有状态目录留存 `initial-hourly.json`。10:39 首轮完成，此后每轮全部读取成功才等待 3600 秒。每 6 小时和北京时间跨日后首次检查时读取本周一至下周日，校验机构与固定检查日学员一致，失败立即停止，保留上次完整课表。
+
+固定脚本由仓库 `scripts/probe_schoolpal_session.py` 校验后安装到下列路径，root:root 0755，禁止从工作树以特权直接运行。以下为本次交接参数。仅可在同一凭证、同一检查日、原每小时观察仍正常且获准交接时使用 `--continue-hourly`。不得对失败或重启中断的实验自动续跑。重启后保留旧状态，经 Owner 确认新观察后去掉交接参数，复核固定日期仍有可核验的学员课表，并重建下列临时服务和路径监听。
+
+```bash
+unit=maxnow-schoolpal-session-probe-20261219.service
+sudo -n systemd-run --unit="$unit" --service-type=exec \
+  -p DynamicUser=yes -p StateDirectory=maxnow-schoolpal-probe -p StateDirectoryMode=0700 \
+  -p RuntimeDirectory=maxnow-dance -p RuntimeDirectoryMode=0711 -p RuntimeDirectoryPreserve=yes -p UMask=0077 -p NoNewPrivileges=yes -p ProtectSystem=strict -p ProtectHome=yes -p PrivateTmp=yes \
+  -p StandardOutput=null -p StandardError=null -p Restart=no -p RuntimeMaxSec=infinity \
+  -p LoadCredentialEncrypted=schoolpal-session:/etc/credstore.encrypted/maxnow-schoolpal-probe.cred \
+  /usr/bin/python3 -IB /usr/local/lib/maxnow-schoolpal-probe/probe.py \
+  --credential "/run/credentials/$unit/schoolpal-session" \
+  --state /var/lib/maxnow-schoolpal-probe/status.json --day 2026-12-19 --continue-hourly --schedule /run/maxnow-dance/yiruiyun.json
+
+sudo -n systemd-run --unit=maxnow-dance-publish --path-property=PathChanged=/run/private/maxnow-dance/yiruiyun.json \
+  -p Type=oneshot -p StateDirectory=maxnow-dance-public -p StateDirectoryMode=0755 -p UMask=0077 \
+  -p NoNewPrivileges=yes -p ProtectSystem=strict -p ProtectHome=yes -p PrivateTmp=yes -p PrivateDevices=yes \
+  -p CapabilityBoundingSet=CAP_DAC_READ_SEARCH -p RestrictAddressFamilies=AF_UNIX -p IPAddressDeny=any \
+  -p 'InaccessiblePaths=-/etc/credstore.encrypted -/run/credentials -/var/www -/var/lib/private' \
+  -p StandardError=null -p StandardOutput=null \
+  /usr/bin/python3 -IB /usr/local/lib/maxnow-schoolpal-probe/probe.py --publish-schedule
+sudo -n systemctl start maxnow-dance-publish.service
+systemctl is-active "$unit" maxnow-dance-publish.path
+systemctl show maxnow-dance-publish.service -p Result -p ExecMainStatus
+sudo -n cmp /run/maxnow-dance/yiruiyun.json /var/lib/maxnow-dance-public/yiruiyun.json
+```
+
+路径监听跟踪 DynamicUser 目录的实际文件，首次已有文件时手动启动一次发布服务。发布器无网络、无凭证，仅检查本地白名单字段并原子发布。生产 `dash/data/yiruiyun.json` 软链指向 `/var/lib/maxnow-dance-public/yiruiyun.json`，在服务器 `.git/info/exclude` 单独排除。新部署需核实链接和登录保护，匿名读取应返回 401。不得提交快照、源标识、身份信息或凭证。云服务状态发布仍只读本地探针状态，网页刷新不触发校宝。两周课表与固定检查日共用一个进程，禁止额外定时访问。
+
 ## 2026-12-20 校宝改为每小时检查，不设截止时间
 
 - 版本 `1.0.12.54`，`app.js?v=313`。只调整校宝。先更新固定脚本和本地状态发布器，再以同名临时服务接替旧进程。无新增 timer 或 cron。每轮身份与固定日期课表均成功后等待 3600 秒，应用 `durationSeconds=null`，systemd `RuntimeMaxSec=infinity`。首次请求或校验失败即停止，不重试，服务器重启后不自动恢复。
