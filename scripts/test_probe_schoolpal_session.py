@@ -3,7 +3,7 @@ from pathlib import Path
 import tempfile
 from types import SimpleNamespace
 import unittest
-from unittest.mock import Mock, patch
+from unittest.mock import Mock, call, patch
 
 from probe_schoolpal_session import Client, NoRedirect, ProbeFailure, cookie_jar, run
 
@@ -62,13 +62,55 @@ class SchoolPalProbeTests(unittest.TestCase):
         with self.assertRaisesRegex(ProbeFailure, "course_organization_mismatch"):
             client.check("2026-12-19")
 
+    def test_hourly_handoff_keeps_totals_past_100_days_and_stops_on_failure(self):
+        with tempfile.TemporaryDirectory() as directory:
+            credential = Path(directory) / "fixture.json"
+            credential.write_text("[]", encoding="utf-8")
+            state = Path(directory) / "status.json"
+            args = SimpleNamespace(credential=str(credential), state=str(state), continue_from_20m=True,
+                                   day="2026-12-19", once=False)
+            previous = dict(startedAt="2026-12-19T22:56:21+08:00", checkDay=args.day,
+                            lastSuccessAt="2026-12-20T09:57:21+08:00", intervalSeconds=1200,
+                            observedAliveSeconds=39660, samples=34, status="running")
+            state.write_text(json.dumps(previous), encoding="utf-8")
+            with patch("probe_schoolpal_session.Client") as factory, \
+                    patch("probe_schoolpal_session.time.sleep") as sleep, \
+                    patch("probe_schoolpal_session.time.monotonic", side_effect=[0, 1, 8643601]), \
+                    patch("probe_schoolpal_session.timestamp", return_value="2026-12-20T10:00:00+08:00"):
+                check = factory.return_value.check
+                check.side_effect = [((11, 7), 1), ((11, 7), 1), TimeoutError()]
+                self.assertEqual(run(args), 1)
+                self.assertEqual(sleep.call_args_list, [call(3600), call(3600)])
+                self.assertEqual(check.call_args_list, [call(args.day, None), call(args.day, (11, 7)),
+                                                       call(args.day, (11, 7))])
+            data = json.loads(state.read_text(encoding="utf-8"))
+            self.assertEqual(data["startedAt"], previous["startedAt"])
+            self.assertEqual(data["samples"], 36)
+            self.assertGreater(data["observedAliveSeconds"], 100 * 86400)
+            self.assertEqual(data["intervalSeconds"], 3600)
+            self.assertIsNone(data["durationSeconds"])
+            self.assertEqual(data["status"], "stopped")
+            self.assertEqual(data["reason"], "TimeoutError")
+
+    def test_handoff_never_restarts_stopped_or_already_hourly_experiments(self):
+        with tempfile.TemporaryDirectory() as directory:
+            state = Path(directory) / "status.json"
+            args = SimpleNamespace(state=str(state), day="2026-12-19", continue_from_20m=True)
+            for status, interval in (("stopped", 1200), ("running", 3600)):
+                previous = json.dumps(dict(status=status, intervalSeconds=interval))
+                state.write_text(previous, encoding="utf-8")
+                with patch("probe_schoolpal_session.Client") as factory:
+                    self.assertEqual(run(args), 1)
+                    factory.assert_not_called()
+                self.assertEqual(state.read_text(encoding="utf-8"), previous)
+
     def test_any_failure_stops_without_retry_or_secret_logging(self):
         with tempfile.TemporaryDirectory() as directory:
             credential = Path(directory) / "fixture.json"
             credential.write_text("[]", encoding="utf-8")
             state = Path(directory) / "status.json"
             args = SimpleNamespace(credential=str(credential), state=str(state),
-                                   duration_days=100, day="2026-12-19", once=False)
+                                   continue_from_20m=False, day="2026-12-19", once=False)
             with patch("probe_schoolpal_session.Client") as factory, patch("probe_schoolpal_session.time.sleep") as sleep:
                 factory.return_value.check.side_effect = RuntimeError("synthetic-secret-do-not-log")
                 self.assertEqual(run(args), 1)
@@ -76,7 +118,8 @@ class SchoolPalProbeTests(unittest.TestCase):
                 sleep.assert_not_called()
             data = json.loads(state.read_text(encoding="utf-8"))
             self.assertEqual(data["status"], "stopped")
-            self.assertEqual(data["durationSeconds"], 8640000)
+            self.assertIsNone(data["durationSeconds"])
+            self.assertEqual(data["intervalSeconds"], 3600)
             self.assertEqual(data["samples"], 0)
             self.assertNotIn("synthetic-secret", state.read_text(encoding="utf-8"))
 

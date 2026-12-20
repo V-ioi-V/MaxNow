@@ -1,4 +1,4 @@
-"""Bounded, read-only SchoolPal session experiment. Never prints credentials."""
+"""Hourly, read-only SchoolPal session experiment. Stop on the first failure."""
 
 import argparse
 from datetime import datetime, timedelta, timezone
@@ -11,6 +11,7 @@ import urllib.request
 
 
 HOST = "sph.schoolpal.cn"
+INTERVAL_SECONDS = 3600
 READ_PATHS = {
     "/sphcapi/User/GetUserInfo",
     "/sphcapi/Class/GetScheduleListByDay",
@@ -111,16 +112,28 @@ def publish(path, state):
 
 
 def run(args):
-    duration = args.duration_days * 86400
-    state = {"startedAt": timestamp(), "intervalSeconds": 1200,
-             "durationSeconds": duration, "samples": 0, "status": "starting",
+    state = {"startedAt": timestamp(), "intervalSeconds": INTERVAL_SECONDS,
+             "durationSeconds": None, "samples": 0, "status": "starting",
              "checkDay": args.day, "lastSuccessAt": None}
     start = time.monotonic()
     state_path = Path(args.state)
+    if args.continue_from_20m:
+        # Only carry forward an active phase on the same credential and check day.
+        previous = json.loads(state_path.read_text(encoding="utf-8"))
+        if (previous["status"] != "running" or previous["intervalSeconds"] != 1200
+                or previous["checkDay"] != args.day or previous["samples"] < 1
+                or not previous["lastSuccessAt"]):
+            return 1
+        elapsed = datetime.fromisoformat(state["startedAt"]) - datetime.fromisoformat(previous["startedAt"])
+        if elapsed.total_seconds() < previous["observedAliveSeconds"]:
+            return 1
+        start -= elapsed.total_seconds()
+        for key in ("startedAt", "lastSuccessAt", "observedAliveSeconds", "samples"):
+            state[key] = previous[key]
     identity = None
     try:
         client = Client(json.loads(Path(args.credential).read_text(encoding="utf-8-sig")))
-        while time.monotonic() - start < duration:
+        while True:
             state["checkedAt"] = timestamp()
             identity, count = client.check(args.day, identity)
             state.update(status="running", samples=state["samples"] + 1,
@@ -129,18 +142,13 @@ def run(args):
             publish(state_path, state)
             if args.once:
                 return 0
-            remaining = duration - (time.monotonic() - start)
-            time.sleep(max(0, min(1200, remaining)))
-        state["status"] = "completed"
+            time.sleep(INTERVAL_SECONDS)
     except Exception as error:
         state["status"] = "stopped"
         state["reason"] = str(error) if isinstance(error, ProbeFailure) else type(error).__name__
         state["endedAt"] = timestamp()
         publish(state_path, state)
         return 1
-    state["endedAt"] = timestamp()
-    publish(state_path, state)
-    return 0
 
 
 if __name__ == "__main__":
@@ -148,6 +156,8 @@ if __name__ == "__main__":
     parser.add_argument("--credential", required=True)
     parser.add_argument("--state", required=True)
     parser.add_argument("--day", required=True, type=lambda x: datetime.strptime(x, "%Y-%m-%d").date().isoformat())
-    parser.add_argument("--once", action="store_true")
-    parser.add_argument("--duration-days", type=int, choices=range(1, 101), default=100)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--once", action="store_true")
+    mode.add_argument("--continue-from-20m", action="store_true",
+                      help="Carry over a running 20-minute phase after stopping its service")
     raise SystemExit(run(parser.parse_args()))

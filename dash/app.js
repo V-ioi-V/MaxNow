@@ -6077,7 +6077,7 @@ function describeSchoolpal(data, outdated, now) {
   if (now - Date.parse(data.lastSuccessAt) > data.intervalSeconds * 1000 + 120000) {
     return ["检查超时", "error", "已超过预计检查时间 2 分钟，仍未收到本轮结果。"];
   }
-  return ["正常运行", "success", "学员身份和课表读取正常。连续观察 100 天，任一次检查失败即停止。"];
+  return ["正常运行", "success", "学员身份和课表读取正常。任一次检查失败即停止，不再重试。"];
 }
 
 function renderCloudStatus(now = new Date()) {
@@ -6103,17 +6103,19 @@ function renderCloudStatus(now = new Date()) {
   setText("#schoolpal-duration", data?.samples ? formatBalletVerifiedDuration(data.verifiedSeconds) : "--");
   setText("#schoolpal-started", stamp(data?.startedAt));
   setText("#schoolpal-last", stamp(data?.lastSuccessAt));
-  setText("#schoolpal-interval", data ? `每 ${data.intervalSeconds / 60} 分钟` : "--");
+  setText("#schoolpal-interval", data?.intervalSeconds === 3600 ? "每小时一次"
+    : data ? `每 ${data.intervalSeconds / 60} 分钟` : "--");
   let next = "--";
   if (data?.status === "running" && data.lastSuccessAt && !outdated) {
     const target = Date.parse(data.lastSuccessAt) + data.intervalSeconds * 1000;
     const delta = target - now;
-    next = target >= Date.parse(data.plannedEndAt) ? "等待结束"
+    next = data.plannedEndAt && target >= Date.parse(data.plannedEndAt) ? "等待结束"
       : `${stamp(new Date(target).toISOString())} · ${delta > 0 ? formatBalletSessionCountdown(delta) + "后" : "等待结果"}`;
   }
   setText("#schoolpal-next", next);
   setText("#schoolpal-samples", data ? `成功 ${data.samples} 次` : "成功次数 --");
-  setText("#schoolpal-end", data?.endedAt ? `实际结束 ${stamp(data.endedAt)}` : `计划结束 ${stamp(data?.plannedEndAt)}`);
+  setText("#schoolpal-end", data?.endedAt ? `实际结束 ${stamp(data.endedAt)}`
+    : data?.plannedEndAt === null ? "不设截止时间" : `计划结束 ${stamp(data?.plannedEndAt)}`);
   setText("#schoolpal-updated", `${outdated ? "状态未更新" : "状态更新"} ${stamp(cloudSnapshot?.updatedAt)}`);
 }
 

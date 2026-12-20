@@ -35,6 +35,20 @@ class CloudStatusTests(unittest.TestCase):
         self.sample.update(status="completed")
         self.assertEqual(cloud.schoolpal(self.sample, False)["status"], "completed")
 
+    def test_hourly_probe_has_no_deadline_and_still_reports_interruptions(self):
+        self.sample.update(intervalSeconds=3600, durationSeconds=None,
+                           lastSuccessAt="2027-04-01T09:40:00+08:00")
+        published = cloud.schoolpal(self.sample, True)
+        self.assertIsNone(published["plannedEndAt"])
+        self.assertEqual(published["intervalSeconds"], 3600)
+        self.assertEqual(published["status"], "running")
+        self.assertEqual(cloud.schoolpal(self.sample, False)["status"], "interrupted")
+        self.sample.update(status="stopped", reason="identity_invalid", endedAt="2027-04-01T10:40:00+08:00")
+        self.assertEqual(cloud.schoolpal(self.sample, False)["reason"], "verification")
+        self.sample.update(intervalSeconds=0)
+        with self.assertRaises(ValueError):
+            cloud.schoolpal(self.sample, True)
+
     def test_missing_or_invalid_state_stays_unknown(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "status.json"

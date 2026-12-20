@@ -1,5 +1,26 @@
 # MaxNow 服务器操作说明
 
+## 2026-12-20 校宝改为每小时检查，不设截止时间
+
+- 版本 `1.0.12.54`，`app.js?v=313`。只调整校宝。先更新固定脚本和本地状态发布器，再以同名临时服务接替旧进程。无新增 timer 或 cron。每轮身份与固定日期课表均成功后等待 3600 秒，应用 `durationSeconds=null`，systemd `RuntimeMaxSec=infinity`。首次请求或校验失败即停止，不重试，服务器重启后不自动恢复。
+- 切换前确认旧服务仍在运行且未在请求中，停止后将其状态在私有目录内另存为 `initial-20m.json`。使用同一加密凭证、同一日期，且旧状态为 20 分钟运行中时，才可在切换命令中使用一次 `--continue-from-20m`。沿用原开始时间和成功次数，进程内 Cookie 和身份校验基准重新从保存凭证及首次响应建立。首次成功计入累计值，随后才开始间隔一小时的验证。不可对失败状态或新凭证使用交接参数。
+- 启动参数如下。仅在已授权的切换时执行，不得因失败自动重建服务。新实验须另行确认日期与凭证，保留旧状态，去掉交接参数。
+
+```bash
+unit=maxnow-schoolpal-session-probe-20261219.service
+sudo systemd-run --unit="$unit" --service-type=exec \
+  -p DynamicUser=yes -p StateDirectory=maxnow-schoolpal-probe -p StateDirectoryMode=0700 \
+  -p UMask=0077 -p NoNewPrivileges=yes -p ProtectSystem=strict -p ProtectHome=yes -p PrivateTmp=yes \
+  -p StandardOutput=null -p StandardError=null -p Restart=no -p RuntimeMaxSec=infinity \
+  -p LoadCredentialEncrypted=schoolpal-session:/etc/credstore.encrypted/maxnow-schoolpal-probe.cred \
+  /usr/bin/python3 -IB /usr/local/lib/maxnow-schoolpal-probe/probe.py \
+  --credential "/run/credentials/$unit/schoolpal-session" \
+  --state /var/lib/maxnow-schoolpal-probe/status.json --day 2026-12-19 --continue-from-20m
+systemctl show "$unit" -p ActiveState -p RuntimeMaxUSec -p Restart
+```
+
+- 状态读取和停止命令沿用下方说明。发布器兼容旧的定期截止记录与新的 `plannedEndAt=null`，每分钟仅发布本地结果。检查快照中的 `intervalSeconds=3600`、最近成功和累计次数。一次失败需按类别判断，不能单凭此实验推断滑动过期规则。
+
 ## 2026-12-19 云服务校宝状态卡
 
 - 版本 `1.0.12.53`，缓存版本 `app.js?v=312`、`styles.css?v=328`。云服务页展示校宝状态，已撤下网卡流量统计。
@@ -14,7 +35,7 @@
 - 校宝学员端使用 `sso-sessionid`，保存记录没有固定 Cookie 到期时间。两小时有效期属于机构开放平台 Token，不适用于此会话。`acw_tc` 的 30 分钟有效期也不代表学员会话时长。
 - 只读业务接口为 POST `/sphcapi/User/GetUserInfo`（空 JSON）和 POST `/sphcapi/Class/GetScheduleListByDay`（`day` 日期）。这是网页实际使用的查询接口。请求校验业务 `status=true`、`errorCode=0`、绑定学员、怡睿韵机构及课程机构一致性；HTTP 200 本身不足以表示成功。拒绝重定向及其他端点，不调用预约、取消、请假、登录或激活接口。
 - 服务器固定脚本 `/usr/local/lib/maxnow-schoolpal-probe/probe.py` 对应仓库 `scripts/probe_schoolpal_session.py`。host-bound 加密凭证 `/etc/credstore.encrypted/maxnow-schoolpal-probe.cred` 由 root 管理、权限 `0600`，服务通过 `LoadCredentialEncrypted=schoolpal-session:...` 使用短期运行目录。系统提示主机密钥所在磁盘未加密，该机制不等价于全盘加密。不得把解密值写到磁盘或终端。
-- 独立 transient service `maxnow-schoolpal-session-probe-20261219.service` 最初按 24 小时启动，Owner 随后明确改为 100 天、失败即停。最终代次于北京时间 22:56:21 启动并完成首轮，固定检查 `2026-12-19`，课程数为 1。应用每 1200 秒一次、100 天后停止；systemd 的 8640120 秒上限只作为退出兜底。动态低权限用户运行，`ProtectSystem=strict`、`ProtectHome=yes`、`PrivateTmp=yes`、`NoNewPrivileges=yes`、`Restart=no`。首次请求或校验异常即停止，不重试。没有新增 timer 或 cron，重启服务器不会自动恢复实验。
+- 旧阶段（已由上方小时检查接替）：独立 transient service `maxnow-schoolpal-session-probe-20261219.service` 最初按 24 小时启动，随后改为 100 天、失败即停。20 分钟阶段于北京时间 22:56:21 启动并完成首轮，固定检查 `2026-12-19`，课程数为 1。原应用 100 天、systemd 8640120 秒上限均已取消。
 - 脱敏状态 `/var/lib/maxnow-schoolpal-probe/status.json` 只含时间、间隔、采样数、课程条数、终止原因；凭证与响应正文不进入日志。`initial.json` 保存独立单次验收结果，`initial-24h.json` 保留被替换代次的状态。观察失败后的 `reason` 需区分传输故障与身份失效，不能把每种失败都解释为凭证过期。
 - 这一轮最多证明“每 20 分钟访问时持续可用多久”，不能证明静默闲置寿命或无限续期。当前未修改闻道生产凭证及单元，未向公开 Ballet 数据写入校宝数据。后续按真实采样决定长期同步和凭证更换方案。
 

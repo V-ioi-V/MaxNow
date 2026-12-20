@@ -106,6 +106,8 @@ def check_required_files():
         "UPDATE_LOG.md",
         "VERSION",
         "scripts/sync_system_status.py",
+        "scripts/probe_schoolpal_session.py",
+        "scripts/test_probe_schoolpal_session.py",
         "scripts/sync_cloud_status.py",
         "scripts/test_sync_cloud_status.py",
         "server/maxnow-cloud-status.service",
@@ -1786,7 +1788,7 @@ def check_secondary_view_style():
     if (
         "styles.css?v=328" not in dashboard_html
         or "styles.css?v=127" not in login_html
-        or "app.js?v=312" not in dashboard_html
+        or "app.js?v=313" not in dashboard_html
     ):
         raise ValueError("secondary views: stylesheet cache version is stale")
     if (
@@ -2043,7 +2045,7 @@ def check_data_health_contract():
     )
     if any(value not in dashboard_js for value in required_frontend):
         raise ValueError("data health: frontend state or last-good fallback is incomplete")
-    if "app.js?v=312" not in dashboard_html:
+    if "app.js?v=313" not in dashboard_html:
         raise ValueError("data health: script cache version is stale")
     if (
         'cache: force ? "no-store" : "default"' not in dashboard_js
@@ -2146,13 +2148,14 @@ def main():
     checks.append(check_ballet_booking_fast())
     checks.append(check_ballet_session_probe())
     checks.append(check_ballet_session_status())
-    cloud = subprocess.run(
-        [sys.executable, "-B", "scripts/test_sync_cloud_status.py"], cwd=ROOT,
-        capture_output=True, text=True, timeout=20,
-    )
-    if cloud.returncode:
-        raise ValueError(f"cloud status checks failed: {cloud.stderr}")
-    checks.append("cloud status: interruption and redaction checks passed")
+    for suite in ("test_probe_schoolpal_session.py", "test_sync_cloud_status.py"):
+        cloud = subprocess.run(
+            [sys.executable, "-B", f"scripts/{suite}"], cwd=ROOT,
+            capture_output=True, text=True, timeout=20,
+        )
+        if cloud.returncode:
+            raise ValueError(f"{suite} failed: {cloud.stderr}")
+    checks.append("cloud status: hourly SchoolPal probe, interruption and redaction checks passed")
     checks.append(check_auth_surface())
     checks.append(check_local_server("http://127.0.0.1:4173/"))
     checks.append(check_local_server("http://127.0.0.1:4173/dash/"))

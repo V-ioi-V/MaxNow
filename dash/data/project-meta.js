@@ -1,14 +1,19 @@
 window.MAXNOW_PROJECT_META_DATA = {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-19 23:23",
-  "version": "1.0.12.53",
-  "versionLabel": "v1.0.12.53",
-  "branch": "feature/cloud-schoolpal-only",
-  "commit": "28fdf2ab",
+  "updatedAt": "2026-12-20 10:13",
+  "version": "1.0.12.54",
+  "versionLabel": "v1.0.12.54",
+  "branch": "feature/schoolpal-hourly",
+  "commit": "f2a8659c",
   "dirty": true,
   "dirtyLevel": "code",
-  "deployNote": "feature/cloud-schoolpal-only · commit 28fdf2ab · 有未提交代码改动",
+  "deployNote": "feature/schoolpal-hourly · commit f2a8659c · 有未提交代码改动",
   "recentUpdates": [
+    {
+      "date": "2026-12-20",
+      "title": "校宝会话改为每小时检查",
+      "summary": "取消 100 天上限，保留之前的观察时长和成功次数。每次成功后一小时再检查，失败即停。云服务页仍每分钟更新状态，闻道检查间隔不变。"
+    },
     {
       "date": "2026-12-19",
       "title": "云服务保留校宝观察，撤下流量统计",
@@ -28,11 +33,6 @@ window.MAXNOW_PROJECT_META_DATA = {
       "date": "2026-12-19",
       "title": "修复芭蕾成就卡升级提示越界",
       "summary": "根据实际文字宽度等比缩放单行提示，字体加载或展开卡片后重新测量，避免长课时数字挤到相邻卡片。"
-    },
-    {
-      "date": "2026-12-17",
-      "title": "收紧芭蕾顶部概览，突出成就名称和档位",
-      "summary": "训练概览三排按各自内容定高，长课名完整换行。按 1728 像素宽度和同一份训练记录测量，顶部三列高度从 663 像素降至 445 像素。"
     }
   ]
 };

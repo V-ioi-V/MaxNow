@@ -44,16 +44,18 @@ def schoolpal(record, active):
     if status == "running" and not active:
         status = "interrupted"
     start = instant(record["startedAt"])
-    end = start + timedelta(seconds=count(record["durationSeconds"]))
+    duration = record["durationSeconds"]
+    end = start + timedelta(seconds=count(duration)) if duration is not None else None
     interval = count(record["intervalSeconds"])
     samples = count(record["samples"])
     last = instant(record["lastSuccessAt"]) if samples else None
-    if interval != 1200 or end <= start or (last and not start <= last <= end):
+    if (interval not in (1200, 3600) or (end is not None and end <= start)
+            or (last and (last < start or (end is not None and last > end)))):
         raise ValueError("invalid check times")
     if status == "running" and not last:
         raise ValueError("no successful check")
     result = {
-        "status": status, "startedAt": start.isoformat(), "plannedEndAt": end.isoformat(),
+        "status": status, "startedAt": start.isoformat(), "plannedEndAt": end.isoformat() if end else None,
         "intervalSeconds": interval, "samples": samples,
         "lastSuccessAt": last.isoformat() if last else None,
         "verifiedSeconds": count(record.get("observedAliveSeconds", 0)),
