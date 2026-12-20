@@ -1,5 +1,5 @@
 window.MAXNOW_CODEX_USAGE_DATA = {
-  "updatedAt": "2026-12-19 23:03",
+  "updatedAt": "2026-12-20 09:28",
   "timezone": "Asia/Shanghai",
   "currency": "USD",
   "pricingBasis": "openai-api-equivalent",
@@ -7,29 +7,29 @@ window.MAXNOW_CODEX_USAGE_DATA = {
   "pricingStale": false,
   "sinceDays": 3650,
   "summary": {
-    "inputTokens": 16277882,
-    "outputTokens": 53289,
-    "cacheReadTokens": 16011417,
-    "cacheBaseTokens": 16277882,
-    "totalTokens": 16331171,
-    "estimatedCostUsd": 10.936704,
+    "inputTokens": 26790416,
+    "outputTokens": 77488,
+    "cacheReadTokens": 26199152,
+    "cacheBaseTokens": 26790416,
+    "totalTokens": 26867904,
+    "estimatedCostUsd": 18.380536,
     "runs": 2,
-    "activeSeconds": 1681,
-    "completedTurns": 19
+    "activeSeconds": 2591,
+    "completedTurns": 20
   },
   "sources": [
     {
       "key": "codex-windows",
       "label": "Codex Windows",
-      "inputTokens": 16277882,
-      "outputTokens": 53289,
-      "cacheReadTokens": 16011417,
-      "cacheBaseTokens": 16277882,
-      "totalTokens": 16331171,
-      "estimatedCostUsd": 10.936704,
+      "inputTokens": 26790416,
+      "outputTokens": 77488,
+      "cacheReadTokens": 26199152,
+      "cacheBaseTokens": 26790416,
+      "totalTokens": 26867904,
+      "estimatedCostUsd": 18.380536,
       "runs": 2,
-      "activeSeconds": 1681,
-      "completedTurns": 19
+      "activeSeconds": 2591,
+      "completedTurns": 20
     }
   ],
   "days": [
@@ -38,29 +38,29 @@ window.MAXNOW_CODEX_USAGE_DATA = {
       "sources": [
         "codex-windows"
       ],
-      "inputTokens": 16277882,
-      "outputTokens": 53289,
-      "cacheReadTokens": 16011417,
-      "cacheBaseTokens": 16277882,
-      "totalTokens": 16331171,
-      "estimatedCostUsd": 10.936704,
+      "inputTokens": 26790416,
+      "outputTokens": 77488,
+      "cacheReadTokens": 26199152,
+      "cacheBaseTokens": 26790416,
+      "totalTokens": 26867904,
+      "estimatedCostUsd": 18.380536,
       "runs": 2,
-      "activeSeconds": 1681,
-      "completedTurns": 19,
+      "activeSeconds": 2591,
+      "completedTurns": 20,
       "byModel": [
         {
           "model": "gpt-5.5",
           "provider": "openai",
           "openrouterModel": null,
-          "inputTokens": 16277882,
-          "outputTokens": 53289,
-          "cacheReadTokens": 16011417,
-          "cacheBaseTokens": 16277882,
-          "totalTokens": 16331171,
-          "estimatedCostUsd": 10.936704,
+          "inputTokens": 26790416,
+          "outputTokens": 77488,
+          "cacheReadTokens": 26199152,
+          "cacheBaseTokens": 26790416,
+          "totalTokens": 26867904,
+          "estimatedCostUsd": 18.380536,
           "runs": 2,
-          "activeSeconds": 1681,
-          "completedTurns": 19,
+          "activeSeconds": 2591,
+          "completedTurns": 20,
           "pricingEstimated": true,
           "pricingModel": "gpt-5.5"
         }
@@ -70,15 +70,15 @@ window.MAXNOW_CODEX_USAGE_DATA = {
           "kind": "codex-session",
           "label": "MaxNow",
           "model": "gpt-5.5",
-          "inputTokens": 16277882,
-          "outputTokens": 53289,
-          "cacheReadTokens": 16011417,
-          "cacheBaseTokens": 16277882,
-          "totalTokens": 16331171,
-          "estimatedCostUsd": 10.936704,
+          "inputTokens": 26790416,
+          "outputTokens": 77488,
+          "cacheReadTokens": 26199152,
+          "cacheBaseTokens": 26790416,
+          "totalTokens": 26867904,
+          "estimatedCostUsd": 18.380536,
           "runs": 2,
-          "activeSeconds": 1681,
-          "completedTurns": 19,
+          "activeSeconds": 2591,
+          "completedTurns": 20,
           "pricingEstimated": true,
           "pricingModel": "gpt-5.5"
         }
@@ -89,7 +89,7 @@ window.MAXNOW_CODEX_USAGE_DATA = {
   "recentRuns": [
     {
       "date": "2026-12-19",
-      "timestamp": "2026-12-19T23:02:16+08:00",
+      "timestamp": "2026-12-19T23:25:13+08:00",
       "source": "codex-windows",
       "provider": "openai",
       "model": "gpt-5.5",
@@ -98,26 +98,26 @@ window.MAXNOW_CODEX_USAGE_DATA = {
       "runId": "01a28eb1-e9b4-7833-9117-75009f4be789:2026-12-19",
       "kind": "codex-session",
       "label": "MaxNow",
-      "inputTokens": 14836883,
-      "outputTokens": 47529,
-      "cacheReadTokens": 14593939,
-      "cacheBaseTokens": 14836883,
-      "reasoningOutputTokens": 12957,
-      "totalTokens": 14884412,
+      "inputTokens": 25349417,
+      "outputTokens": 71728,
+      "cacheReadTokens": 24781674,
+      "cacheBaseTokens": 25349417,
+      "reasoningOutputTokens": 16177,
+      "totalTokens": 25421145,
       "pricingEstimated": true,
       "pricingModel": "gpt-5.5",
       "contextWindow": 258400,
-      "tokenCountEvents": 163,
-      "activeSeconds": 1379,
-      "completedTurns": 15,
+      "tokenCountEvents": 238,
+      "activeSeconds": 2289,
+      "completedTurns": 16,
       "activeByDate": [
         {
           "date": "2026-12-19",
-          "activeSeconds": 1379,
-          "completedTurns": 15
+          "activeSeconds": 2289,
+          "completedTurns": 16
         }
       ],
-      "estimatedCostUsd": 9.9375595
+      "estimatedCostUsd": 17.381392
     },
     {
       "date": "2026-12-19",
