@@ -6027,6 +6027,7 @@ let yiruiyunRefresh = "";
 let schoolPeriod = "all";
 let schoolTeacher = "";
 let schoolCourseType = "";
+let schoolTimetableTimer;
 let schoolPlanWeek = 0;
 let schoolRefreshStart = 0;
 let schoolRefreshMessage = "";
@@ -6100,9 +6101,9 @@ function danceRows(studio, full = false) {
     }
     if (full) {
       for (const row of yiruiyunData?.timetable || []) {
-        const label = balletTrainingCompletedAt(row) <= Date.now() ? "已结束"
-          : row.capacity > 0 ? `${row.booked}/${row.capacity} 人` : "场馆排课";
-        rows.push({ ...row, school: "yiruiyun", label, mine: false });
+        const phase = schoolTimetablePhase(row);
+        const label = phase.label || (row.capacity > 0 ? `${row.booked}/${row.capacity} 人` : "场馆排课");
+        rows.push({ ...row, school: "yiruiyun", phase, label, mine: false });
       }
     }
   }
@@ -6196,9 +6197,18 @@ function filterSchoolTimetable(week) {
   return schoolCourseType ? rows.filter(row => row.courseType === schoolCourseType) : rows;
 }
 
+function schoolTimetablePhase(row) {
+  const now = Date.now();
+  const end = balletTrainingCompletedAt(row);
+  if (end <= now) return { key: "past", label: "已结束" };
+  const start = Date.parse(`${row.date}T${row.startTime}:00+08:00`);
+  return start <= now ? { key: "ongoing", label: "上课中", next: end } : { next: start };
+}
+
 function schoolTimetableStatus(row) {
   if (row.mine) return { key: row.label === "已上课" ? "attended" : "booked", label: row.label };
-  if (balletTrainingCompletedAt(row) <= Date.now()) return { key: "past", label: "已结束" };
+  const phase = row.phase ?? schoolTimetablePhase(row);
+  if (phase.key) return phase;
   if (!getBalletTimetableCounts(row)) return { key: "unknown", label: "场馆排课" };
   return row.bookedCount >= row.capacity
     ? { key: "full", label: "已满" } : { key: "available", label: "有余位" };
@@ -6236,6 +6246,14 @@ function renderDanceCalendar() {
   const isSchool = danceStudio === "yiruiyun";
   const full = isSchool || danceOverviewFull;
   const allRows = danceRows(danceStudio, full).filter(row => dates.includes(row.date));
+  // Repaint at the next start/end even if the page stays open. No source refresh.
+  clearTimeout(schoolTimetableTimer);
+  const next = Math.min(...allRows.map(row => row.phase?.next ?? Infinity));
+  if (Number.isFinite(next)) {
+    schoolTimetableTimer = setTimeout(() => {
+      if (getActiveView() === "ballet" && danceStudio !== "lijun") renderDanceCalendar();
+    }, Math.max(0, next - Date.now()));
+  }
   const teacher = qs("#dance-teacher");
   teacher.hidden = !isSchool;
   if (isSchool) {

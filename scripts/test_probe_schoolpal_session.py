@@ -1,5 +1,5 @@
 import json
-from datetime import date
+from datetime import date, datetime, timedelta
 from pathlib import Path
 import tempfile
 from types import SimpleNamespace
@@ -7,12 +7,12 @@ import unittest
 from unittest.mock import Mock, call, patch
 
 from probe_schoolpal_session import (Client, NoRedirect, ProbeFailure, cookie_jar, run,
-                                    schedule_snapshot, publish_schedule, refresh_courses, cached_slots, CST)
+                                    schedule_snapshot, publish_schedule, refresh_courses,
+                                    previous_slots, retain_started_slots, CST)
 
 
 class SchoolPalProbeTests(unittest.TestCase):
     def test_managed_probe_keeps_remaining_idle_time_and_requires_new_version_after_failure(self):
-        from datetime import datetime, timedelta
         with tempfile.TemporaryDirectory() as directory:
             state, version, cred = [Path(directory) / n for n in ("state.json", "version", "credential")]
             now = datetime.now(CST)
@@ -40,20 +40,83 @@ class SchoolPalProbeTests(unittest.TestCase):
                 self.assertEqual(sleep.call_count, 2)
 
     def test_cache_does_not_roll_forward_or_cross_credentials_or_midnight(self):
-        from datetime import datetime, timedelta
         with tempfile.TemporaryDirectory() as directory:
             out = Path(directory) / "courses.json"
             stamp = datetime(2026, 12, 20, 8, tzinfo=CST)
             now = stamp + timedelta(minutes=3)
-            data = dict(timetable=[], timetableAsOf=stamp.isoformat(), dataAsOf=now.isoformat())
+            history = [self.slot()]
+            data = dict(timetable=history, timetableAsOf=stamp.isoformat(), dataAsOf=now.isoformat())
             out.write_text(json.dumps(data))
-            (out.parent / "sync-state.json").write_text(json.dumps(dict(status="success", dataAsOf=now.isoformat(), generation=1)))
-            self.assertEqual(cached_slots(out, now, 1), data)
-            self.assertIsNone(cached_slots(out, now, 2))
-            self.assertIsNone(cached_slots(out, now + timedelta(minutes=2), 1))
+            meta = dict(status="success", dataAsOf=now.isoformat(), generation=1)
+            self.assertEqual(previous_slots(out, now, 1, meta), (history, data))
+            self.assertEqual(previous_slots(out, now, 2, meta), ([], None))
+            self.assertEqual(previous_slots(out, now, 1, dict(meta, status="auth")), ([], None))
+            self.assertEqual(previous_slots(out, now, 1, dict(meta, dataAsOf="mismatch")), ([], None))
+            self.assertEqual(previous_slots(out, now, 1, dict(meta, status="error")), (history, None))
+            self.assertEqual(previous_slots(out, now + timedelta(minutes=2), 1, meta), (history, None))
             data["timetableAsOf"] = stamp.replace(hour=23, minute=59).isoformat()
             out.write_text(json.dumps(data))
-            self.assertIsNone(cached_slots(out, stamp.replace(day=21, hour=0), 1))
+            self.assertEqual(previous_slots(out, stamp.replace(day=21, hour=0), 1, meta), (history, None))
+            data["timetable"] = [*history, self.slot(studentName="private"), self.slot(endTime="99:00")]
+            out.write_text(json.dumps(data))
+            self.assertEqual(previous_slots(out, stamp.replace(hour=23, minute=59), 1, meta), (history, None))
+
+    def slot(self, **changes):
+        row = dict(date="2026-12-21", startTime="12:00", endTime="13:00", durationMinutes=60,
+                   courseName="身韵", teacher="测试老师", venue="教室1", capacity=8, booked=2)
+        return dict(row, **changes)
+
+    def test_retention_is_bounded_and_current_slots_and_personal_schedule_win(self):
+        one, two = self.slot(), self.slot(venue="教室2")
+        updated = dict(one, teacher="新老师", booked=6)
+        snapshot = {"from": "2026-12-21", "through": "2027-01-03", "dataAsOf": "2026-12-21T13:00:00+08:00",
+                    "timetable": [updated], "schedule": [], "records": []}
+        past = [one, two, two, self.slot(date="2026-12-20"), self.slot(date="2026-12-22"),
+                self.slot(startTime="13:01", endTime="14:01")]
+        retain_started_slots(snapshot, past)
+        self.assertEqual(snapshot["timetable"], [updated, two])
+        personal = dict(two, courseName="个人排课")
+        snapshot.update(timetable=[], schedule=[personal], dataAsOf="2026-12-22T00:01:00+08:00")
+        retain_started_slots(snapshot, [one, two])
+        self.assertEqual(snapshot["timetable"], [one])
+        self.assertEqual(snapshot["schedule"], [personal])
+        self.assertEqual(snapshot["records"], [])
+
+    def test_refresh_retains_started_slots_through_transient_failure_and_drops_missing_future(self):
+        with tempfile.TemporaryDirectory() as directory, patch("probe_schoolpal_session.Client") as factory, \
+                patch("probe_schoolpal_session.schedule_snapshot") as collect:
+            out, version, cred = [Path(directory) / name for name in ("courses.json", "version", "credential")]
+            version.write_text("1")
+            cred.write_text("[]")
+            factory.return_value.check.return_value = ((11, 7), 1)
+            factory.return_value.checked_courses = []
+
+            def snapshot(stamp, slots):
+                return {"from": "2026-12-21", "through": "2027-01-03", "timetable": slots,
+                        "schedule": [], "records": [], "dataAsOf": stamp, "timetableAsOf": stamp}
+
+            def refresh():
+                refresh_courses(cred, "2026-12-19", out, version)
+                return json.loads(out.read_text(encoding="utf-8"))
+
+            row = self.slot()
+            collect.side_effect = [
+                snapshot("2026-12-21T11:00:00+08:00", [row, self.slot(startTime="16:00", endTime="17:00")]),
+                snapshot("2026-12-21T12:00:00+08:00", []),
+                TimeoutError(), snapshot("2026-12-21T14:00:00+08:00", []),
+                snapshot("2026-12-22T10:00:00+08:00", []),
+            ]
+            with patch("probe_schoolpal_session.datetime", wraps=datetime) as clock:
+                clock.now.return_value = datetime(2026, 12, 21, 14, tzinfo=CST)
+                self.assertEqual(len(refresh()["timetable"]), 2)
+                self.assertEqual(refresh()["timetable"], [row])
+                before = out.read_bytes()
+                with self.assertRaises(TimeoutError):
+                    refresh()
+                self.assertEqual(out.read_bytes(), before)
+                self.assertEqual(refresh(), snapshot("2026-12-21T14:00:00+08:00", [row]))
+                version.write_text("2")
+                self.assertEqual(refresh()["timetable"], [])
 
     def test_business_auth_block_only_clears_on_new_generation(self):
         with tempfile.TemporaryDirectory() as directory, patch("probe_schoolpal_session.Client") as factory:

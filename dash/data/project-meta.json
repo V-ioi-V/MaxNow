@@ -1,14 +1,19 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-20 19:14",
-  "version": "1.0.12.61",
-  "versionLabel": "v1.0.12.61",
-  "branch": "bugfix/dance-calendar-averages",
-  "commit": "883b4ad9",
+  "updatedAt": "2026-12-21 22:23",
+  "version": "1.0.12.62",
+  "versionLabel": "v1.0.12.62",
+  "branch": "bugfix/yiruiyun-past-classes",
+  "commit": "5b74463e",
   "dirty": true,
   "dirtyLevel": "code",
-  "deployNote": "bugfix/dance-calendar-averages · commit 883b4ad9 · 有未提交代码改动",
+  "deployNote": "bugfix/yiruiyun-past-classes · commit 5b74463e · 有未提交代码改动",
   "recentUpdates": [
+    {
+      "date": "2026-12-21",
+      "title": "怡睿韵本周课表保留已结束课程",
+      "summary": "已同步的场馆课开课后留在原时段，下课后和李俊一样置灰。页面保持打开也会按时切换状态。"
+    },
     {
       "date": "2026-12-20",
       "title": "舞蹈训练次数和时长按自然周、自然月求平均",
@@ -28,11 +33,6 @@
       "date": "2026-12-20",
       "title": "怡睿韵课程表与李俊共用时间轴",
       "summary": "怡睿韵按日期、教室和实际起止时间展示课程，窄屏按日期和教室分组。保留本周、下周、个人安排与老师筛选，支持点击课程高亮同一老师的课。"
-    },
-    {
-      "date": "2026-12-20",
-      "title": "怡睿韵对齐李俊的训练页和独立同步",
-      "summary": "两家共用训练概览、成长等级、成就翻面、月度热力图和年度趋势。怡睿韵增加课程卡进度、个人安排、老师筛选、顶部刷新计时与失败提示，各自独立统计。"
     }
   ]
 }

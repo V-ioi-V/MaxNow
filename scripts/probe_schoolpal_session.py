@@ -502,19 +502,56 @@ def run(args):
         return 1
 
 
-def cached_slots(path, now, generation):
+def valid_saved_slot(row):
+    labels = {"date", "startTime", "endTime", "courseName", "teacher", "venue"}
+    counts = {"durationMinutes", "booked", "capacity"}
+    if (not isinstance(row, dict) or row.keys() != labels | counts
+            or any(not isinstance(row[k], str) or safe_label(row[k], "") != row[k] for k in labels)
+            or any(type(row[k]) is not int or row[k] < 0 for k in counts)):
+        return False
+    return (bool(re.fullmatch(r"\d{4}-\d{2}-\d{2}", row["date"]))
+            and all(re.fullmatch(r"(?:[01]\d|2[0-3]):[0-5]\d", row[k]) for k in ("startTime", "endTime"))
+            and row["startTime"] < row["endTime"])
+
+
+def previous_slots(path, now, generation, meta):
+    """Separate last-good venue history from the much shorter live availability cache."""
+    if not generation or meta.get("generation") != generation or meta.get("status") not in ("success", "error"):
+        return [], None
     try:
-        meta = json.loads(path.with_name("sync-state.json").read_text(encoding="utf-8"))
-        if meta["generation"] != generation or meta["status"] != "success":
-            return None
         data = json.loads(path.read_text(encoding="utf-8"))
         stamp = datetime.fromisoformat(data["timetableAsOf"])
-        if (stamp.astimezone(CST).date() == now.date() and 0 <= (now - stamp).total_seconds() < 300
-                and data["dataAsOf"] == meta["dataAsOf"] and isinstance(data["timetable"], list)):
-            return data
+        if (data["dataAsOf"] != meta["dataAsOf"] or not isinstance(data["timetable"], list)
+                or not stamp.tzinfo or stamp > now):
+            return [], None
+        history = [row for row in data["timetable"] if valid_saved_slot(row)]
+        reuse = (meta["status"] == "success" and stamp.astimezone(CST).date() == now.date()
+                 and (now - stamp).total_seconds() < 300 and len(history) == len(data["timetable"]))
+        return history, data if reuse else None
     except (OSError, ValueError, KeyError, TypeError):
-        pass
-    return None
+        return [], None
+
+
+def retain_started_slots(snapshot, previous):
+    """A class may leave the booking list during class. Never carry a missing future slot."""
+    def slot(row):
+        room = row["venue"].replace(" ", "")
+        return (row["date"], row["startTime"], room or (row["courseName"], row["teacher"]))
+
+    current = snapshot["timetable"]
+    occupied = {slot(row) for row in current + snapshot["schedule"]}
+    now = datetime.fromisoformat(snapshot["dataAsOf"]).astimezone(CST)
+    today, clock = now.date().isoformat(), now.strftime("%H:%M")
+    for row in previous:
+        if not snapshot["from"] <= row["date"] <= min(today, snapshot["through"]):
+            continue
+        if row["date"] == today and row["startTime"] > clock:
+            continue
+        key = slot(row)
+        if key not in occupied:
+            current.append(row)
+            occupied.add(key)
+    current.sort(key=lambda row: (row["date"], row["startTime"], row["venue"]))
 
 
 def refresh_courses(credential, day, output, version=None):
@@ -522,24 +559,29 @@ def refresh_courses(credential, day, output, version=None):
     path = Path(output)
     state = path.with_name("sync-state.json")
     generation = read_generation(version) if version else None
+    previous = {}
     if version and state.exists():
         previous = json.loads(state.read_text(encoding="utf-8"))
         if (previous["generation"] > generation or
                 (previous["generation"] == generation and previous["status"] == "auth")):
             raise ProbeFailure("authentication_required")
     client = Client(json.loads(Path(credential).read_text(encoding="utf-8-sig")))
-    if version:
-        client.slot_cache = cached_slots(path, datetime.now(CST), generation)
+    history, client.slot_cache = previous_slots(path, datetime.now(CST), generation, previous)
     try:
         identity, _ = client.check(day)
         data = schedule_snapshot(client, identity, day, datetime.now(CST).date(), full=True)
+        if history:
+            retain_started_slots(data, history)
     except Exception as error:
         if version:
             auth_error = (getattr(error, "code", None) == 401 or
                           isinstance(error, ProbeFailure) and str(error) in {
                               "identity_invalid", "identity_changed", "organization_mismatch",
                               "course_organization_mismatch", "authentication_required"})
-            publish(state, dict(generation=generation, status="auth" if auth_error else "error"))
+            failure = dict(generation=generation, status="auth" if auth_error else "error")
+            if history and not auth_error:
+                failure["dataAsOf"] = previous["dataAsOf"]
+            publish(state, failure)
         raise
     encoded = json.dumps(data, ensure_ascii=False)
     for course in client.checked_courses:
