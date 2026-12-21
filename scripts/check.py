@@ -1533,6 +1533,10 @@ def check_secondary_view_style():
     if "cloud-page-head" in cloud_view_markup or "Cloud Services" in cloud_view_markup:
         raise ValueError("secondary views: Cloud must not repeat the topbar page title")
     topbar_markup = dashboard_html.split('<header class="topbar"', 1)[1].split("</header>", 1)[0]
+    if (any(topbar_markup.count(f'data-studio-choice="{studio}"') != 1
+            for studio in ("all", "lijun", "yiruiyun"))
+            or "data-studio-choice=" in ballet_view_markup):
+        raise ValueError("dance: keep the three studio choices together in the topbar")
     if (
         'class="topbar-data-status topbar-ballet-status"' not in topbar_markup
         or 'id="ballet-updated"' not in topbar_markup
@@ -1805,7 +1809,7 @@ def check_secondary_view_style():
         if not classes.is_file() or not hours.is_file() or classes.read_bytes() == hours.read_bytes():
             raise ValueError(f"ballet achievements: {emblem} requires separate class and hour illustrations")
     if (
-        "styles.css?v=333" not in dashboard_html
+        "styles.css?v=334" not in dashboard_html
         or "styles.css?v=127" not in login_html
         or "app.js?v=321" not in dashboard_html
     ):

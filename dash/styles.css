@@ -8596,8 +8596,8 @@ body[data-view="ricky"] .topbar-ricky-status {
 }
 
 /* Dance shares the existing Ballet route. Keep the original studio's panels intact. */
-#ballet-view[data-studio="all"] > :not(.dance-toolbar, #dance-dashboard, #school-alert),
-#ballet-view[data-studio="yiruiyun"] > :not(.dance-toolbar, #dance-dashboard, #school-alert, .ballet-overview-grid, .ballet-achievements-panel),
+#ballet-view[data-studio="all"] > :not(#dance-sources, #dance-dashboard, #school-alert),
+#ballet-view[data-studio="yiruiyun"] > :not(#dance-dashboard, #school-alert, .ballet-overview-grid, .ballet-achievements-panel),
 #ballet-view:not([data-studio="yiruiyun"]) .school-only,
 #ballet-view[data-studio="yiruiyun"] :is([aria-labelledby="ballet-course-level-title"], #dance-metrics),
 #ballet-view[data-studio="lijun"] > #school-alert,
@@ -8605,22 +8605,17 @@ body[data-view="ricky"] .topbar-ricky-status {
 body[data-view="ballet"]:not([data-studio="lijun"]) .topbar-ballet-status,
 #dance-dashboard [hidden] { display: none; }
 
-#ballet-view {
+#ballet-view, .topbar-dance-tabs {
   --dance-jade: #137566;
   --dance-accent: #367cca;
 }
 #ballet-view[data-studio="yiruiyun"] { --dance-accent: var(--dance-jade); }
 #ballet-view[data-studio="lijun"] { --dance-accent: var(--ballet); }
-.dance-toolbar, #dance-sources, #dance-sources span, .dance-select, .dance-day header,
+#dance-sources, #dance-sources span, .dance-select, .dance-day header,
 .dance-lesson > div, .dance-detail, .dance-teacher {
   display: flex;
   align-items: center;
   gap: 8px;
-}
-.dance-toolbar {
-  flex-wrap: wrap;
-  justify-content: space-between;
-  margin-bottom: var(--page-section-gap);
 }
 .dance-select {
   gap: 4px;
@@ -8651,7 +8646,25 @@ body[data-view="ballet"]:not([data-studio="lijun"]) .topbar-ballet-status,
   background: color-mix(in srgb, var(--tone, var(--dance-accent)) 9%, white);
 }
 .dance-select button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-#dance-sources { flex-wrap: wrap; gap: 6px 18px; font-size: 12px; color: #546780; }
+.topbar-dance-tabs { display: none; }
+body[data-view="ballet"] .topbar {
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  padding-block: 10px;
+}
+body[data-view="ballet"] .topbar-dance-tabs { display: flex; justify-self: center; }
+body[data-view="ballet"] .topbar-actions { justify-self: end; }
+body[data-view="ballet"] .topbar-heading { flex-wrap: nowrap; }
+body[data-view="ballet"] .topbar :is(#view-title, .status-pill, .ballet-week-trigger) { flex-shrink: 0; }
+#dance-sources {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin-bottom: var(--page-section-gap);
+  font-size: 12px;
+  color: #546780;
+}
+#dance-sources:empty { display: none; }
 #dance-sources span::before { content:""; width: 7px; height: 7px; border-radius: 50%; background: var(--tone); }
 #dance-dashboard, #dance-metrics, #dance-details {
   min-width: 0;
@@ -8853,9 +8866,16 @@ body[data-view="ballet"][data-studio="yiruiyun"] .topbar-school-status { display
 .dance-trend div { flex: 1; display: grid; gap: 6px; justify-items: center; font-size: 13px; }
 .dance-trend i { width: min(80%,38px); border-radius: 5px 5px 0 0; background: linear-gradient(#7ebdf9,#4285d0); }
 @media (max-width: 1390px) {
+  .topbar-dance-tabs button { padding-inline: 12px; }
   .dance-lesson { margin: 4px; padding: 7px; }
 }
 @media (max-width: 1180px) {
+  body[data-view="ballet"] .topbar {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px 12px;
+  }
+  body[data-view="ballet"] .topbar-actions { grid-area: 1 / 2; }
+  .topbar-dance-tabs { grid-area: 2 / 1 / auto / -1; }
   #dance-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #dance-details { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #dance-details article:last-child { grid-column: 1/-1; }
@@ -8870,9 +8890,6 @@ body[data-view="ballet"][data-studio="yiruiyun"] .topbar-school-status { display
 @media (max-width: 760px) {
   #dance-details { grid-template-columns: minmax(0, 1fr); }
   #dance-dashboard .panel { padding: 14px; }
-  .dance-toolbar { gap: 12px; }
-  .dance-toolbar .dance-select { width: 100%; }
-  .dance-toolbar button { padding: 9px 3px; flex: 1; font-size: 13px; }
   .dance-week .ballet-plan-week-switcher { width: 100%; margin: 0; }
   #dance-mode { margin-left: auto; }
   #dance-sources { gap: 4px 10px; }
@@ -8880,6 +8897,12 @@ body[data-view="ballet"][data-studio="yiruiyun"] .topbar-school-status { display
   #dance-dashboard .dance-metric { padding: 13px; }
   .dance-metric strong { font-size: 18px; }
   .dance-day { grid-template-columns: minmax(0,1fr); }
+}
+@media (max-width: 560px) {
+  body[data-view="ballet"] .topbar-heading { display: contents; }
+  body[data-view="ballet"] .topbar-data-status { grid-column: 1 / -1; flex-wrap: wrap; }
+  .topbar-dance-tabs { width: 100%; }
+  .topbar-dance-tabs button { padding: 9px 3px; flex: 1; font-size: 13px; }
 }
 
 /* Shared visual shell for every sidebar view except Home. */
