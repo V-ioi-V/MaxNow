@@ -1,5 +1,5 @@
 window.MAXNOW_CODEX_USAGE_DATA = {
-  "updatedAt": "2026-12-21 22:04",
+  "updatedAt": "2026-12-21 23:03",
   "timezone": "Asia/Shanghai",
   "currency": "USD",
   "pricingBasis": "openai-api-equivalent",
@@ -7,32 +7,84 @@ window.MAXNOW_CODEX_USAGE_DATA = {
   "pricingStale": false,
   "sinceDays": 3650,
   "summary": {
-    "inputTokens": 91272787,
-    "outputTokens": 300397,
-    "cacheReadTokens": 89743246,
-    "cacheBaseTokens": 91272787,
-    "totalTokens": 91573184,
-    "estimatedCostUsd": 61.531238,
-    "runs": 5,
-    "activeSeconds": 9719,
-    "completedTurns": 39
+    "inputTokens": 99696187,
+    "outputTokens": 332923,
+    "cacheReadTokens": 98017392,
+    "cacheBaseTokens": 99696187,
+    "totalTokens": 100029110,
+    "estimatedCostUsd": 67.390361,
+    "runs": 6,
+    "activeSeconds": 10802,
+    "completedTurns": 43
   },
   "sources": [
     {
       "key": "codex-windows",
       "label": "Codex Windows",
-      "inputTokens": 91272787,
-      "outputTokens": 300397,
-      "cacheReadTokens": 89743246,
-      "cacheBaseTokens": 91272787,
-      "totalTokens": 91573184,
-      "estimatedCostUsd": 61.531238,
-      "runs": 5,
-      "activeSeconds": 9719,
-      "completedTurns": 39
+      "inputTokens": 99696187,
+      "outputTokens": 332923,
+      "cacheReadTokens": 98017392,
+      "cacheBaseTokens": 99696187,
+      "totalTokens": 100029110,
+      "estimatedCostUsd": 67.390361,
+      "runs": 6,
+      "activeSeconds": 10802,
+      "completedTurns": 43
     }
   ],
   "days": [
+    {
+      "date": "2026-12-21",
+      "sources": [
+        "codex-windows"
+      ],
+      "inputTokens": 8423400,
+      "outputTokens": 32526,
+      "cacheReadTokens": 8274146,
+      "cacheBaseTokens": 8423400,
+      "totalTokens": 8455926,
+      "estimatedCostUsd": 5.859123,
+      "runs": 1,
+      "activeSeconds": 1083,
+      "completedTurns": 4,
+      "byModel": [
+        {
+          "model": "gpt-5.5",
+          "provider": "openai",
+          "openrouterModel": null,
+          "inputTokens": 8423400,
+          "outputTokens": 32526,
+          "cacheReadTokens": 8274146,
+          "cacheBaseTokens": 8423400,
+          "totalTokens": 8455926,
+          "estimatedCostUsd": 5.859123,
+          "runs": 1,
+          "activeSeconds": 1083,
+          "completedTurns": 4,
+          "pricingEstimated": true,
+          "pricingModel": "gpt-5.5"
+        }
+      ],
+      "byTask": [
+        {
+          "kind": "codex-session",
+          "label": "MaxNow",
+          "model": "gpt-5.5",
+          "inputTokens": 8423400,
+          "outputTokens": 32526,
+          "cacheReadTokens": 8274146,
+          "cacheBaseTokens": 8423400,
+          "totalTokens": 8455926,
+          "estimatedCostUsd": 5.859123,
+          "runs": 1,
+          "activeSeconds": 1083,
+          "completedTurns": 4,
+          "pricingEstimated": true,
+          "pricingModel": "gpt-5.5"
+        }
+      ],
+      "pricingEstimated": true
+    },
     {
       "date": "2026-12-20",
       "sources": [
@@ -155,6 +207,38 @@ window.MAXNOW_CODEX_USAGE_DATA = {
     }
   ],
   "recentRuns": [
+    {
+      "date": "2026-12-21",
+      "timestamp": "2026-12-21T22:32:45+08:00",
+      "source": "codex-windows",
+      "provider": "openai",
+      "model": "gpt-5.5",
+      "openrouterModel": null,
+      "sessionId": "01a298f3-52b8-7fc2-8e33-42fc03c17cc7",
+      "runId": "01a298f3-52b8-7fc2-8e33-42fc03c17cc7:2026-12-21",
+      "kind": "codex-session",
+      "label": "MaxNow",
+      "inputTokens": 8423400,
+      "outputTokens": 32526,
+      "cacheReadTokens": 8274146,
+      "cacheBaseTokens": 8423400,
+      "reasoningOutputTokens": 6618,
+      "totalTokens": 8455926,
+      "pricingEstimated": true,
+      "pricingModel": "gpt-5.5",
+      "contextWindow": 258400,
+      "tokenCountEvents": 77,
+      "activeSeconds": 1083,
+      "completedTurns": 4,
+      "activeByDate": [
+        {
+          "date": "2026-12-21",
+          "activeSeconds": 1083,
+          "completedTurns": 4
+        }
+      ],
+      "estimatedCostUsd": 5.859123
+    },
     {
       "date": "2026-12-20",
       "timestamp": "2026-12-20T19:16:48+08:00",
