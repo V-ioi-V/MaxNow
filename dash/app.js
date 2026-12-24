@@ -3498,6 +3498,13 @@ function balletCourseName(item = {}) {
   return item.courseName || item.name || item.course || item.title || "未命名课程";
 }
 
+function danceCourseTitle(row) {
+  const name = balletCourseName(row);
+  const topic = row.lessonTopic;
+  if (!topic) return name;
+  return topic.startsWith("《") ? name + topic : name + " · " + topic;
+}
+
 function balletTeacher(item = {}) {
   return item.teacherName || item.teacher || item.instructor || "";
 }
@@ -5492,7 +5499,7 @@ function createBalletTimetableCourse(record, mobile = false, options = {}) {
   article.dataset.availability = status.key;
 
   const title = document.createElement("strong");
-  title.textContent = balletCourseName(record);
+  title.textContent = danceCourseTitle(record);
   const meta = document.createElement("small");
   meta.className = "ballet-timetable-meta";
   const detail = document.createElement("small");
@@ -5526,7 +5533,7 @@ function createBalletTimetableCourse(record, mobile = false, options = {}) {
   }
   article.append(foot);
   const tooltipText = [
-    balletCourseName(record),
+    title.textContent,
     timeText,
     balletTeacher(record),
     record.venue,
@@ -6041,7 +6048,8 @@ function assignYiruiyun(data) {
     && Array.isArray(data.schedule) && [...data.schedule, ...(data.timetable || [])].every((row) =>
       row && row.date >= data.from && row.date <= data.through
       && /^\d{2}:\d{2}$/.test(row.startTime) && /^\d{2}:\d{2}$/.test(row.endTime)
-      && row.endTime > row.startTime && typeof row.courseName === "string");
+      && row.endTime > row.startTime && typeof row.courseName === "string"
+      && (row.lessonTopic == null || typeof row.lessonTopic === "string"));
   yiruiyunRead = valid ? "success" : "error";
   if (valid) yiruiyunData = data;
 }
@@ -6306,7 +6314,7 @@ function renderDanceCalendar() {
     const meta = [balletTeacher(row), row.venue].filter(Boolean).map(escapeHtml).join(" · ");
     return `<article class="dance-lesson" data-school="${row.school}" data-mine="${row.mine}" data-clash="${overlaps.has(row)}">
       <div><b>${DANCE_STUDIOS[row.school]}</b><span>${escapeHtml(row.label)}</span></div>
-      <strong>${escapeHtml(balletCourseName(row))}</strong>
+      <strong>${escapeHtml(danceCourseTitle(row))}</strong>
       <time>${escapeHtml(row.startTime)}–${escapeHtml(row.endTime)}</time>
       ${meta ? `<small>${meta}</small>` : ""}
     </article>`;
@@ -6445,7 +6453,7 @@ function renderSchoolDashboard() {
   const upcoming = danceRows("yiruiyun").filter(row => row.label !== "已上课" && balletTrainingCompletedAt(row) > Date.now());
   setText("#school-upcoming-count", `${upcoming.length} 节`);
   qs("#school-upcoming").innerHTML = upcoming.map(row => danceDetail(
-    `${formatBalletWeekDate(row.date)} ${row.startTime}–${row.endTime}`, [row.courseName, row.teacher].filter(Boolean).join(" · ")
+    `${formatBalletWeekDate(row.date)} ${row.startTime}–${row.endTime}`, [danceCourseTitle(row), row.teacher].filter(Boolean).join(" · ")
   )).join("") || empty(yiruiyunData ? "本周和下周暂无后续个人安排" : "等待同步");
   renderSchoolPlanWeek();
   renderDanceCalendar();

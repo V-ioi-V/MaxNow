@@ -1,6 +1,8 @@
 # MaxNow 上下文总览
 
-## 舞蹈总览（2026-12-21）
+## 舞蹈总览（2026-12-24）
+
+怡睿韵教室 1 在楼上，教室 2 在楼下。校宝按需同步从个人排课的 classTheme 和场馆单节详情的 theme 提取可选 lessonTopic。课表使用 danceCourseTitle 拼接标题，不把教学内容写进 courseName 或当作分类依据。未提供的曲目不按图片或班名推断。见[课表验收记录](qa-concerns.md#怡睿韵课表教学内容)。
 
 校宝业务刷新用 `previous_slots` 区分场馆余位短缓存和历史排课。同一登录代次内，`retain_started_slots` 从上次成功快照的 `timetable` 保留本周已开始的场馆课。新场馆数据和个人排课优先，不回填 `schedule` 或 `records`。页面按北京时间切换上课中和已结束，沿用李俊的 `past` 样式。没有历史快照的课程无法回补。
 

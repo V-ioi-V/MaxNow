@@ -1,6 +1,7 @@
 """Isolated SchoolPal hourly checks and independent on-demand course reads."""
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 import http.cookiejar
 from html.parser import HTMLParser
@@ -27,6 +28,7 @@ READ_PATHS = {
     "/sphcapi/Parent/GetCurrentOrgBindStuInfo",
     "/sphcapi/Class/GetBookClassStatusbyDays",
     "/sphcapi/Class/GetBookClassListByDay",
+    "/sphcapi/Class/GetClassScheduleDetail",
 }
 COURSE_PAGES = {
     "ClassConsumptions": set(),
@@ -270,15 +272,37 @@ def read_packages(client, student):
     return packages, attendance, docs
 
 
+def lesson_topic(theme, student, course_name):
+    if not isinstance(theme, str):
+        return ""
+    # 校宝把课次、难度和本次教学内容合在同一行。
+    text = safe_label(theme, student)
+    text = re.sub(r"^(?:新开课|第[一二三四五六七八九十百0-9]+[次节]课)\s*", "", text)
+    text = re.sub(r"^(?:难度\s*[:：]?\s*)?[⭐★☆🌟\ufe0f\s]+", "", text).strip()
+    if not re.fullmatch(r"[\u4e00-\u9fffA-Za-z0-9《》、·（）() ，]{1,32}", text):
+        return ""
+    if text.strip("《》") in course_name or text.startswith("难度"):
+        return ""
+    if "小舞段" in course_name and "《" not in text:
+        return f"《{text}》"
+    return text
+
+
+def studio_row(item, day, student):
+    return schedule_row(dict(timeStart=item["periodStart"], timeEnd=item["periodEnd"],
+                             className=item["className"], teacher=item.get("classTeacherName"),
+                             classroom=item.get("classRoomName"), studentName=student), day)
+
+
 def studio_timetable(client, days, student_id, student, booked):
     if not client.post_read("/sphcapi/Org/GetOrgIndexIcon", {}).get("isOpenBookClass"):
-        return []
+        return [], timestamp()
     bindings = client.post_read("/sphcapi/Parent/GetCurrentOrgBindStuInfo", {})
     if not any(row.get("stuInfoId") == student_id for row in bindings):
         raise ProbeFailure("identity_changed")
     flags = client.post_read("/sphcapi/Class/GetBookClassStatusbyDays",
                              dict(stuInfoId=student_id, startDate=days[0], endDate=days[-1]))
-    slots, seen = [], set()
+    pending, seen = [], set()
     for flag in flags:
         if not flag["classStatus"]:
             continue
@@ -298,17 +322,34 @@ def studio_timetable(client, days, student_id, student, booked):
                 seen.add(key)
                 if key in booked:
                     continue
-                row = schedule_row(dict(timeStart=item["periodStart"], timeEnd=item["periodEnd"],
-                                        className=item["className"], teacher=item.get("classTeacherName"),
-                                        classroom=item.get("classRoomName"), studentName=student), day)
-                row.update(capacity=item["fullNum"], booked=item["bookedNum"])
-                slots.append(row)
+                pending.append((key, studio_row(item, day, student), item["fullNum"], item["bookedNum"]))
             if index * 20 >= data["totalCount"]:
                 break
             if not data["list"]:
                 raise ProbeFailure("course_schema_invalid")
             index += 1
-    return slots
+    collected_at = timestamp()
+
+    def with_topic(entry):
+        key, row, capacity, count = entry
+        detail = client.post_read("/sphcapi/Class/GetClassScheduleDetail",
+                                  dict(stuInfoId=student_id, classScheduleId=key))
+        if detail.get("stuName", "").strip() != student:
+            raise ProbeFailure("identity_changed")
+        if detail.get("classScheduleId") != key or studio_row(detail, row["date"], student) != row:
+            raise ProbeFailure("course_schema_invalid")
+        topic = lesson_topic(detail.get("theme"), student, row["courseName"])
+        if topic:
+            row["lessonTopic"] = topic
+        row.update(capacity=capacity, booked=count)
+        return row
+
+    slots = []
+    # Only submit one small batch at a time. An auth failure stops further reads.
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        for offset in range(0, len(pending), 3):
+            slots.extend(pool.map(with_topic, pending[offset:offset + 3]))
+    return slots, collected_at
 
 
 def enrich_snapshot(client, days, courses, check_day, identity):
@@ -332,6 +373,9 @@ def enrich_snapshot(client, days, courses, check_day, identity):
         row = schedule_row(course, day)
         if row["courseName"] == "怡睿韵课程" and doc in docs:
             row["courseName"] = docs[doc]
+        topic = lesson_topic(course.get("classTheme"), student, row["courseName"])
+        if topic:
+            row["lessonTopic"] = topic
         by_day.setdefault((day, doc), []).append(row)
         if day in days:
             schedule.append(row)
@@ -347,8 +391,7 @@ def enrich_snapshot(client, days, courses, check_day, identity):
     if isinstance(cached, dict) and cached.get("schedule") == schedule:
         timetable, timetable_at = cached["timetable"], cached["timetableAsOf"]
     else:
-        timetable = studio_timetable(client, days, sid, student, booked)
-        timetable_at = timestamp()
+        timetable, timetable_at = studio_timetable(client, days, sid, student, booked)
     return {"schemaVersion": 2, "dataAsOf": timestamp(), "from": days[0], "through": days[-1],
             "schedule": schedule, "packages": packages, "records": records, "timetable": timetable,
             "timetableAsOf": timetable_at}
@@ -504,6 +547,8 @@ def run(args):
 
 def valid_saved_slot(row):
     labels = {"date", "startTime", "endTime", "courseName", "teacher", "venue"}
+    if isinstance(row, dict) and "lessonTopic" in row:
+        labels.add("lessonTopic")
     counts = {"durationMinutes", "booked", "capacity"}
     if (not isinstance(row, dict) or row.keys() != labels | counts
             or any(not isinstance(row[k], str) or safe_label(row[k], "") != row[k] for k in labels)
