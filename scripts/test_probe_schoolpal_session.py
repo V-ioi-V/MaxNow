@@ -8,7 +8,7 @@ from unittest.mock import Mock, call, patch
 
 from probe_schoolpal_session import (Client, NoRedirect, ProbeFailure, cookie_jar, run,
                                     schedule_snapshot, publish_schedule, refresh_courses,
-                                    previous_slots, retain_started_slots, CST)
+                                    lesson_topic, previous_slots, retain_started_slots, CST)
 
 
 class SchoolPalProbeTests(unittest.TestCase):
@@ -131,9 +131,21 @@ class SchoolPalProbeTests(unittest.TestCase):
                 self.assertEqual(factory.call_count, expected)
                 self.assertEqual(state.read_text(), "previous")
 
-    def full_client(self, status="上课", name="学员甲"):
+    def test_topic_strips_progress_and_difficulty_without_inventing_titles(self):
+        for theme, expected in [
+            ("新开课 难度：⭐⭐枕着光的她", "《枕着光的她》"),
+            ("第四次课⭐⭐⭐⭐⭐⭐《空城》", "《空城》"),
+            ("新开课 难度：⭐⭐", ""), ("第一节课 难度：⭐⭐", ""),
+            ("学员甲", ""), ("<隐私>", ""), (None, ""), ("", ""),
+        ]:
+            self.assertEqual(lesson_topic(theme, "学员甲", "小舞段11"), expected)
+        self.assertEqual(lesson_topic("第二次课 难度：⭐⭐三圆", "学员甲", "身韵"), "三圆")
+        self.assertEqual(lesson_topic("《空城》", "学员甲", "剧目《空城》"), "")
+
+    def full_client(self, status="上课", name="学员甲", **detail):
         client = self.schedule_client()
-        client.checked_courses[0].update(stuInfoId=100, classScheduleId=321, subjectName="")
+        client.checked_courses[0].update(stuInfoId=100, classScheduleId=321, subjectName="",
+                                         classTheme="新开课 难度：⭐⭐站气")
         pages = {
             "ClassConsumptions": "<script>var classConsumptionsCount='2';</script>",
             "ClassConsumptionsList": f"""
@@ -154,11 +166,22 @@ class SchoolPalProbeTests(unittest.TestCase):
                         periodStart="2026-12-19T12:00:00+08:00", periodEnd="2026-12-19T13:30:00+08:00")
                    for i in (321, 322)]
         client.post_read.side_effect = [flags, {"isOpenBookClass": True}, [{"stuInfoId": 100}],
-                                        flags, {"totalCount": 2, "list": classes}]
+                                        flags, {"totalCount": 2, "list": classes},
+                                        dict({**classes[1], "stuName": "学员甲", "theme": "新开课 难度：⭐⭐三圆"}, **detail)]
         return client
 
+    def test_topic_must_belong_to_same_student_and_slot(self):
+        for changes in (dict(stuName="其他人"), dict(classScheduleId=321), dict(classTeacherName="另一位老师")):
+            with self.assertRaises(ProbeFailure):
+                schedule_snapshot(self.full_client(**changes), (11, 7), "2026-12-19", date(2026, 12, 20), full=True)
+
     def test_readonly_full_sync_matches_attendance_and_excludes_personal_duplicates(self):
-        data = schedule_snapshot(self.full_client(), (11, 7), "2026-12-19", date(2026, 12, 20), full=True)
+        client = self.full_client()
+        data = schedule_snapshot(client, (11, 7), "2026-12-19", date(2026, 12, 20), full=True)
+        client.post_read.assert_called_with("/sphcapi/Class/GetClassScheduleDetail",
+                                            {"stuInfoId": 100, "classScheduleId": 322})
+        self.assertEqual(data["schedule"][0]["lessonTopic"], "站气")
+        self.assertEqual(data["timetable"][0]["lessonTopic"], "三圆")
         self.assertEqual(data["records"][0]["attendanceStatus"], "attended")
         self.assertEqual(data["records"][0]["durationMinutes"], 90)
         self.assertEqual(data["schedule"][0]["courseName"], "体验课")

@@ -1,14 +1,19 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-21 22:30",
-  "version": "1.0.12.63",
-  "versionLabel": "v1.0.12.63",
-  "branch": "feature/dance-topbar-tabs",
-  "commit": "a9052d25",
+  "updatedAt": "2026-12-24 10:19",
+  "version": "1.0.12.64",
+  "versionLabel": "v1.0.12.64",
+  "branch": "feature/yiruiyun-themes",
+  "commit": "f1ae320b",
   "dirty": true,
   "dirtyLevel": "code",
-  "deployNote": "feature/dance-topbar-tabs · commit a9052d25 · 有未提交代码改动",
+  "deployNote": "feature/yiruiyun-themes · commit f1ae320b · 有未提交代码改动",
   "recentUpdates": [
+    {
+      "date": "2026-12-24",
+      "title": "怡睿韵课表显示曲目与动作",
+      "summary": "课表和个人安排在原课名旁显示校宝提供的曲目或动作。保留原有课型筛选，未写明内容的课程只显示原名。桌面课表为长课名留出更多空间。"
+    },
     {
       "date": "2026-12-21",
       "title": "舞蹈机构切换移到顶部栏",
@@ -28,11 +33,6 @@
       "date": "2026-12-20",
       "title": "怡睿韵课程表直接展示全部课程",
       "summary": "个人课程看上方「我的周安排」。下方课表去掉重复的范围切换，保留切周、课型和老师筛选。舞蹈总览仍可切换「我的安排」和「全部课程」。"
-    },
-    {
-      "date": "2026-12-20",
-      "title": "怡睿韵课型配色、个人周安排及课时包切换",
-      "summary": "按课名给课表分色，支持点选课型并按老师筛选。高级软开、基础软开、软开基本功和普通软开各自独立。"
     }
   ]
 }

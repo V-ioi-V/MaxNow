@@ -5785,6 +5785,23 @@ body[data-view="ricky"] .topbar-ricky-status {
 
 }
 
+#school-timetable-grid {
+  --ballet-minute-height: clamp(1.65px, calc(3.26px - 0.1vw), 2.02px);
+}
+
+#school-timetable-grid .ballet-timetable-course strong {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+
+@media (max-width: 1450px) {
+  #school-timetable-grid .ballet-timetable-course strong {
+    -webkit-line-clamp: 4;
+  }
+}
+
 .ballet-timetable-corner,
 .ballet-timetable-time,
 .ballet-timetable-day,
