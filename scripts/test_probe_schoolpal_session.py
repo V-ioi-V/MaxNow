@@ -181,6 +181,7 @@ class SchoolPalProbeTests(unittest.TestCase):
         client.post_read.assert_called_with("/sphcapi/Class/GetClassScheduleDetail",
                                             {"stuInfoId": 100, "classScheduleId": 322})
         self.assertEqual(data["schedule"][0]["lessonTopic"], "站气")
+        self.assertEqual([(r["booked"], r["capacity"]) for r in data["schedule"]], [(2, 8)])
         self.assertEqual(data["timetable"][0]["lessonTopic"], "三圆")
         self.assertEqual(data["records"][0]["attendanceStatus"], "attended")
         self.assertEqual(data["records"][0]["durationMinutes"], 90)
@@ -190,6 +191,35 @@ class SchoolPalProbeTests(unittest.TestCase):
         self.assertEqual(data["timetable"][0]["booked"], 2)
         for private in ("学员甲", "stuInfoId", "classScheduleId", "9123456", "stuDocId"):
             self.assertNotIn(private, json.dumps(data, ensure_ascii=False))
+
+    def test_personal_counts_follow_schedule_id_and_survive_slot_cache(self):
+        def snapshot(client):
+            return schedule_snapshot(client, (11, 7), "2026-12-19", date(2026, 12, 20), full=True)
+
+        client = self.full_client()
+        responses = list(client.post_read.side_effect)
+        responses[4]["list"][0]["bookedNum"] = 9
+        client.post_read.side_effect = responses
+        first = snapshot(client)
+        self.assertEqual(first["schedule"][0]["booked"], 9)
+        self.assertEqual(first["timetable"][0]["booked"], 2)
+        cached = self.full_client()
+        cached.slot_cache = first
+        second = snapshot(cached)
+        self.assertEqual(cached.post_read.call_count, 1)
+        self.assertEqual(second["schedule"], first["schedule"])
+        self.assertEqual(second["timetableAsOf"], first["timetableAsOf"])
+
+        changed = self.full_client()
+        changed.slot_cache = first
+        changed.checked_courses[0]["classTheme"] = "三圆"
+        self.assertEqual(snapshot(changed)["schedule"][0]["booked"], 2)
+
+        missing = self.full_client()
+        missing.post_read.side_effect = [responses[0], {"isOpenBookClass": False}]
+        row = snapshot(missing)["schedule"][0]
+        self.assertNotIn("booked", row)
+        self.assertNotIn("capacity", row)
 
     def test_deduction_does_not_imply_attendance(self):
         data = schedule_snapshot(self.full_client("请假"), (11, 7), "2026-12-19", date(2026, 12, 20), full=True)

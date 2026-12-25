@@ -294,7 +294,7 @@ def studio_row(item, day, student):
                              classroom=item.get("classRoomName"), studentName=student), day)
 
 
-def studio_timetable(client, days, student_id, student, booked):
+def studio_timetable(client, days, student_id, student, personal_by_id):
     if not client.post_read("/sphcapi/Org/GetOrgIndexIcon", {}).get("isOpenBookClass"):
         return [], timestamp()
     bindings = client.post_read("/sphcapi/Parent/GetCurrentOrgBindStuInfo", {})
@@ -320,7 +320,10 @@ def studio_timetable(client, days, student_id, student, booked):
                 if not key or key in seen:
                     raise ProbeFailure("course_schema_invalid")
                 seen.add(key)
-                if key in booked:
+                if key in personal_by_id:
+                    count, capacity = item.get("bookedNum"), item.get("fullNum")
+                    if type(count) is int and count >= 0 and type(capacity) is int and capacity > 0:
+                        personal_by_id[key].update(booked=count, capacity=capacity)
                     continue
                 pending.append((key, studio_row(item, day, student), item["fullNum"], item["bookedNum"]))
             if index * 20 >= data["totalCount"]:
@@ -352,6 +355,18 @@ def studio_timetable(client, days, student_id, student, booked):
     return slots, collected_at
 
 
+def cached_schedule_matches(cached, schedule):
+    previous = cached.get("schedule") if isinstance(cached, dict) else None
+    if not isinstance(previous, list) or len(previous) != len(schedule):
+        return False
+    for old, row in zip(previous, schedule):
+        if old == row:
+            continue
+        if not valid_saved_slot(old) or old != dict(row, booked=old["booked"], capacity=old["capacity"]):
+            return False
+    return True
+
+
 def enrich_snapshot(client, days, courses, check_day, identity):
     # stuInfoId identifies the learner. stuDocId is specific to an enrollment.
     anchor = client.checked_courses[0]
@@ -361,7 +376,7 @@ def enrich_snapshot(client, days, courses, check_day, identity):
     packages, history, docs = read_packages(client, student)
     if str(anchor["stuDocId"]) not in docs:
         raise ProbeFailure("identity_changed")
-    schedule, records, booked = [], [], set()
+    schedule, records, personal_by_id = [], [], {}
     by_day = {}
     for day in sorted({r['date'] for _, r in history} - set(days)):
         past = client.checked_courses if day == check_day else client.courses(day, identity)
@@ -379,19 +394,20 @@ def enrich_snapshot(client, days, courses, check_day, identity):
         by_day.setdefault((day, doc), []).append(row)
         if day in days:
             schedule.append(row)
-            booked.add(course["classScheduleId"])
+            personal_by_id[course["classScheduleId"]] = row
     for doc, record in history:
         matches = [row for row in by_day.get((record["date"], doc), []) if row["teacher"] == record["teacher"]]
         if len(matches) == 1 and sum(d == doc and r["date"] == record["date"] and r["teacher"] == record["teacher"]
                                      for d, r in history) == 1:
             record.update(matches[0])
         records.append(record)
-    # Only reuse public slots. Personal classes, attendance and credits are read every time.
+    # Venue counts share the same cache lifetime on both personal and other slots.
     cached = getattr(client, "slot_cache", None)
-    if isinstance(cached, dict) and cached.get("schedule") == schedule:
+    if cached_schedule_matches(cached, schedule):
+        schedule = cached["schedule"]
         timetable, timetable_at = cached["timetable"], cached["timetableAsOf"]
     else:
-        timetable, timetable_at = studio_timetable(client, days, sid, student, booked)
+        timetable, timetable_at = studio_timetable(client, days, sid, student, personal_by_id)
     return {"schemaVersion": 2, "dataAsOf": timestamp(), "from": days[0], "through": days[-1],
             "schedule": schedule, "packages": packages, "records": records, "timetable": timetable,
             "timetableAsOf": timetable_at}

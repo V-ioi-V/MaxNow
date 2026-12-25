@@ -1,14 +1,19 @@
 window.MAXNOW_PROJECT_META_DATA = {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-24 10:19",
-  "version": "1.0.12.64",
-  "versionLabel": "v1.0.12.64",
-  "branch": "feature/yiruiyun-themes",
-  "commit": "f1ae320b",
+  "updatedAt": "2026-12-25 09:48",
+  "version": "1.0.12.65",
+  "versionLabel": "v1.0.12.65",
+  "branch": "bugfix/yiruiyun-booked-counts",
+  "commit": "d88c9cc6",
   "dirty": true,
   "dirtyLevel": "code",
-  "deployNote": "feature/yiruiyun-themes · commit f1ae320b · 有未提交代码改动",
+  "deployNote": "bugfix/yiruiyun-booked-counts · commit d88c9cc6 · 有未提交代码改动",
   "recentUpdates": [
+    {
+      "date": "2026-12-25",
+      "title": "怡睿韵已排课卡片显示人数",
+      "summary": "场馆课表里的「已排课」卡片同时显示报名人数和名额。个人安排与场馆列表中的同一节课只展示一次，保留原有曲目或动作。"
+    },
     {
       "date": "2026-12-24",
       "title": "怡睿韵课表显示曲目与动作",
@@ -28,11 +33,6 @@ window.MAXNOW_PROJECT_META_DATA = {
       "date": "2026-12-20",
       "title": "舞蹈训练次数和时长按自然周、自然月求平均",
       "summary": "李俊芭蕾和怡睿韵分别从首次上课统计到最近成功同步。首尾不足一周或一个月也各算一期，中间没有上课的周和月也计入。"
-    },
-    {
-      "date": "2026-12-20",
-      "title": "怡睿韵课程表直接展示全部课程",
-      "summary": "个人课程看上方「我的周安排」。下方课表去掉重复的范围切换，保留切周、课型和老师筛选。舞蹈总览仍可切换「我的安排」和「全部课程」。"
     }
   ]
 };
