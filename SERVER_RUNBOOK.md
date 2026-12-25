@@ -1,5 +1,20 @@
 # MaxNow 服务器操作说明
 
+## 2026-12-25 怡睿韵后台更新教学内容
+
+版本 `1.0.12.67`，`app.js?v=323`。在原校宝业务单元上覆盖下方旧的 oneshot 配置。按原步骤备份运行数据和固定脚本，确认校宝业务单元空闲后，校验并原子安装新版 `probe.py`。原隔离、凭据和 polkit 授权不变。将以下内容安装到 `/etc/systemd/system/maxnow-yiruiyun-sync.service.d/20-topics.conf`，root 所有，0644。
+
+```ini
+[Service]
+Type=notify
+NotifyAccess=main
+RuntimeMaxSec=55
+```
+
+- 运行 `sudo systemd-analyze verify maxnow-yiruiyun-sync.service maxnow-yiruiyun-refresh.service`，再执行 `sudo systemctl daemon-reload` 和 `sudo systemctl restart maxnow-yiruiyun-refresh.service`。小时检查无需重启。回退时在空闲期移除上述覆盖文件、恢复旧脚本和网页，再重新加载并重启刷新代理。
+- 激活期间仍有 300 秒同步上限。发布课表、人数及私有状态后发送 READY=1，代理将 active 视为主刷新完成。此后同一进程继续核对教学内容，排课编号只在内存中使用。每批最多 3 节，45 秒后不再开新批次，运行期上限 55 秒，早于下一次可刷新时间。未完成的课次在下次读取场馆列表时优先处理。明确认证失败仍阻断同代登录。
+- 验收时通过校宝刷新代理启动一次业务刷新，确认成功后即可读取课表和人数。若有待核对课次，网页每 5 秒只读一次脱敏快照，最多 12 次。核对后台完成前后仅 topicsPending、lessonTopic 和 topicCheckedAt 变化。无新定时任务、公开路径或身份字段。
+
 ## 2026-12-25 怡睿韵已排课人数
 
 - 版本 `1.0.12.66`。按 12 月 21 日步骤备份运行数据与固定脚本，原子替换 `probe.py`。沿用原有场馆列表和缓存。仅在列表缺少已排课人数时额外读取对应的 `GetClassScheduleDetail`，核对学员、排课、时间、课程名、老师与教室后提取人数。前端资源不变。

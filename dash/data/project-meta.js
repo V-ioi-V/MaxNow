@@ -1,14 +1,19 @@
 window.MAXNOW_PROJECT_META_DATA = {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-25 09:53",
-  "version": "1.0.12.66",
-  "versionLabel": "v1.0.12.66",
-  "branch": "bugfix/yiruiyun-personal-detail",
-  "commit": "d8978d36",
+  "updatedAt": "2026-12-25 15:20",
+  "version": "1.0.12.67",
+  "versionLabel": "v1.0.12.67",
+  "branch": "bugfix/yiruiyun-async-topics",
+  "commit": "5f4634c8",
   "dirty": true,
   "dirtyLevel": "code",
-  "deployNote": "bugfix/yiruiyun-personal-detail · commit d8978d36 · 有未提交代码改动",
+  "deployNote": "bugfix/yiruiyun-async-topics · commit 5f4634c8 · 有未提交代码改动",
   "recentUpdates": [
+    {
+      "date": "2026-12-25",
+      "title": "怡睿韵先更新课表和报名人数",
+      "summary": "刷新时无需等待逐节查询曲目和动作。已有内容先显示，后台查到变更后自动更新标题，保留当前周次和筛选。"
+    },
     {
       "date": "2026-12-25",
       "title": "怡睿韵已排课卡片显示人数",
@@ -28,11 +33,6 @@ window.MAXNOW_PROJECT_META_DATA = {
       "date": "2026-12-21",
       "title": "怡睿韵本周课表保留已结束课程",
       "summary": "已同步的场馆课开课后留在原时段，下课后和李俊一样置灰。页面保持打开也会按时切换状态。"
-    },
-    {
-      "date": "2026-12-20",
-      "title": "舞蹈训练次数和时长按自然周、自然月求平均",
-      "summary": "李俊芭蕾和怡睿韵分别从首次上课统计到最近成功同步。首尾不足一周或一个月也各算一期，中间没有上课的周和月也计入。"
     }
   ]
 };

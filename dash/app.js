@@ -6035,13 +6035,14 @@ let schoolPeriod = "all";
 let schoolTeacher = "";
 let schoolCourseType = "";
 let schoolTimetableTimer;
+let schoolTopicTimer;
 let schoolPlanWeek = 0;
 let schoolRefreshStart = 0;
 let schoolRefreshMessage = "";
 const DANCE_STUDIOS = { lijun: "李俊芭蕾", yiruiyun: "怡睿韵" };
 
-function assignYiruiyun(data) {
-  const valid = [1, 2].includes(data?.schemaVersion) && Number.isFinite(Date.parse(data.dataAsOf))
+function validYiruiyun(data) {
+  return [1, 2].includes(data?.schemaVersion) && Number.isFinite(Date.parse(data.dataAsOf))
     && (data.schemaVersion === 1 || (Array.isArray(data.packages) && Array.isArray(data.records)
       && Array.isArray(data.timetable) && data.records.every(r => r && typeof r.date === "string")
       && data.packages.every(p => p && typeof p.name === "string" && Number.isFinite(p.remaining) && Number.isFinite(p.total))))
@@ -6050,8 +6051,30 @@ function assignYiruiyun(data) {
       && /^\d{2}:\d{2}$/.test(row.startTime) && /^\d{2}:\d{2}$/.test(row.endTime)
       && row.endTime > row.startTime && typeof row.courseName === "string"
       && (row.lessonTopic == null || typeof row.lessonTopic === "string"));
+}
+
+function assignYiruiyun(data) {
+  const valid = validYiruiyun(data);
   yiruiyunRead = valid ? "success" : "error";
-  if (valid) yiruiyunData = data;
+  if (valid) {
+    yiruiyunData = data;
+    watchSchoolTopics();
+  }
+}
+
+function watchSchoolTopics(attempt = 0) {
+  clearTimeout(schoolTopicTimer);
+  const snapshot = yiruiyunData;
+  if (!snapshot?.topicsPending || getActiveView() !== "ballet" || attempt >= 12) return;
+  schoolTopicTimer = setTimeout(async () => {
+    if (getActiveView() !== "ballet" || snapshot !== yiruiyunData) return;
+    const next = await dataSources.yiruiyun.load({ force: true });
+    if (snapshot !== yiruiyunData) return;
+    if (!validYiruiyun(next) || next.topicsPending) return watchSchoolTopics(attempt + 1);
+    if (next.dataAsOf !== snapshot.dataAsOf || next.timetableAsOf !== snapshot.timetableAsOf) return;
+    yiruiyunData = next;
+    if (getActiveView() === "ballet" && danceStudio !== "lijun") renderDanceCalendar();
+  }, 5000);
 }
 
 function danceDates(offset = 0) {
@@ -7486,6 +7509,7 @@ function setView(view) {
   if (nextView === "cloud") requestAnimationFrame(renderCloud);
   if (nextView === "ballet") {
     requestAnimationFrame(renderBallet);
+    watchSchoolTopics();
   }
   if (nextView === "ricky") requestAnimationFrame(renderRicky);
   if (nextView === "life") requestAnimationFrame(renderLife);

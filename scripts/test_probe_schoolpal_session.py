@@ -8,7 +8,8 @@ from unittest.mock import Mock, call, patch
 
 from probe_schoolpal_session import (Client, NoRedirect, ProbeFailure, cookie_jar, run,
                                     schedule_snapshot, publish_schedule, refresh_courses,
-                                    lesson_topic, previous_slots, retain_started_slots, CST)
+                                    lesson_topic, previous_slots, retain_started_slots, CST,
+                                    pending_topics, update_topics, course_unit_state)
 
 
 class SchoolPalProbeTests(unittest.TestCase):
@@ -172,12 +173,89 @@ class SchoolPalProbeTests(unittest.TestCase):
 
     def test_topic_must_belong_to_same_student_and_slot(self):
         for changes in (dict(stuName="其他人"), dict(classScheduleId=321), dict(classTeacherName="另一位老师")):
-            with self.assertRaises(ProbeFailure):
-                schedule_snapshot(self.full_client(**changes), (11, 7), "2026-12-19", date(2026, 12, 20), full=True)
+            client = self.full_client(**changes)
+            data = schedule_snapshot(client, (11, 7), "2026-12-19", date(2026, 12, 20), full=True)
+            if "stuName" in changes:
+                with self.assertRaisesRegex(ProbeFailure, "authentication_required"):
+                    update_topics(client, client.topic_rows)
+            else:
+                update_topics(client, client.topic_rows)
+            self.assertNotIn("lessonTopic", data["timetable"][0])
+            self.assertNotIn("topicCheckedAt", data["timetable"][0])
+
+    def test_topic_cache_only_reuses_unique_matches_and_never_copies_counts(self):
+        now = datetime(2026, 12, 21, 11, tzinfo=CST)
+        old = self.slot(lessonTopic="三圆", topicCheckedAt=now.isoformat())
+        row = self.slot(booked=7, capacity=10)
+        self.assertEqual(pending_topics([(1, row)], [old], now + timedelta(minutes=59)), [])
+        self.assertEqual(row, dict(old, booked=7, capacity=10))
+        fresh = self.slot()
+        self.assertEqual(pending_topics([(1, fresh)], [old], now + timedelta(hours=1)), [(1, fresh)])
+        self.assertEqual(fresh["lessonTopic"], "三圆")
+        for rows, history in [([(2, self.slot(teacher="代课"))], [old]),
+                              ([(2, self.slot())], [old, old]),
+                              ([(2, self.slot()), (3, self.slot())], [old])]:
+            self.assertEqual(pending_topics(rows, history, now), rows)
+            self.assertTrue(all("lessonTopic" not in item for _, item in rows))
+
+    def test_notify_unit_releases_refresh_only_after_ready(self):
+        for phase in ("activating", "failed", "inactive"):
+            self.assertEqual(course_unit_state(lambda: dict(ActiveState=phase)), dict(ActiveState=phase))
+        self.assertEqual(course_unit_state(lambda: dict(ActiveState="active")),
+                         dict(ActiveState="inactive", Result="success", ExecMainStatus="0"))
+
+    def test_courses_publish_before_details_and_survive_errors_or_supersession(self):
+        for result in ("success", "timeout", "auth", "replaced"):
+            with self.subTest(result=result), tempfile.TemporaryDirectory() as directory:
+                out, version, cred, state = [Path(directory) / n for n in ("courses.json", "version", "cred", "sync-state.json")]
+                version.write_text("1")
+                cred.write_text("[]")
+                client = self.full_client()
+                client.check = Mock(return_value=((11, 7), 1))
+                responses = list(client.post_read.side_effect)
+                first = []
+
+                def ready():
+                    first.append(json.loads(out.read_text()))
+                    self.assertTrue(first[0]["topicsPending"])
+                    self.assertEqual(first[0]["timetable"][0]["booked"], 2)
+                    self.assertEqual(first[0]["schedule"][0]["lessonTopic"], "站气")
+                    self.assertEqual(json.loads(state.read_text())["status"], "success")
+
+                def read(path, body):
+                    if path.endswith("GetClassScheduleDetail"):
+                        if result == "auth":
+                            raise ProbeFailure("authentication_required")
+                        if result == "timeout":
+                            raise TimeoutError()
+                        if result == "replaced":
+                            out.write_text(json.dumps({"dataAsOf": "new", "booked": 7}))
+                    return responses.pop(0)
+
+                client.post_read.side_effect = read
+                with patch("probe_schoolpal_session.datetime", wraps=datetime) as clock, \
+                        patch("probe_schoolpal_session.Client", return_value=client), \
+                        patch("probe_schoolpal_session.notify_courses_ready", side_effect=ready):
+                    clock.now.return_value = datetime(2026, 12, 20, 9, tzinfo=CST)
+                    refresh_courses(cred, "2026-12-19", out, version)
+                self.assertNotIn("lessonTopic", first[0]["timetable"][0])
+                final = json.loads(out.read_text())
+                self.assertEqual(json.loads(state.read_text())["status"], "auth" if result == "auth" else "success")
+                if result == "replaced":
+                    self.assertEqual(final, {"dataAsOf": "new", "booked": 7})
+                    continue
+                first[0].pop("topicsPending")
+                if result == "success":
+                    self.assertEqual(final["timetable"][0].pop("lessonTopic"), "三圆")
+                    final["timetable"][0].pop("topicCheckedAt")
+                self.assertEqual(first[0], final)
 
     def test_readonly_full_sync_matches_attendance_and_excludes_personal_duplicates(self):
         client = self.full_client()
         data = schedule_snapshot(client, (11, 7), "2026-12-19", date(2026, 12, 20), full=True)
+        self.assertEqual(client.post_read.call_count, 5)
+        self.assertNotIn("lessonTopic", data["timetable"][0])
+        update_topics(client, client.topic_rows)
         client.post_read.assert_called_with("/sphcapi/Class/GetClassScheduleDetail",
                                             {"stuInfoId": 100, "classScheduleId": 322})
         self.assertEqual(data["schedule"][0]["lessonTopic"], "站气")

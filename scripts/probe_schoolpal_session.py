@@ -1,6 +1,7 @@
 """Isolated SchoolPal hourly checks and independent on-demand course reads."""
 
 import argparse
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 import http.cookiejar
@@ -9,6 +10,7 @@ import json
 import os
 from pathlib import Path
 import re
+import socket
 import time
 import urllib.parse
 import urllib.request
@@ -72,6 +74,8 @@ def cookie_jar(items):
 
 class Client:
     def __init__(self, items):
+        self.topic_rows = []
+        self.timeout = 20
         self.jar = cookie_jar(items)
         self.opener = urllib.request.build_opener(
             urllib.request.ProxyHandler({}),
@@ -87,7 +91,7 @@ class Client:
             headers={"Content-Type": "application/json", "User-Agent": USER_AGENT,
                      "Origin": "https://" + HOST, "Referer": "https://" + HOST + "/spa/"},
         )
-        with self.opener.open(request, timeout=20) as response:
+        with self.opener.open(request, timeout=self.timeout) as response:
             raw = response.read(2_000_001)
             if response.status != 200 or len(raw) > 2_000_000:
                 raise ProbeFailure("response_invalid")
@@ -294,6 +298,17 @@ def studio_row(item, day, student):
                              classroom=item.get("classRoomName"), studentName=student), day)
 
 
+def checked_detail(client, student_id, student, key, row):
+    detail = client.post_read("/sphcapi/Class/GetClassScheduleDetail",
+                              dict(stuInfoId=student_id, classScheduleId=key))
+    if detail.get("stuName", "").strip() != student:
+        raise ProbeFailure("identity_changed")
+    slot = studio_row(detail, row["date"], student)
+    if detail.get("classScheduleId") != key or any(row[k] != v for k, v in slot.items()):
+        raise ProbeFailure("course_schema_invalid")
+    return detail
+
+
 def studio_timetable(client, days, student_id, student, personal_by_id):
     def add_counts(row, source):
         count, capacity = source.get("bookedNum"), source.get("fullNum")
@@ -307,7 +322,7 @@ def studio_timetable(client, days, student_id, student, personal_by_id):
         raise ProbeFailure("identity_changed")
     flags = client.post_read("/sphcapi/Class/GetBookClassStatusbyDays",
                              dict(stuInfoId=student_id, startDate=days[0], endDate=days[-1]))
-    pending, seen = [], set()
+    slots, seen = [], set()
     for flag in flags:
         if not flag["classStatus"]:
             continue
@@ -328,7 +343,10 @@ def studio_timetable(client, days, student_id, student, personal_by_id):
                 if key in personal_by_id:
                     add_counts(personal_by_id[key], item)
                     continue
-                pending.append((key, studio_row(item, day, student), item["fullNum"], item["bookedNum"]))
+                row = studio_row(item, day, student)
+                row.update(capacity=item["fullNum"], booked=item["bookedNum"])
+                slots.append(row)
+                client.topic_rows.append((key, row))
             if index * 20 >= data["totalCount"]:
                 break
             if not data["list"]:
@@ -336,35 +354,10 @@ def studio_timetable(client, days, student_id, student, personal_by_id):
             index += 1
     collected_at = timestamp()
 
-    def checked_detail(key, row):
-        detail = client.post_read("/sphcapi/Class/GetClassScheduleDetail",
-                                  dict(stuInfoId=student_id, classScheduleId=key))
-        if detail.get("stuName", "").strip() != student:
-            raise ProbeFailure("identity_changed")
-        if detail.get("classScheduleId") != key or studio_row(detail, row["date"], student) != row:
-            raise ProbeFailure("course_schema_invalid")
-        return detail
-
     # A personal class can be absent from the bookable list. Keep its own lesson topic.
     for key, row in personal_by_id.items():
         if key and "booked" not in row:
-            slot = {k: v for k, v in row.items() if k != "lessonTopic"}
-            add_counts(row, checked_detail(key, slot))
-
-    def with_topic(entry):
-        key, row, capacity, count = entry
-        detail = checked_detail(key, row)
-        topic = lesson_topic(detail.get("theme"), student, row["courseName"])
-        if topic:
-            row["lessonTopic"] = topic
-        row.update(capacity=capacity, booked=count)
-        return row
-
-    slots = []
-    # Only submit one small batch at a time. An auth failure stops further reads.
-    with ThreadPoolExecutor(max_workers=3) as pool:
-        for offset in range(0, len(pending), 3):
-            slots.extend(pool.map(with_topic, pending[offset:offset + 3]))
+            add_counts(row, checked_detail(client, student_id, student, key, row))
     return slots, collected_at
 
 
@@ -578,6 +571,11 @@ def valid_saved_slot(row):
     labels = {"date", "startTime", "endTime", "courseName", "teacher", "venue"}
     if isinstance(row, dict) and "lessonTopic" in row:
         labels.add("lessonTopic")
+    if isinstance(row, dict) and "topicCheckedAt" in row:
+        row = row.copy()
+        stamp = row.pop("topicCheckedAt")
+        if not isinstance(stamp, str) or not re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\+08:00", stamp):
+            return False
     counts = {"durationMinutes", "booked", "capacity"}
     if (not isinstance(row, dict) or row.keys() != labels | counts
             or any(not isinstance(row[k], str) or safe_label(row[k], "") != row[k] for k in labels)
@@ -628,6 +626,75 @@ def retain_started_slots(snapshot, previous):
     current.sort(key=lambda row: (row["date"], row["startTime"], row["venue"]))
 
 
+def pending_topics(rows, history, now):
+    """Reuse only unambiguous titles, never counts. Source IDs stay in this process."""
+    def slot(row):
+        return tuple(row[k] for k in ("date", "startTime", "endTime", "venue", "courseName", "teacher"))
+
+    old = {slot(row): row for row in history}
+    before = Counter(map(slot, history))
+    current = Counter(slot(row) for _, row in rows)
+    pending = []
+    for key, row in rows:
+        signature = slot(row)
+        if before[signature] == current[signature] == 1:
+            previous = old[signature]
+            if previous.get("lessonTopic"):
+                row["lessonTopic"] = previous["lessonTopic"]
+            stamp = previous.get("topicCheckedAt")
+            if stamp and stamp <= now.isoformat():
+                row["topicCheckedAt"] = stamp
+                if stamp > (now - timedelta(hours=1)).isoformat():
+                    continue
+        pending.append((key, row))
+    # New and previously deferred classes go first on busy weeks.
+    return sorted(pending, key=lambda item: item[1].get("topicCheckedAt", ""))
+
+
+def auth_failure(error):
+    return (getattr(error, "code", None) == 401 or
+            isinstance(error, ProbeFailure) and str(error) in {
+                "identity_invalid", "identity_changed", "organization_mismatch",
+                "course_organization_mismatch", "authentication_required"})
+
+
+def update_topics(client, pending):
+    anchor = client.checked_courses[0]
+    student = anchor["studentName"].strip()
+
+    def lookup(key, row):
+        detail = checked_detail(client, anchor["stuInfoId"], student, key, row)
+        return lesson_topic(detail.get("theme"), student, row["courseName"])
+
+    # Finish before the broker's 60s cooldown expires. Unchecked rows stay eligible.
+    deadline = time.monotonic() + 45
+    client.timeout = 6
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        for offset in range(0, len(pending), 3):
+            if time.monotonic() >= deadline:
+                break
+            batch = [(row, pool.submit(lookup, key, row)) for key, row in pending[offset:offset + 3]]
+            for row, result in batch:
+                try:
+                    topic = result.result()
+                except Exception as error:
+                    if auth_failure(error):
+                        raise ProbeFailure("authentication_required") from None
+                    continue
+                if topic:
+                    row["lessonTopic"] = topic
+                else:
+                    row.pop("lessonTopic", None)
+                row["topicCheckedAt"] = timestamp()
+
+
+def notify_courses_ready():
+    address = os.environ.get("NOTIFY_SOCKET")
+    if address:
+        with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as sock:
+            sock.sendto(b"READY=1", "\0" + address[1:] if address.startswith("@") else address)
+
+
 def refresh_courses(credential, day, output, version=None):
     """Isolate the business task from the probe and gate retries on verified auth failures."""
     path = Path(output)
@@ -648,22 +715,48 @@ def refresh_courses(credential, day, output, version=None):
             retain_started_slots(data, history)
     except Exception as error:
         if version:
-            auth_error = (getattr(error, "code", None) == 401 or
-                          isinstance(error, ProbeFailure) and str(error) in {
-                              "identity_invalid", "identity_changed", "organization_mismatch",
-                              "course_organization_mismatch", "authentication_required"})
+            auth_error = auth_failure(error)
             failure = dict(generation=generation, status="auth" if auth_error else "error")
             if history and not auth_error:
                 failure["dataAsOf"] = previous["dataAsOf"]
             publish(state, failure)
         raise
+    pending = pending_topics(client.topic_rows, history, datetime.now(CST))
+    if pending:
+        data["topicsPending"] = True
     encoded = json.dumps(data, ensure_ascii=False)
     for course in client.checked_courses:
         if course["studentName"].strip() in encoded:
             raise ProbeFailure("identity_in_output")
     publish(path, data, mode=0o644)
+    success = dict(generation=generation, status="success", dataAsOf=data["dataAsOf"])
     if version:
-        publish(state, dict(generation=generation, status="success", dataAsOf=data["dataAsOf"]))
+        publish(state, success)
+    notify_courses_ready()
+    if not pending:
+        return
+
+    # systemd serializes this unit. Never publish over a replacement snapshot.
+    try:
+        update_topics(client, pending)
+        blocked = False
+    except ProbeFailure:
+        blocked = True
+    if version and (read_generation(version) != generation or json.loads(state.read_text()) != success):
+        return
+    if blocked and version:
+        publish(state, dict(generation=generation, status="auth"))
+    if json.loads(path.read_text())["dataAsOf"] == data["dataAsOf"]:
+        data.pop("topicsPending")
+        publish(path, data, mode=0o644)
+
+
+def course_unit_state(inspect):
+    # Type=notify is active only after the course snapshot is published.
+    state = inspect()
+    if state["ActiveState"] == "active":
+        return dict(state, ActiveState="inactive", Result="success", ExecMainStatus="0")
+    return state
 
 
 def serve_refresh():
@@ -674,6 +767,7 @@ def serve_refresh():
     import ballet_refresh_service as broker
     broker.UNIT = "maxnow-yiruiyun-sync.service"
     broker.PATH = "/api/yiruiyun/refresh"
+    broker.refresh = broker.Refresh(inspect=lambda: course_unit_state(broker.unit_state))
 
     class Handler(broker.Handler):
         def reply(self, code, data):
