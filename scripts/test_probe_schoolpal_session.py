@@ -221,6 +221,27 @@ class SchoolPalProbeTests(unittest.TestCase):
         self.assertNotIn("booked", row)
         self.assertNotIn("capacity", row)
 
+    def test_personal_class_missing_from_bookable_list_uses_verified_detail(self):
+        def snapshot(**changes):
+            client = self.full_client()
+            responses = list(client.post_read.side_effect)
+            detail = dict(responses[4]["list"][0], stuName="学员甲", className="体验课",
+                          classTeacherName="测试老师", classRoomName="A", theme="三圆", bookedNum=8)
+            client.post_read.side_effect = responses[:3] + [[], dict(detail, **changes)]
+            return schedule_snapshot(client, (11, 7), "2026-12-19", date(2026, 12, 20), full=True)
+
+        data = snapshot()
+        self.assertEqual(data["timetable"], [])
+        self.assertEqual([(r["booked"], r["capacity"], r["lessonTopic"]) for r in data["schedule"]],
+                         [(8, 8, "站气")])
+        for invalid in (None, True, -1, "8"):
+            row = snapshot(bookedNum=invalid)["schedule"][0]
+            self.assertNotIn("booked", row)
+            self.assertNotIn("capacity", row)
+        for changes in (dict(stuName="其他人"), dict(classRoomName="B"), dict(classScheduleId=322)):
+            with self.assertRaises(ProbeFailure):
+                snapshot(**changes)
+
     def test_deduction_does_not_imply_attendance(self):
         data = schedule_snapshot(self.full_client("请假"), (11, 7), "2026-12-19", date(2026, 12, 20), full=True)
         self.assertEqual(data["records"][0]["attendanceStatus"], "unconfirmed")

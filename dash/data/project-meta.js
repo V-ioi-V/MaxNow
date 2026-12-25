@@ -1,13 +1,13 @@
 window.MAXNOW_PROJECT_META_DATA = {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-25 09:48",
-  "version": "1.0.12.65",
-  "versionLabel": "v1.0.12.65",
-  "branch": "bugfix/yiruiyun-booked-counts",
-  "commit": "d88c9cc6",
+  "updatedAt": "2026-12-25 09:53",
+  "version": "1.0.12.66",
+  "versionLabel": "v1.0.12.66",
+  "branch": "bugfix/yiruiyun-personal-detail",
+  "commit": "d8978d36",
   "dirty": true,
   "dirtyLevel": "code",
-  "deployNote": "bugfix/yiruiyun-booked-counts · commit d88c9cc6 · 有未提交代码改动",
+  "deployNote": "bugfix/yiruiyun-personal-detail · commit d8978d36 · 有未提交代码改动",
   "recentUpdates": [
     {
       "date": "2026-12-25",

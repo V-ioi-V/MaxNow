@@ -295,6 +295,11 @@ def studio_row(item, day, student):
 
 
 def studio_timetable(client, days, student_id, student, personal_by_id):
+    def add_counts(row, source):
+        count, capacity = source.get("bookedNum"), source.get("fullNum")
+        if type(count) is int and count >= 0 and type(capacity) is int and capacity > 0:
+            row.update(booked=count, capacity=capacity)
+
     if not client.post_read("/sphcapi/Org/GetOrgIndexIcon", {}).get("isOpenBookClass"):
         return [], timestamp()
     bindings = client.post_read("/sphcapi/Parent/GetCurrentOrgBindStuInfo", {})
@@ -321,9 +326,7 @@ def studio_timetable(client, days, student_id, student, personal_by_id):
                     raise ProbeFailure("course_schema_invalid")
                 seen.add(key)
                 if key in personal_by_id:
-                    count, capacity = item.get("bookedNum"), item.get("fullNum")
-                    if type(count) is int and count >= 0 and type(capacity) is int and capacity > 0:
-                        personal_by_id[key].update(booked=count, capacity=capacity)
+                    add_counts(personal_by_id[key], item)
                     continue
                 pending.append((key, studio_row(item, day, student), item["fullNum"], item["bookedNum"]))
             if index * 20 >= data["totalCount"]:
@@ -333,14 +336,24 @@ def studio_timetable(client, days, student_id, student, personal_by_id):
             index += 1
     collected_at = timestamp()
 
-    def with_topic(entry):
-        key, row, capacity, count = entry
+    def checked_detail(key, row):
         detail = client.post_read("/sphcapi/Class/GetClassScheduleDetail",
                                   dict(stuInfoId=student_id, classScheduleId=key))
         if detail.get("stuName", "").strip() != student:
             raise ProbeFailure("identity_changed")
         if detail.get("classScheduleId") != key or studio_row(detail, row["date"], student) != row:
             raise ProbeFailure("course_schema_invalid")
+        return detail
+
+    # A personal class can be absent from the bookable list. Keep its own lesson topic.
+    for key, row in personal_by_id.items():
+        if key and "booked" not in row:
+            slot = {k: v for k, v in row.items() if k != "lessonTopic"}
+            add_counts(row, checked_detail(key, slot))
+
+    def with_topic(entry):
+        key, row, capacity, count = entry
+        detail = checked_detail(key, row)
         topic = lesson_topic(detail.get("theme"), student, row["courseName"])
         if topic:
             row["lessonTopic"] = topic
