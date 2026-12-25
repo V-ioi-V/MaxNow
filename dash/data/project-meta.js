@@ -1,14 +1,19 @@
 window.MAXNOW_PROJECT_META_DATA = {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-25 23:18",
-  "version": "1.0.12.69",
-  "versionLabel": "v1.0.12.69",
-  "branch": "feature/yiruiyun-booking",
-  "commit": "47598f55",
+  "updatedAt": "2026-12-25 23:31",
+  "version": "1.0.12.70",
+  "versionLabel": "v1.0.12.70",
+  "branch": "feature/dance-panel-parity",
+  "commit": "010e49c0",
   "dirty": true,
   "dirtyLevel": "code",
-  "deployNote": "feature/yiruiyun-booking · commit 47598f55 · 有未提交代码改动",
+  "deployNote": "feature/dance-panel-parity · commit 010e49c0 · 有未提交代码改动",
   "recentUpdates": [
+    {
+      "date": "2026-12-25",
+      "title": "对齐两家舞蹈机构的课程计划、训练记录和周安排",
+      "summary": "怡睿韵采用李俊的两组约课指标卡和三栏训练排行，点右上角可查看三条预约规则。总览每天按机构并排显示课程，同一时段上下对齐，保留撞课提示。"
+    },
     {
       "date": "2026-12-25",
       "title": "怡睿韵每周预约三节软开课",
@@ -28,11 +33,6 @@ window.MAXNOW_PROJECT_META_DATA = {
       "date": "2026-12-25",
       "title": "怡睿韵已排课卡片显示人数",
       "summary": "场馆课表里的「已排课」卡片同时显示报名人数和名额。个人安排与场馆列表中的同一节课只展示一次，保留原有曲目或动作。"
-    },
-    {
-      "date": "2026-12-24",
-      "title": "怡睿韵课表显示曲目与动作",
-      "summary": "课表和个人安排在原课名旁显示校宝提供的曲目或动作。保留原有课型筛选，未写明内容的课程只显示原名。桌面课表为长课名留出更多空间。"
     }
   ]
 };

@@ -6,8 +6,8 @@
     <title>MaxNow</title>
     <meta name="description" content="MaxNow personal dashboard maintained by OpenClaw data files." />
     <link rel="icon" type="image/png" href="./assets/maxnow-icon.png?v=1" />
-    <script src="./app.js?v=325" defer></script>
-    <link rel="stylesheet" href="./styles.css?v=336" />
+    <script src="./app.js?v=326" defer></script>
+    <link rel="stylesheet" href="./styles.css?v=337" />
   </head>
   <body>
     <div class="app-shell">
@@ -561,8 +561,13 @@
             <article class="panel ballet-course-plan-panel school-only" id="school-course-plan" aria-labelledby="school-plan-heading">
               <header class="panel-head">
                 <div><p class="eyebrow">Course Plan</p><h2 id="school-plan-heading">课程计划</h2></div>
-                <span class="status-pill" id="school-plan-count" role="status"></span>
+                <button class="status-pill" type="button" id="school-plan-count" aria-expanded="false" aria-controls="school-rules-panel" title="查看每周自动预约规则"></button>
               </header>
+              <div id="school-rules-panel" hidden>
+                <div id="school-booking-rules" aria-label="每周自动预约"></div>
+                <p class="item-copy" id="school-run-target"></p>
+                <p class="item-copy">提前一周同一时间检查，当晚 21:00、21:03 补查未提交的课程。</p>
+              </div>
               <div class="ballet-course-plan-grid">
                 <div class="ballet-course-plan-summary">
                   <section class="ballet-plan-group ballet-booking-assistant" aria-labelledby="school-assistant-title">
@@ -575,13 +580,13 @@
                         <span>累计抢到</span><strong id="school-run-total">--</strong><small>自动预约成功</small>
                       </article>
                       <article class="ballet-booking-summary-card" data-tone="ballet">
-                        <span>每周目标</span><strong id="school-run-goals">--</strong><small>周三、周六、周日</small>
+                        <span>累计候补</span><strong>—</strong><small>不支持候补</small>
                       </article>
                       <article class="ballet-booking-summary-card" data-tone="cyan">
-                        <span>平均耗时</span><strong id="school-run-average">--</strong><small id="school-run-samples">暂无执行记录</small>
+                        <span>抢课平均耗时</span><strong id="school-run-average">--</strong><small id="school-run-samples">暂无执行记录</small>
                       </article>
                       <article class="ballet-booking-summary-card" data-tone="status">
-                        <span>预约时间</span><strong>提前一周</strong><small>同一时刻及晚 9 点</small>
+                        <span>运行状态</span><strong id="school-run-state">--</strong><small id="school-run-when">等待运行数据</small>
                       </article>
                     </div>
                   </section>
@@ -591,10 +596,18 @@
                       <span class="ballet-booking-last-run-meta" id="school-run-at">暂无执行</span>
                     </header>
                     <div class="ballet-booking-result-summary" aria-label="怡睿韵最近一次执行">
-                      <article data-result="booked"><span>预约结果</span><strong id="school-run-status">--</strong><small id="school-run-note">等待首次执行</small></article>
-                      <article data-result="waitlist"><span>目标课程</span><strong id="school-run-course">--</strong><small id="school-run-teacher"></small></article>
-                      <article data-result="missed"><span>上课日期</span><strong id="school-run-date">--</strong><small id="school-run-time"></small></article>
-                      <article data-result="timing"><span>抢课耗时</span><strong id="school-run-cost">--</strong><small>含查询与核对</small></article>
+                      <article data-result="booked">
+                        <span>成功预约</span><strong id="school-run-success">--</strong><small id="school-run-note">等待首次执行</small>
+                      </article>
+                      <article data-result="waitlist">
+                        <span>候补中</span><strong>—</strong><small>不支持候补</small>
+                      </article>
+                      <article data-result="missed">
+                        <span>未抢到</span><strong id="school-run-missed">--</strong><small id="school-run-detail">暂无执行记录</small>
+                      </article>
+                      <article data-result="timing">
+                        <span>抢课耗时</span><strong id="school-run-cost">--</strong><small>含查询与核对</small>
+                      </article>
                     </div>
                   </section>
                 </div>
@@ -609,8 +622,6 @@
                     </div>
                   </header>
                   <div class="ballet-plan-week-days" id="school-plan-days"></div>
-                  <h4>每周自动预约</h4>
-                  <div id="school-booking-rules" aria-live="polite"></div>
                   <p class="item-copy" id="school-release-check" hidden></p>
                 </section>
               </div>
@@ -632,7 +643,7 @@
                 </div>
               </header>
               <div id="dance-conflicts" role="status" hidden></div>
-              <div id="dance-calendar"></div>
+              <div class="ballet-plan-week-days" id="dance-calendar" role="region" aria-label="两家机构周课表，按日期、机构和时间排列" tabindex="0"></div>
               <div id="school-timetable" class="school-only">
                 <div id="school-course-types" role="group" aria-label="按课型筛选怡睿韵课程"></div>
                 <div class="ballet-timetable-scroll" aria-label="怡睿韵课程表，横轴为日期和教室、纵轴为时间">
@@ -643,26 +654,7 @@
               <p class="school-empty school-only" id="school-timetable-empty" hidden></p>
               <p id="dance-caption"></p>
             </section>
-            <header class="panel-head school-training-head school-only">
-              <div><p class="eyebrow">Training</p><h2>训练记录</h2></div>
-              <div class="dance-select" role="group" aria-label="怡睿韵训练周期">
-                <button type="button" data-school-period="month" aria-pressed="false">本月</button>
-                <button type="button" data-school-period="year" aria-pressed="false">今年</button>
-                <button type="button" data-school-period="all" aria-pressed="true">全部</button>
-              </div>
-            </header>
             <div id="dance-details"></div>
-            <div class="ballet-training-detail-grid school-only" id="school-trends" hidden>
-              <section class="ballet-training-trend" id="school-training-classes-trend">
-                <header><div><p class="eyebrow">Class count</p><h3 id="school-classes-trend-title">上课节数趋势</h3></div></header>
-                <div class="line-chart ballet-line-chart" id="school-classes-trend-chart"></div>
-              </section>
-              <section class="ballet-training-trend" id="school-training-time-trend">
-                <header><div><p class="eyebrow">Training time</p><h3 id="school-time-trend-title">训练时间趋势</h3></div></header>
-                <div class="line-chart ballet-line-chart" id="school-time-trend-chart"></div>
-              </section>
-              <p class="ballet-trend-placeholder" id="school-trend-placeholder" hidden></p>
-            </div>
           </div>
           <div class="ballet-sync-alert" id="ballet-sync-alert" role="status" aria-live="polite" hidden>
             <span class="ballet-sync-alert-icon" aria-hidden="true">!</span>
@@ -1032,6 +1024,10 @@
               </p>
             </div>
 
+            <details class="school-only school-history" id="school-history">
+              <summary>上课与扣课明细</summary>
+              <div class="school-records"></div>
+            </details>
             <dialog class="ballet-week-dialog" id="ballet-week-dialog" aria-labelledby="ballet-week-dialog-title">
               <div class="ballet-week-dialog-shell">
                 <header class="ballet-week-dialog-head">

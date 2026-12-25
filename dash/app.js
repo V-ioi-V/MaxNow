@@ -3138,6 +3138,7 @@ function buildBalletPlanTimelineRows(days = []) {
 function renderBalletPlanWeekTimeline(container, weekDates, actualRecords, {
   rooms = BALLET_TIMETABLE_ROOMS,
   roomKey = balletTimetableRoomKey,
+  minLaneWidth = 0,
   getStatus,
 } = {}) {
   const days = weekDates.map(({ date, weekday }) => ({
@@ -3158,10 +3159,13 @@ function renderBalletPlanWeekTimeline(container, weekDates, actualRecords, {
   container.dataset.mode = "timeline";
   const roomColumns = days.flatMap((day) => {
     const hasUnknownRoom = day.records.some((record) => roomKey(record) === "unknown");
-    return rooms.map((room) =>
-      hasUnknownRoom || day.records.some((record) => roomKey(record) === room.key)
-        ? "minmax(var(--ballet-plan-active-room-width), 1fr)"
-        : "minmax(var(--ballet-plan-empty-room-width), 0.34fr)");
+    return rooms.map((room) => {
+      const matches = day.records.filter((record) => roomKey(record) === room.key);
+      if (!hasUnknownRoom && !matches.length) return "minmax(var(--ballet-plan-empty-room-width), 0.34fr)";
+      if (!minLaneWidth) return "minmax(var(--ballet-plan-active-room-width), 1fr)";
+      const lanes = layoutBalletTimetableRecords(matches).laneCount;
+      return "minmax(" + (lanes * minLaneWidth) + "px, " + lanes + "fr)";
+    });
   });
   container.style.setProperty("--ballet-plan-room-columns", roomColumns.join(" "));
   container.style.setProperty(
@@ -4067,23 +4071,23 @@ function createBalletMonthHeatmap(records, options = {}) {
   `;
 }
 
-function renderBalletTrend() {
+function renderBalletTrend(period = activeBalletPeriod, schoolTrend = null) {
   qsa("[data-ballet-period]").forEach((button) => {
-    const active = button.dataset.balletPeriod === activeBalletPeriod;
+    const active = button.dataset.balletPeriod === period;
     button.classList.toggle("is-active", active);
     button.setAttribute("aria-pressed", String(active));
   });
-  const allTime = activeBalletPeriod === "all";
+  const allTime = period === "all";
   const detail = qs("#ballet-training-detail");
   if (detail) detail.hidden = allTime;
   if (allTime) {
     ["#ballet-time-trend-chart", "#ballet-classes-trend-chart"].forEach((selector) => qs(selector)?.replaceChildren());
     return;
   }
-  renderTrainingCharts("ballet", getBalletTrend());
+  renderTrainingCharts("ballet", schoolTrend || getBalletTrend());
 }
 
-function renderTrainingCharts(studio, { entries, title, xFormatter, chartType, coverageDate, month }) {
+function renderTrainingCharts(studio, { entries, title, xFormatter, chartType, coverageDate, month, missingDuration }) {
   const sampleCount = entries.reduce((total, entry) => total + balletNumber(entry.classes), 0);
   const placeholder = qs(`#${studio}-trend-placeholder`);
   const isHeatmap = chartType === "heatmap";
@@ -4102,6 +4106,10 @@ function renderTrainingCharts(studio, { entries, title, xFormatter, chartType, c
     if (trend) trend.hidden = !showTrend;
     setText(`#${studio}-${isClasses ? "classes" : "time"}-trend-title`, chartTitle);
     if (!chart || !showTrend) return;
+    if (missingDuration && !isClasses) {
+      chart.textContent = "部分课程缺少时长，暂不计算时间趋势。";
+      return;
+    }
     const records = entries.map((entry) => ({
       ...entry,
       value: isClasses ? entry.classes : entry.minutes / 60,
@@ -4182,9 +4190,15 @@ function formatTrainingAverage(value, minimumFractionDigits = 0) {
     ? value.toLocaleString("zh-CN", { minimumFractionDigits, maximumFractionDigits: 1 }) : "—";
 }
 
-function renderBalletTrainingAverages(aggregate) {
-  const allTime = activeBalletPeriod === "all";
-  const averages = allTime ? getBalletTrainingAverages(aggregate) : null;
+function renderBalletTrainingAverages(aggregate, period, schoolRecords) {
+  const allTime = period === "all";
+  const averages = !allTime ? null : schoolRecords
+    ? trainingAveragesAt(aggregate, schoolRecords, schoolAccountTime())
+    : getBalletTrainingAverages(aggregate);
+  if (averages && aggregate.minutes == null) {
+    averages.monthlyHours = null;
+    averages.weeklyHours = null;
+  }
   qsa(".ballet-training-averages").forEach((node) => { node.hidden = !allTime; });
   const overview = qs(".ballet-training-overview");
   overview?.classList.toggle("is-all-time", allTime);
@@ -4201,7 +4215,7 @@ function renderBalletTrainingAverages(aggregate) {
 }
 
 function renderBalletManualTraining(aggregate = {}) {
-  const allTime = activeBalletPeriod === "all";
+  const allTime = danceStudio === "lijun" && activeBalletPeriod === "all";
   qsa(".ballet-training-manual").forEach((node) => { node.hidden = !allTime; });
   if (!allTime) return;
   const records = getBalletBreakdownRecords(aggregate);
@@ -4217,31 +4231,41 @@ function renderBalletManualTraining(aggregate = {}) {
 function renderBalletTraining() {
   const aggregate = getBalletSelectedAggregate();
   const breakdowns = getBalletTrainingBreakdowns(aggregate);
+  renderTrainingPanel(aggregate, breakdowns);
+}
+
+function renderTrainingPanel(aggregate, breakdowns, school = null) {
+  const period = school ? schoolPeriod : activeBalletPeriod;
+  const sort = school ? schoolDistributionSort : balletDistributionSort;
+  const middle = qs('.ballet-breakdown-section[data-distribution="levels"]');
+  const title = school ? "课程名称" : "课程级别";
+  middle.querySelector("h3").textContent = title;
+  middle.querySelector(".ballet-distribution-sort").setAttribute("aria-label", title + "排序");
   const periodLabel = {
     month: "本月",
     year: "今年",
     all: "全部",
-  }[activeBalletPeriod] || "全部";
+  }[period] || "全部";
   const classes = balletNumber(aggregate.classes);
   const minutes = balletNumber(aggregate.minutes);
   setText("#ballet-training-period", `${periodLabel}累计`);
-  setText("#ballet-training-hours", formatBalletHours(minutes));
-  setText("#ballet-training-classes", classes);
-  renderBalletTrainingAverages(aggregate);
+  setText("#ballet-training-hours", school && aggregate.minutes == null ? "—" : formatBalletHours(minutes));
+  setText("#ballet-training-classes", school && !schoolAccountTime() ? "—" : classes);
+  renderBalletTrainingAverages(aggregate, period, school?.records);
   renderBalletManualTraining(aggregate);
   [
     ["course-types", aggregate.byCourseType, "courseType", "类"],
     ["levels", breakdowns.levels, "levelDisplay", "项"],
     ["teachers", breakdowns.teachers, "teacher", "位"],
   ].forEach(([name, source, kind, unit]) => {
-    const metric = balletDistributionSort[name];
+    const metric = sort[name];
     const items = renderBalletDistribution(`#ballet-${name}`, source, kind, metric);
     setText(`#ballet-${name}-count`, `${items.length} ${unit}`);
     qsa(`[data-ballet-distribution="${name}"]`).forEach((button) => {
       button.setAttribute("aria-pressed", String(button.dataset.balletSort === metric));
     });
   });
-  renderBalletTrend();
+  renderBalletTrend(period, school?.trend);
 }
 
 function createBalletCalendarIcon(className = "") {
@@ -5508,6 +5532,13 @@ function createBalletTimetableCourse(record, mobile = false, options = {}) {
   const detailText = [balletTeacher(record) || "老师待确认", timeText].join(" · ");
   detail.textContent = record.school === "yiruiyun" && options.showCountsOnCard === false
     ? [balletTeacher(record) || "老师待确认", timeText].join("\n") : detailText;
+  if (record.overview) {
+    article.setAttribute("aria-label", [DANCE_STUDIOS[record.school], record.date, title.textContent, detailText, record.venue, status.label].filter(Boolean).join(" · "));
+    article.dataset.school = record.school;
+    article.dataset.mine = String(record.mine);
+    article.dataset.clash = String(record.clash);
+    detail.textContent = [timeText, balletTeacher(record), record.venue].filter(Boolean).join("\n");
+  }
   const counts = getBalletTimetableCounts(record);
   const showCountsOnCard = counts && options.showCountsOnCard !== false;
   if (showCountsOnCard) {
@@ -5534,6 +5565,7 @@ function createBalletTimetableCourse(record, mobile = false, options = {}) {
   }
   article.append(foot);
   const tooltipText = [
+    record.overview && DANCE_STUDIOS[record.school],
     title.textContent,
     timeText,
     balletTeacher(record),
@@ -6033,6 +6065,7 @@ let yiruiyunData = null;
 let yiruiyunRead = "pending";
 let yiruiyunRefresh = "";
 let schoolPeriod = "all";
+const schoolDistributionSort = { ...balletDistributionSort };
 let schoolTeacher = "";
 let schoolCourseType = "";
 let schoolTimetableTimer;
@@ -6294,6 +6327,26 @@ function renderSchoolTimetable(dates, week) {
   updateTimetableTeacher("school", days);
 }
 
+function positionDanceWeek(container, viewKey) {
+  const changed = container.dataset.view !== viewKey;
+  container.dataset.view = viewKey;
+  if (container.clientWidth === 0 || container.scrollWidth <= container.clientWidth) return;
+  const courses = [...container.querySelectorAll(".is-plan")];
+  const bounds = container.getBoundingClientRect();
+  const gutter = container.querySelector(".ballet-plan-week-time-corner")?.offsetWidth || 0;
+  if (!changed && courses.some(course => {
+    const rect = course.getBoundingClientRect();
+    return rect.left >= bounds.left + gutter && rect.right <= bounds.right;
+  })) return;
+  const first = courses.find(course => course.dataset.dayState !== "past") || courses[0];
+  const day = first && [...container.querySelectorAll(".ballet-plan-week-day-header")].find(header =>
+    Number(header.style.gridColumnStart) === Number(first.style.gridColumnStart)
+    || Number(header.style.gridColumnStart) + 1 === Number(first.style.gridColumnStart));
+  const target = day && day.offsetWidth <= container.clientWidth - gutter ? day : first;
+  const left = target ? target.getBoundingClientRect().left - bounds.left + container.scrollLeft - gutter - 1 : 0;
+  container.scrollLeft = container.scrollWidth - container.clientWidth < gutter ? 0 : left;
+}
+
 function renderDanceCalendar() {
   const dates = danceDates(danceWeek);
   const isSchool = danceStudio === "yiruiyun";
@@ -6355,22 +6408,25 @@ function renderDanceCalendar() {
     renderSchoolTimetable(dates, filterSchoolTimetable(week));
     return;
   }
-  const course = row => {
-    const meta = [balletTeacher(row), row.venue].filter(Boolean).map(escapeHtml).join(" · ");
-    return `<article class="dance-lesson" data-school="${row.school}" data-mine="${row.mine}" data-clash="${overlaps.has(row)}">
-      <div><b>${DANCE_STUDIOS[row.school]}</b><span>${escapeHtml(row.label)}</span></div>
-      <strong>${escapeHtml(danceCourseTitle(row))}</strong>
-      <time>${escapeHtml(row.startTime)}–${escapeHtml(row.endTime)}</time>
-      ${meta ? `<small>${meta}</small>` : ""}
-    </article>`;
-  };
-  calendar.innerHTML = dates.map((date, index) => {
-    const items = week.filter(row => row.date === date);
-    return `<section class="dance-day" data-today="${date === today}" data-empty="${!items.length}">
-      <header>${BALLET_PLAN_WEEKDAYS[index]} <time>${date.slice(5).replace("-", "/")}</time></header>
-      ${items.length ? items.map(course).join("") : '<span class="dance-empty">—</span>'}
-    </section>`;
-  }).join("");
+  const viewKey = dates[0] + (full ? "-full" : "-mine");
+  if (calendar.contains(balletTooltipCard)) hideBalletCourseTooltip();
+  calendar.replaceChildren();
+  const days = dates.map((date, index) => ({ date, weekday: BALLET_PLAN_WEEKDAYS[index] }));
+  const records = week.map(row => ({
+    ...row, overview: true, clash: overlaps.has(row), bookedCount: row.bookedCount ?? row.booked,
+  }));
+  renderBalletPlanWeekTimeline(calendar, days, records, {
+    rooms: ["lijun", "yiruiyun"].map(key => ({ key, label: DANCE_STUDIOS[key] })),
+    roomKey: row => row.school,
+    minLaneWidth: 108,
+    getStatus: row => {
+      const key = row.school === "yiruiyun" ? schoolTimetableStatus(row).key
+        : row.label === "已上课" ? "attended"
+        : row.mine ? getBalletPlanAvailability(row) : getBalletTimetableStatus(row).key;
+      return { key, label: row.label };
+    },
+  });
+  positionDanceWeek(calendar, viewKey);
 }
 
 function danceMetric(label, value, detail, tone, ratio = null) {
@@ -6428,35 +6484,53 @@ function schoolAchievements(records) {
   })));
 }
 
+function schoolTrainingGroups(records, labelFor) {
+  const groups = new Map();
+  for (const row of records) {
+    const label = labelFor(row);
+    const total = groups.get(label) || { label, classes: 0, minutes: 0 };
+    total.classes += 1;
+    const minutes = balletMinutes(row);
+    total.minutes = minutes == null || total.minutes == null ? null : total.minutes + minutes;
+    groups.set(label, total);
+  }
+  return [...groups.values()];
+}
+
 function renderSchoolRecords(completed) {
   const until = dateKeyInTimeZone();
-  const prefix = schoolPeriod === "all" ? "" : until.slice(0, schoolPeriod === "year" ? 4 : 7);
+  const monthly = schoolPeriod === "month";
+  const prefix = schoolPeriod === "all" ? "" : until.slice(0, monthly ? 7 : 4);
   const selected = completed.filter(row => row.date.startsWith(prefix));
-  qs("#school-trends").hidden = schoolPeriod === "all";
-  if (schoolPeriod !== "all") {
-    const monthly = schoolPeriod === "month";
+  const aggregate = {
+    classes: selected.length,
+    minutes: !schoolAccountTime() || selected.some(row => balletMinutes(row) == null) ? null
+      : selected.reduce((sum, row) => sum + balletMinutes(row), 0),
+  };
+  const labels = new Map(SCHOOL_COURSE_TYPES);
+  aggregate.byCourseType = schoolTrainingGroups(selected, row => labels.get(schoolTimetableCourseType(balletCourseName(row))));
+  const breakdowns = {
+    levels: schoolTrainingGroups(selected, balletCourseName),
+    teachers: schoolTrainingGroups(selected, row => balletTeacher(row) || "老师待确认"),
+  };
+  let trend = null;
+  if (prefix) {
     const entries = aggregateBalletRecords(monthly ? "day" : "month", selected);
-    renderTrainingCharts("school", {
+    trend = {
       entries: monthly ? fillBalletDays(entries, prefix) : fillBalletMonths(entries, prefix, Number(until.slice(5, 7))),
       title: monthly ? `${Number(prefix.slice(5))} 月` : `${prefix} 年`,
       chartType: monthly ? "heatmap" : "line", month: until.slice(0, 7),
+      missingDuration: aggregate.minutes == null,
       coverageDate: schoolAccountTime()?.slice(0, 10), xFormatter: r => `${Number(r.date.slice(5, 7))}月`,
-    });
+    };
   }
+  renderTrainingPanel(aggregate, breakdowns, { records: selected, trend });
   const records = (yiruiyunData?.records || []).filter(row => row.date.startsWith(prefix))
     .sort((a, b) => b.date.localeCompare(a.date));
+  const attended = new Set(selected);
   const history = records.map(row => danceDetail(`${row.date} · ${row.courseName}`,
-    [selected.includes(row) ? "已上课" : "出勤待确认", row.teacher, `消耗 ${row.consumed} 课时`].filter(Boolean).join(" · "))).join("");
-  const courses = [...new Set(selected.map(balletCourseName))].map(name => {
-    const rows = selected.filter(row => balletCourseName(row) === name);
-    return danceDetail(name, `${rows.length} 节 · ${danceDuration(rows)}`);
-  }).join("");
-  qsa("[data-school-period]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.schoolPeriod === schoolPeriod)));
-  qs("#dance-details").innerHTML = [
-    dancePanel("上课记录", "History", '<div class="school-records">' + (history || (schoolAccountTime() ? "暂无上课记录" : "等待同步")) + '</div>'),
-    dancePanel("课程分布", "Classes", danceDetail("合计", `${selected.length} 节 · ${danceDuration(selected)}`) + courses),
-    danceTeacherPanel(selected, false),
-  ].join("");
+    [attended.has(row) ? "已上课" : "出勤待确认", row.teacher, `消耗 ${row.consumed} 课时`].filter(Boolean).join(" · "))).join("");
+  qs("#school-history .school-records").innerHTML = history || (schoolAccountTime() ? "暂无上课记录" : "等待同步");
 }
 
 function renderSchoolBooking() {
@@ -6467,20 +6541,25 @@ function renderSchoolBooking() {
     ambiguous: "匹配不唯一", conflict: "排课冲突", rejected: "预约受限", auth: "登录失效",
     error: "查询失败", late: "采样超时", unknown: "待核实",
   };
-  const health = { ok: "计划中", auth: "登录待更新", error: "检查异常" }[data?.health] || "暂无数据";
+  const health = { pending: "待运行", ok: "计划中", auth: "登录待更新", error: "检查异常" }[data?.health] || "暂无数据";
   const stamp = last ? formatBalletSessionTimestamp(last.at).slice(5) : "暂无执行";
-  setText("#school-run-health", health);
+  const confirmed = ["booked", "existing"].includes(last?.status);
+  const missed = ["full", "missing", "conflict", "rejected"].includes(last?.status);
+  const status = states[last?.status] || health;
+  const state = data?.health === "ok" && last ? status : health;
+  setText("#school-run-health", state);
+  qs("#school-run-health").dataset.state = ["auth", "error"].includes(data?.health) ? "error" : confirmed ? "success" : "stale";
   setText("#school-run-total", data ? data.booked + " 节" : "--");
-  setText("#school-run-goals", data ? data.rules.length + " 节" : "--");
   setText("#school-run-average", formatBalletBookingDuration(data?.averageMs));
-  setText("#school-run-samples", data?.runs ? "共 " + data.runs + " 次检查" : "暂无执行记录");
-  setText("#school-run-at", stamp);
-  setText("#school-run-status", states[last?.status] || "--");
-  setText("#school-run-note", !last ? "等待首次执行" : last.status === "unknown" ? "请核对个人安排" : "校宝预约检查");
-  setText("#school-run-course", last?.courseName || "--");
-  setText("#school-run-teacher", last ? last.teacher + " · " + last.venue : "");
-  setText("#school-run-date", last ? last.date.slice(5).replace("-", "/") : "--");
-  setText("#school-run-time", last ? last.startTime + "–" + last.endTime : "");
+  setText("#school-run-samples", data?.runs ? "累计 " + data.runs + " 次检查" : "暂无执行记录");
+  setText("#school-run-state", state);
+  setText("#school-run-when", last ? "最近执行 " + stamp : "暂无执行记录");
+  setText("#school-run-at", last ? "1 节课程 · " + stamp : stamp);
+  setText("#school-run-success", confirmed || missed ? (last.status === "booked" ? "1 节" : "0 节") : "—");
+  setText("#school-run-note", last ? last.date.slice(5).replace("-", "/") + " " + last.courseName : "等待首次执行");
+  setText("#school-run-missed", confirmed ? "0 节" : missed ? "1 节" : "—");
+  setText("#school-run-detail", confirmed ? "无需处理" : last?.status === "unknown" ? "请核对个人安排" : last ? status : "暂无执行记录");
+  setText("#school-run-target", last ? [last.date, last.startTime + "–" + last.endTime, last.courseName, last.teacher, last.venue, status].join(" · ") : "等待首次执行");
   setText("#school-run-cost", formatBalletBookingDuration(last?.elapsedMs));
   setText("#school-cloud-booking", health + (last ? " · " + stamp + " " + states[last.status] : ""));
   const samples = ["20:59", "21:01"].map(time => {
@@ -6520,7 +6599,6 @@ function renderSchoolPlanWeek() {
     courseType: schoolTimetableCourseType(balletCourseName(row)),
   }));
   const available = yiruiyunData && dates[0] >= yiruiyunData.from && dates[6] <= yiruiyunData.through;
-  setText("#school-plan-count", available ? `${records.length} 节` : yiruiyunData ? "暂无该周数据" : danceSourceState());
   setText("#school-plan-label", getBalletPlanWeekLabel(schoolPlanWeek));
   setText("#school-plan-range", dates[0].slice(5).replace("-", "/") + "–" + dates[6].slice(5).replace("-", "/"));
   qs("#school-plan-prev").disabled = schoolPlanWeek === 0;
@@ -6533,9 +6611,7 @@ function renderSchoolPlanWeek() {
     roomKey: schoolTimetableRoomKey,
     getStatus: schoolTimetableStatus,
   });
-  const first = container.querySelector(".is-plan");
-  container.scrollLeft = first
-    ? first.getBoundingClientRect().left - container.getBoundingClientRect().left + container.scrollLeft - 64 : 0;
+  positionDanceWeek(container, dates[0]);
 }
 
 function renderSchoolDashboard() {
@@ -6548,6 +6624,7 @@ function renderSchoolDashboard() {
   const empty = text => `<p class="school-empty">${text}</p>`;
   renderSchoolMembership();
   const upcoming = danceRows("yiruiyun").filter(row => row.label !== "已上课" && balletTrainingCompletedAt(row) > Date.now());
+  setText("#school-plan-count", (yiruiyunData ? upcoming.length : "—") + " 约 · " + (schoolBooking?.rules.length ?? "—") + " 规则");
   setText("#school-upcoming-count", `${upcoming.length} 节`);
   qs("#school-upcoming").innerHTML = upcoming.map(row => danceDetail(
     `${formatBalletWeekDate(row.date)} ${row.startTime}–${row.endTime}`, [danceCourseTitle(row), row.teacher].filter(Boolean).join(" · ")
@@ -7961,6 +8038,19 @@ qsa("[data-schedule]").forEach(button => button.addEventListener("click", () => 
 }));
 qs("#dance-prev").addEventListener("click", () => { danceWeek--; renderDanceCalendar(); });
 qs("#dance-next").addEventListener("click", () => { danceWeek++; renderDanceCalendar(); });
+if (typeof ResizeObserver !== "undefined") {
+  const weekObserver = new ResizeObserver(entries => {
+    for (const { target } of entries) {
+      if (target.dataset.view) positionDanceWeek(target, target.dataset.view);
+    }
+  });
+  for (const container of qsa("#dance-calendar, #school-plan-days")) weekObserver.observe(container);
+}
+qs("#school-plan-count").addEventListener("click", event => {
+  const panel = qs("#school-rules-panel");
+  panel.hidden = !panel.hidden;
+  event.currentTarget.setAttribute("aria-expanded", String(!panel.hidden));
+});
 qs("#school-plan-prev").addEventListener("click", () => { schoolPlanWeek = 0; renderSchoolPlanWeek(); });
 qs("#school-plan-next").addEventListener("click", () => { schoolPlanWeek = 1; renderSchoolPlanWeek(); });
 qs("#school-course-types").addEventListener("click", event => {
@@ -7975,10 +8065,7 @@ qs("#dance-teacher").addEventListener("change", event => {
   timetableFocus.school.teacher = "";
   renderDanceCalendar();
 });
-qsa("[data-school-period]").forEach(button => button.addEventListener("click", () => {
-  schoolPeriod = button.dataset.schoolPeriod;
-  renderSchoolRecords(danceCompleted("yiruiyun"));
-}));
+
 
 qs("#home-ballet-card")?.addEventListener("click", () => setView("ballet"));
 qs("#home-ballet-card")?.addEventListener("keydown", (event) => {
@@ -8039,15 +8126,24 @@ qs("#life-food-options")?.addEventListener("change", () => {
 
 qsa("[data-ballet-period]").forEach((button) => {
   button.addEventListener("click", () => {
-    activeBalletPeriod = button.dataset.balletPeriod || "all";
-    renderBalletTraining();
-    });
+    const period = button.dataset.balletPeriod || "all";
+    if (danceStudio === "yiruiyun") {
+      schoolPeriod = period;
+      renderSchoolRecords(schoolAttendance());
+    } else {
+      activeBalletPeriod = period;
+      renderBalletTraining();
+    }
+  });
 });
 
 qsa("[data-ballet-sort]").forEach((button) => {
   button.addEventListener("click", () => {
-    balletDistributionSort[button.dataset.balletDistribution] = button.dataset.balletSort;
-    renderBalletTraining();
+    const school = danceStudio === "yiruiyun";
+    const sort = school ? schoolDistributionSort : balletDistributionSort;
+    sort[button.dataset.balletDistribution] = button.dataset.balletSort;
+    if (school) renderSchoolRecords(schoolAttendance());
+    else renderBalletTraining();
   });
 });
 
@@ -8185,8 +8281,8 @@ window.addEventListener("resize", () => {
     if (qs("#tokens-view")?.classList.contains("is-active")) renderTokens();
     if (qs("#ballet-view")?.classList.contains("is-active")) {
       if (danceStudio === "yiruiyun") renderSchoolRecords(danceCompleted("yiruiyun"));
-      else renderBalletTrend();
-        }
+      else if (danceStudio === "lijun") renderBalletTrend();
+    }
   }, 120);
 });
 
