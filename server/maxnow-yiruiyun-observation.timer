@@ -1,0 +1,13 @@
+[Unit]
+Description=MaxNow SchoolPal release comparison on December 26
+
+[Timer]
+Unit=maxnow-yiruiyun-booking@observe.service
+OnCalendar=2026-12-26 20:59:00 Asia/Shanghai
+OnCalendar=2026-12-26 21:01:00 Asia/Shanghai
+AccuracySec=1s
+RandomizedDelaySec=0
+Persistent=false
+
+[Install]
+WantedBy=timers.target

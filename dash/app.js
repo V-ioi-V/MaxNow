@@ -5506,7 +5506,8 @@ function createBalletTimetableCourse(record, mobile = false, options = {}) {
   detail.className = "ballet-timetable-meta-detail ballet-timetable-teacher";
   const timeText = [balletStartTime(record), balletEndTime(record)].filter(Boolean).join("–") || "时间待确认";
   const detailText = [balletTeacher(record) || "老师待确认", timeText].join(" · ");
-  detail.textContent = detailText;
+  detail.textContent = record.school === "yiruiyun" && options.showCountsOnCard === false
+    ? [balletTeacher(record) || "老师待确认", timeText].join("\n") : detailText;
   const counts = getBalletTimetableCounts(record);
   const showCountsOnCard = counts && options.showCountsOnCard !== false;
   if (showCountsOnCard) {
@@ -6037,6 +6038,7 @@ let schoolCourseType = "";
 let schoolTimetableTimer;
 let schoolBackgroundTimer;
 let schoolPlanWeek = 0;
+let schoolBooking = null;
 let schoolRefreshStart = 0;
 let schoolRefreshMessage = "";
 const DANCE_STUDIOS = { lijun: "李俊芭蕾", yiruiyun: "怡睿韵" };
@@ -6457,6 +6459,57 @@ function renderSchoolRecords(completed) {
   ].join("");
 }
 
+function renderSchoolBooking() {
+  const data = schoolBooking;
+  const last = data?.last;
+  const states = {
+    booked: "预约成功", existing: "已排课", ready: "有余位", missing: "未查到", full: "已满",
+    ambiguous: "匹配不唯一", conflict: "排课冲突", rejected: "预约受限", auth: "登录失效",
+    error: "查询失败", late: "采样超时", unknown: "待核实",
+  };
+  const health = { ok: "计划中", auth: "登录待更新", error: "检查异常" }[data?.health] || "暂无数据";
+  const stamp = last ? formatBalletSessionTimestamp(last.at).slice(5) : "暂无执行";
+  setText("#school-run-health", health);
+  setText("#school-run-total", data ? data.booked + " 节" : "--");
+  setText("#school-run-goals", data ? data.rules.length + " 节" : "--");
+  setText("#school-run-average", formatBalletBookingDuration(data?.averageMs));
+  setText("#school-run-samples", data?.runs ? "共 " + data.runs + " 次检查" : "暂无执行记录");
+  setText("#school-run-at", stamp);
+  setText("#school-run-status", states[last?.status] || "--");
+  setText("#school-run-note", !last ? "等待首次执行" : last.status === "unknown" ? "请核对个人安排" : "校宝预约检查");
+  setText("#school-run-course", last?.courseName || "--");
+  setText("#school-run-teacher", last ? last.teacher + " · " + last.venue : "");
+  setText("#school-run-date", last ? last.date.slice(5).replace("-", "/") : "--");
+  setText("#school-run-time", last ? last.startTime + "–" + last.endTime : "");
+  setText("#school-run-cost", formatBalletBookingDuration(last?.elapsedMs));
+  setText("#school-cloud-booking", health + (last ? " · " + stamp + " " + states[last.status] : ""));
+  const samples = ["20:59", "21:01"].map(time => {
+    const sample = data?.samples?.[time];
+    return time + " " + (Number.isInteger(sample?.visible)
+      ? sample.visible + " 节，软开课27 " + states[sample.status] : states[sample?.status] || "暂无记录");
+  }).join(" · ");
+  const observed = Object.keys(data?.samples || {}).length > 0;
+  setText("#school-cloud-release", observed ? samples : "");
+  qs("#school-release-check").hidden = !observed;
+  setText("#school-release-check", "1 月 2 日课表 · " + samples);
+  const rules = qs("#school-booking-rules");
+  rules.replaceChildren();
+  if (!data) rules.textContent = "暂无自动预约数据";
+  for (const rule of data?.rules || []) {
+    const card = document.createElement("article");
+    card.className = "ballet-booking-summary-card";
+    card.dataset.tone = "green";
+    const title = document.createElement("span");
+    title.textContent = BALLET_PLAN_WEEKDAYS[rule.weekday - 1] + " " + rule.startTime + "–" + rule.endTime;
+    const name = document.createElement("strong");
+    name.textContent = rule.courseName;
+    const detail = document.createElement("small");
+    detail.textContent = rule.teacher + " · " + rule.venue;
+    card.append(title, name, detail);
+    rules.append(card);
+  }
+}
+
 function renderSchoolPlanWeek() {
   const container = qs("#school-plan-days");
   if (container.contains(balletTooltipCard)) hideBalletCourseTooltip();
@@ -6486,6 +6539,7 @@ function renderSchoolPlanWeek() {
 }
 
 function renderSchoolDashboard() {
+  renderSchoolBooking();
   const dates = danceDates();
   const completed = danceCompleted("yiruiyun");
   renderTrainingSummary({weekStart: dates[0], weekEnd: dates[6]}, completed, true);
@@ -6834,6 +6888,7 @@ function renderCloudStatus(now = new Date()) {
 }
 
 function renderCloud() {
+  renderSchoolBooking();
   const automation = dashboardData.automation || {};
   const automationStatus = automation.status || copy.waiting;
   const automationHealth = getAutomationHealth(automationStatus);
@@ -7195,6 +7250,10 @@ const dataSources = {
     load: (options) => readJson(BALLET_SESSION_URL, window.MAXNOW_BALLET_SESSION_DATA || fallbackBalletSession, "ballet-session", options),
     assign: (data) => { balletSessionData = data; },
   },
+  "school-booking": {
+    load: (options) => readJson("./data/yiruiyun-booking.json", null, null, options),
+    assign: (data) => { schoolBooking = Array.isArray(data?.rules) && data.rules.length === 3 ? data : null; },
+  },
   "ballet-booking-fast": {
     load: (options) => readJson(BALLET_BOOKING_FAST_URL, window.MAXNOW_BALLET_BOOKING_FAST_DATA || fallbackBalletBookingFast, "ballet-booking-fast", options),
     assign: (data) => { balletBookingFastData = data; },
@@ -7219,8 +7278,8 @@ const dataSources = {
 
 const VIEW_DATA_SOURCES = {
   home: ["dashboard", "last30", "wiki", "market", "version", "roadmap", "ballet", "yiruiyun", "token", "openclaw"],
-  ballet: ["ballet", "ballet-session", "ballet-booking-fast", "yiruiyun"],
-  cloud: ["dashboard", "ballet", "ballet-session", "ballet-booking-fast"],
+  ballet: ["ballet", "ballet-session", "ballet-booking-fast", "yiruiyun", "school-booking"],
+  cloud: ["dashboard", "ballet", "ballet-session", "ballet-booking-fast", "school-booking"],
   tokens: ["token", "openclaw"],
   ricky: ["ricky"],
   life: ["life"],
@@ -7295,7 +7354,7 @@ function loadBalletData(options = {}) {
 
 function loadCloudData(options = {}) {
   return Promise.all([
-    loadDataSources(["dashboard", "ballet", "ballet-session", "ballet-booking-fast"], options),
+    loadDataSources(["dashboard", "ballet", "ballet-session", "ballet-booking-fast", "school-booking"], options),
     refreshCloudStatus(),
   ]);
 }
@@ -7425,7 +7484,7 @@ async function refreshYiruiyun() {
     }
     if (result.status !== "success") throw new Error("同步失败");
     await dataSourcePromises.get("yiruiyun")?.promise;
-    await loadDataSource("yiruiyun", { force: true });
+    await loadDataSources(["yiruiyun", "school-booking"], { force: true });
     if (yiruiyunRead !== "success") await loadDataSource("yiruiyun", { force: true });
     if (yiruiyunRead !== "success" || yiruiyunData?.schemaVersion !== 2) throw new Error("同步后页面读取失败");
     yiruiyunRefresh = "success";

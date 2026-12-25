@@ -6,8 +6,8 @@
     <title>MaxNow</title>
     <meta name="description" content="MaxNow personal dashboard maintained by OpenClaw data files." />
     <link rel="icon" type="image/png" href="./assets/maxnow-icon.png?v=1" />
-    <script src="./app.js?v=324" defer></script>
-    <link rel="stylesheet" href="./styles.css?v=335" />
+    <script src="./app.js?v=325" defer></script>
+    <link rel="stylesheet" href="./styles.css?v=336" />
   </head>
   <body>
     <div class="app-shell">
@@ -558,19 +558,63 @@
           <div class="ballet-sync-alert" id="school-alert" role="status" hidden></div>
           <div id="dance-dashboard">
             <div id="dance-metrics"></div>
-            <section class="panel dance-week school-only" aria-labelledby="school-plan-heading">
+            <article class="panel ballet-course-plan-panel school-only" id="school-course-plan" aria-labelledby="school-plan-heading">
               <header class="panel-head">
-                <div><p class="eyebrow">My Schedule</p><h2 id="school-plan-heading">我的周安排</h2></div>
+                <div><p class="eyebrow">Course Plan</p><h2 id="school-plan-heading">课程计划</h2></div>
                 <span class="status-pill" id="school-plan-count" role="status"></span>
-                <div class="ballet-plan-week-switcher" aria-label="切换怡睿韵个人安排周次">
-                  <button type="button" id="school-plan-prev" aria-label="个人安排上一周">‹</button>
-                  <strong id="school-plan-label">本周</strong><span aria-hidden="true">·</span>
-                  <time id="school-plan-range"></time>
-                  <button type="button" id="school-plan-next" aria-label="个人安排下一周">›</button>
-                </div>
               </header>
-              <div class="ballet-plan-week-days" id="school-plan-days"></div>
-            </section>
+              <div class="ballet-course-plan-grid">
+                <div class="ballet-course-plan-summary">
+                  <section class="ballet-plan-group ballet-booking-assistant" aria-labelledby="school-assistant-title">
+                    <header>
+                      <div><p class="eyebrow">Booking Assistant</p><h3 id="school-assistant-title">抢课助手</h3></div>
+                      <span class="status-pill" id="school-run-health">等待读取</span>
+                    </header>
+                    <div class="ballet-booking-summary" aria-label="怡睿韵抢课摘要">
+                      <article class="ballet-booking-summary-card" data-tone="green">
+                        <span>累计抢到</span><strong id="school-run-total">--</strong><small>自动预约成功</small>
+                      </article>
+                      <article class="ballet-booking-summary-card" data-tone="ballet">
+                        <span>每周目标</span><strong id="school-run-goals">--</strong><small>周三、周六、周日</small>
+                      </article>
+                      <article class="ballet-booking-summary-card" data-tone="cyan">
+                        <span>平均耗时</span><strong id="school-run-average">--</strong><small id="school-run-samples">暂无执行记录</small>
+                      </article>
+                      <article class="ballet-booking-summary-card" data-tone="status">
+                        <span>预约时间</span><strong>提前一周</strong><small>同一时刻及晚 9 点</small>
+                      </article>
+                    </div>
+                  </section>
+                  <section class="ballet-plan-group ballet-booking-last-run" aria-labelledby="school-last-title">
+                    <header>
+                      <div><p class="eyebrow">This Run</p><h3 id="school-last-title">本次约课</h3></div>
+                      <span class="ballet-booking-last-run-meta" id="school-run-at">暂无执行</span>
+                    </header>
+                    <div class="ballet-booking-result-summary" aria-label="怡睿韵最近一次执行">
+                      <article data-result="booked"><span>预约结果</span><strong id="school-run-status">--</strong><small id="school-run-note">等待首次执行</small></article>
+                      <article data-result="waitlist"><span>目标课程</span><strong id="school-run-course">--</strong><small id="school-run-teacher"></small></article>
+                      <article data-result="missed"><span>上课日期</span><strong id="school-run-date">--</strong><small id="school-run-time"></small></article>
+                      <article data-result="timing"><span>抢课耗时</span><strong id="school-run-cost">--</strong><small>含查询与核对</small></article>
+                    </div>
+                  </section>
+                </div>
+                <section class="ballet-plan-group ballet-plan-week" aria-labelledby="school-week-title">
+                  <header>
+                    <div><p class="eyebrow">Weekly Schedule</p><h3 id="school-week-title">周安排</h3></div>
+                    <div class="ballet-plan-week-switcher" aria-label="切换怡睿韵个人安排周次">
+                      <button type="button" id="school-plan-prev" aria-label="个人安排上一周">‹</button>
+                      <strong id="school-plan-label">本周</strong><span aria-hidden="true">·</span>
+                      <time id="school-plan-range"></time>
+                      <button type="button" id="school-plan-next" aria-label="个人安排下一周">›</button>
+                    </div>
+                  </header>
+                  <div class="ballet-plan-week-days" id="school-plan-days"></div>
+                  <h4>每周自动预约</h4>
+                  <div id="school-booking-rules" aria-live="polite"></div>
+                  <p class="item-copy" id="school-release-check" hidden></p>
+                </section>
+              </div>
+            </article>
             <section class="panel dance-week" aria-labelledby="dance-week-heading">
               <header class="panel-head">
                 <div><p class="eyebrow">Weekly Schedule</p><h2 id="dance-week-heading">周安排</h2></div>
@@ -1221,6 +1265,8 @@
                 <p class="ballet-session-note">登录检查随服务器启动，换登录后自动交接。检查失败后停止，原有成功次数和时长保留。</p>
                 <p class="ballet-session-note" id="school-course-health">课程同步状态待确认</p>
                 <p class="ballet-session-note">首次进入舞蹈页，或在总览、怡睿韵点击刷新时，先同步个人安排、场馆课表和报名人数。课时包、出勤、曲目和动作在后台更新。与每小时检查共用登录，不修改预约和课程卡。</p>
+                <p class="ballet-session-note">怡睿韵自动预约独立运行。周三 19:10、周六 12:00、周日 12:30 查下周同一节课，未约到且未提交的目标于当晚 21:00、21:03 补查。只约三节指定软开课。<span id="school-cloud-booking"></span></p>
+                <p class="ballet-session-note">12 月 26 日 20:59 和 21:01 各查一次 1 月 2 日课表，记录放课变化。<span id="school-cloud-release"></span></p>
                 <div class="ballet-session-evidence" aria-label="校宝检查记录">
                   <span id="schoolpal-samples">成功次数 --</span>
                   <span id="schoolpal-end">计划结束 --</span>

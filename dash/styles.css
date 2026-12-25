@@ -8812,10 +8812,28 @@ body[data-view="ballet"][data-studio="yiruiyun"] .topbar-school-status { display
 }
 #school-course-types button:focus-visible { outline: 2px solid var(--dance-jade); outline-offset: 2px; }
 #school-course-types button[aria-pressed="true"] { box-shadow: inset 0 0 0 1px var(--course-border); }
+#school-course-plan .ballet-plan-group { border-color: color-mix(in srgb, var(--dance-jade) 18%, var(--line)); }
+#school-course-plan .ballet-booking-result-summary strong { font-size: clamp(14px, 1.2vw, 18px); }
+#school-course-plan .ballet-booking-result-summary [data-result="booked"] { --result-color: var(--dance-jade); }
+#school-course-plan .ballet-plan-group > header { flex-wrap: wrap; }
+#school-course-plan h4 { margin: 18px 0 10px; font-size: 14px; }
+#school-booking-rules { display: grid; gap: 10px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#school-booking-rules .ballet-booking-summary-card { grid-template-rows: auto auto auto; min-height: 88px; }
+#school-booking-rules .ballet-booking-summary-card > strong { font-size: 15px; }
+#school-booking-rules small { overflow-wrap: anywhere; }
+#school-release-check { margin: 12px 0 0; }
+@media (max-width: 660px) {
+  #school-booking-rules { grid-template-columns: minmax(0, 1fr); }
+  #school-course-plan .ballet-plan-group { padding: 10px; }
+  #school-course-plan .ballet-booking-summary-card,
+  #school-course-plan .ballet-booking-result-summary > article { padding: 6px; }
+}
+
 #school-plan-days .ballet-plan-week-day { grid-template-rows: auto minmax(64px, auto); }
 #school-plan-days .ballet-plan-week-room[data-room="one"] { border-left-color: var(--ballet-plan-day-divider); }
 #school-plan-days .ballet-plan-week-cell[data-room="two"] { border-left-color: #f4eef1; }
 #school-plan-days[data-mode="timeline"] { --ballet-plan-minute-height: 1.28px; }
+#school-plan-days .is-plan .ballet-timetable-meta-detail { white-space: pre-line; }
 #school-plan-days .is-plan strong { font-size: 11px; }
 #school-plan-days .is-plan small, #school-plan-days .is-plan .ballet-timetable-state { font-size: 9px; }
 #dance-dashboard [data-course-type="soft_open"] { --course-fill: #ffecd4; --course-border: #b76921; }

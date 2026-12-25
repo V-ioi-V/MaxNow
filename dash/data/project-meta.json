@@ -1,14 +1,19 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-25 15:46",
-  "version": "1.0.12.68",
-  "versionLabel": "v1.0.12.68",
-  "branch": "bugfix/yiruiyun-priority-refresh",
-  "commit": "1f65b70f",
+  "updatedAt": "2026-12-25 23:18",
+  "version": "1.0.12.69",
+  "versionLabel": "v1.0.12.69",
+  "branch": "feature/yiruiyun-booking",
+  "commit": "47598f55",
   "dirty": true,
   "dirtyLevel": "code",
-  "deployNote": "bugfix/yiruiyun-priority-refresh · commit 1f65b70f · 有未提交代码改动",
+  "deployNote": "feature/yiruiyun-booking · commit 47598f55 · 有未提交代码改动",
   "recentUpdates": [
+    {
+      "date": "2026-12-25",
+      "title": "怡睿韵每周预约三节软开课",
+      "summary": "课程计划新增抢课助手、本次约课和每周三节目标。提前一周检查，晚九点补查。已排课跳过，预约提交后核对个人课表。另安排 12 月 26 日 20:59 和 21:01 只读对比下周六课程。"
+    },
     {
       "date": "2026-12-25",
       "title": "怡睿韵课时包和出勤转入后台更新",
@@ -28,11 +33,6 @@
       "date": "2026-12-24",
       "title": "怡睿韵课表显示曲目与动作",
       "summary": "课表和个人安排在原课名旁显示校宝提供的曲目或动作。保留原有课型筛选，未写明内容的课程只显示原名。桌面课表为长课名留出更多空间。"
-    },
-    {
-      "date": "2026-12-21",
-      "title": "舞蹈机构切换移到顶部栏",
-      "summary": "「总览 / 李俊芭蕾 / 怡睿韵」在顶部白栏居中，滚动课表时也能切换。窄屏在栏内另起一行，周安排的范围切换仍在原位。"
     }
   ]
 }

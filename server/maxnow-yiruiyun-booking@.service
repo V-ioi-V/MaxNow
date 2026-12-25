@@ -1,0 +1,29 @@
+[Unit]
+Description=MaxNow SchoolPal weekly course task (%i)
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=maxnow-yiruiyun-booking
+Group=maxnow-yiruiyun-booking
+StateDirectory=maxnow-yiruiyun-booking
+StateDirectoryMode=0711
+LoadCredentialEncrypted=schoolpal-session:/etc/credstore.encrypted/maxnow-schoolpal-probe.cred
+LoadCredential=sync-state:/var/lib/maxnow-yiruiyun/sync-state.json
+ExecStart=/usr/bin/python3 -IB /usr/local/lib/maxnow-yiruiyun-booking/book_yiruiyun.py %i
+TimeoutStartSec=48
+UMask=0077
+Restart=no
+StandardOutput=null
+StandardError=null
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+InaccessiblePaths=/etc/credstore.encrypted /var/www /var/lib/private /var/lib/maxnow-yiruiyun -/etc/maxnow-ballet -/etc/maxnow-auth
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+CapabilityBoundingSet=

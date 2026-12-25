@@ -1,5 +1,15 @@
 # MaxNow 服务器操作说明
 
+## 2026-12-25 怡睿韵三节软开自动预约与定点观察
+
+版本 1.0.12.69，app.js?v=325、styles.css?v=336。仅独立执行单元可以提交校宝预约。原小时观察、刷新代理和课程同步的只读限制不变。与它们共用同一份加密登录，额外访问会影响闲置观察。部署无需重启这些单元。
+
+- 对照受信提交，备份运行数据、软链和旧文件。创建同名无登录系统用户和组 maxnow-yiruiyun-booking。将 scripts/book_yiruiyun.py 和 scripts/probe_schoolpal_session.py 以 root 所有、0644 安装到 /usr/local/lib/maxnow-yiruiyun-booking/。第二个文件是复用的只读客户端。将 server/maxnow-yiruiyun-booking@.service、maxnow-yiruiyun-booking.timer、maxnow-yiruiyun-observation.timer 安装到 /etc/systemd/system/，systemd-analyze verify 后 daemon-reload。
+- 首次启动 sudo systemctl start maxnow-yiruiyun-booking@check.service。仅核对最近三节，不提交，不计入自动预约。确认状态 health=ok 和目标后，只把 /var/lib/maxnow-yiruiyun-booking/yiruiyun-booking.json 链到 dash/data/yiruiyun-booking.json，在服务器 .git/info/exclude 排除，核对匿名 401。目录 0711，状态 state.json 0600 不映射、不提交。不得删除或回退防重复提交记录。网页只读脱敏状态。
+- 启用 sudo systemctl enable --now maxnow-yiruiyun-booking.timer maxnow-yiruiyun-observation.timer，用 systemctl list-timers --all 'maxnow-yiruiyun-*' 检查下次时间。北京时间每周三 19:10、周六 12:00、周日 12:30 各看七天后同一课。未提交且未确认已有排课才在同晚 21:00 和 21:03 补查。非持久，不补跑。禁止手动触发 book 实例做验收。停用自动预约用 sudo systemctl disable --now maxnow-yiruiyun-booking.timer，已启动的操作需先只读核对实际结果。
+- 仅 2026-12-26 20:59 和 21:01 运行 observe 实例，实时检查 2027-01-02 的开放标记、列表数量、开始时间和软开课27，结果保留在 samples。两次都不提交。以实际时间为准，缺失或超时不可补造。若中间有自动预约，区分已排课导致的余位变化。到期不重复。回退时停用两只 timer，保留状态及预约，恢复原页面和旧单元。
+- 使用单元专属加密凭据与业务同步状态副本，核对登录代次、机构、固定检查日及学员绑定。改登录时先按下文更新并成功同步，再启动 check 核验。认证失败同代次停止。日期、时段、课名、老师、教室唯一匹配，个人课表无冲突、列表与详情有余位才向学员端固定 BookClass 提交一次。提交前持久化日期，回读同一排课的个人课表和详情。明确拒绝或未知结果均不重试。未知时人工核对。成功后只向本机校宝刷新代理请求更新个人课表。无候补、支付、激活或取消行为。
+
 ## 2026-12-25 怡睿韵优先刷新课表与人数
 
 版本 `1.0.12.68`，`app.js?v=324`。保留下节的 notify 配置、原代理、授权和小时检查。备份现有运行数据和固定脚本，确认业务单元空闲，校验并原子替换同一路径的 `probe.py`。无需重启或增加定时任务，回退时恢复旧脚本和前端资源。

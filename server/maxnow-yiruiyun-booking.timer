@@ -1,0 +1,15 @@
+[Unit]
+Description=MaxNow weekly SchoolPal booking windows (Beijing)
+
+[Timer]
+Unit=maxnow-yiruiyun-booking@book.service
+OnCalendar=Wed *-*-* 19:10:00 Asia/Shanghai
+OnCalendar=Sat *-*-* 12:00:00 Asia/Shanghai
+OnCalendar=Sun *-*-* 12:30:00 Asia/Shanghai
+OnCalendar=Wed,Sat,Sun *-*-* 21:00,03:00 Asia/Shanghai
+AccuracySec=1s
+RandomizedDelaySec=0
+Persistent=false
+
+[Install]
+WantedBy=timers.target
