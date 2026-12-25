@@ -1,14 +1,19 @@
 window.MAXNOW_PROJECT_META_DATA = {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-25 15:20",
-  "version": "1.0.12.67",
-  "versionLabel": "v1.0.12.67",
-  "branch": "bugfix/yiruiyun-async-topics",
-  "commit": "5f4634c8",
+  "updatedAt": "2026-12-25 15:46",
+  "version": "1.0.12.68",
+  "versionLabel": "v1.0.12.68",
+  "branch": "bugfix/yiruiyun-priority-refresh",
+  "commit": "1f65b70f",
   "dirty": true,
   "dirtyLevel": "code",
-  "deployNote": "bugfix/yiruiyun-async-topics · commit 5f4634c8 · 有未提交代码改动",
+  "deployNote": "bugfix/yiruiyun-priority-refresh · commit 1f65b70f · 有未提交代码改动",
   "recentUpdates": [
+    {
+      "date": "2026-12-25",
+      "title": "怡睿韵课时包和出勤转入后台更新",
+      "summary": "个人课表和场馆课表按日期并发读取，报名人数就绪后即可查看。课时包和出勤先展示上次结果，后台核对后自动更新余额、出勤和训练统计。"
+    },
     {
       "date": "2026-12-25",
       "title": "怡睿韵先更新课表和报名人数",
@@ -28,11 +33,6 @@ window.MAXNOW_PROJECT_META_DATA = {
       "date": "2026-12-21",
       "title": "舞蹈机构切换移到顶部栏",
       "summary": "「总览 / 李俊芭蕾 / 怡睿韵」在顶部白栏居中，滚动课表时也能切换。窄屏在栏内另起一行，周安排的范围切换仍在原位。"
-    },
-    {
-      "date": "2026-12-21",
-      "title": "怡睿韵本周课表保留已结束课程",
-      "summary": "已同步的场馆课开课后留在原时段，下课后和李俊一样置灰。页面保持打开也会按时切换状态。"
     }
   ]
 };

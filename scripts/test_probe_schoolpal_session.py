@@ -1,4 +1,8 @@
+from collections import deque
+from email.message import Message
+from http.client import HTTPResponse
 import json
+from threading import Barrier
 from datetime import date, datetime, timedelta
 from pathlib import Path
 import tempfile
@@ -9,7 +13,8 @@ from unittest.mock import Mock, call, patch
 from probe_schoolpal_session import (Client, NoRedirect, ProbeFailure, cookie_jar, run,
                                     schedule_snapshot, publish_schedule, refresh_courses,
                                     lesson_topic, previous_slots, retain_started_slots, CST,
-                                    pending_topics, update_topics, course_unit_state)
+                                    pending_topics, update_topics, course_unit_state, read_account,
+                                    parallel_reads, copy_account, HOST)
 
 
 class SchoolPalProbeTests(unittest.TestCase):
@@ -115,7 +120,8 @@ class SchoolPalProbeTests(unittest.TestCase):
                 with self.assertRaises(TimeoutError):
                     refresh()
                 self.assertEqual(out.read_bytes(), before)
-                self.assertEqual(refresh(), snapshot("2026-12-21T14:00:00+08:00", [row]))
+                self.assertEqual(refresh(), dict(snapshot("2026-12-21T14:00:00+08:00", [row]),
+                                                 packages=[], accountAsOf=None, accountStatus="error"))
                 version.write_text("2")
                 self.assertEqual(refresh()["timetable"], [])
 
@@ -166,6 +172,7 @@ class SchoolPalProbeTests(unittest.TestCase):
         classes = [dict(classScheduleId=i, className="舞蹈", classTeacherName="老师", fullNum=8, bookedNum=2,
                         periodStart="2026-12-19T12:00:00+08:00", periodEnd="2026-12-19T13:30:00+08:00")
                    for i in (321, 322)]
+        classes[0].update(className="体验课", classTeacherName="测试老师", classRoomName="A")
         client.post_read.side_effect = [flags, {"isOpenBookClass": True}, [{"stuInfoId": 100}],
                                         flags, {"totalCount": 2, "list": classes},
                                         dict({**classes[1], "stuName": "学员甲", "theme": "新开课 难度：⭐⭐三圆"}, **detail)]
@@ -204,6 +211,106 @@ class SchoolPalProbeTests(unittest.TestCase):
         self.assertEqual(course_unit_state(lambda: dict(ActiveState="active")),
                          dict(ActiveState="inactive", Result="success", ExecMainStatus="0"))
 
+    def test_business_https_reuses_connections_and_rejects_redirects_and_unauthorized(self):
+        client = self.client()
+        client.connections = deque()
+        with patch("probe_schoolpal_session.http.client.HTTPSConnection") as connect:
+            conn = connect.return_value
+            response = Mock(spec=HTTPResponse, status=200)
+            response.read.return_value = b'{"status":true,"errorCode":0,"data":[]}'
+            response.info.return_value = Message()
+            conn.getresponse.return_value.__enter__.return_value = response
+            for _ in range(2):
+                self.assertEqual(client.post_read("/sphcapi/User/GetUserInfo", {}), [])
+            connect.assert_called_once_with(HOST, timeout=20)
+            self.assertEqual(conn.request.call_count, 2)
+            self.assertIn("Cookie", conn.request.call_args.args[3])
+            response.status = 302
+            with self.assertRaisesRegex(ProbeFailure, "response_invalid"):
+                client.course_page("ClassConsumptions")
+            self.assertFalse(client.connections)
+            response.status = 401
+            with self.assertRaisesRegex(ProbeFailure, "authentication_required"):
+                client.post_read("/sphcapi/User/GetUserInfo", {})
+            self.assertEqual(conn.request.call_count, 4)
+
+    def test_parallel_reads_are_bounded_ordered_and_stop_after_auth_failure(self):
+        barrier = Barrier(3, timeout=3)
+        visited = []
+
+        def read(day):
+            visited.append(day)
+            barrier.wait()
+            if day == 3:
+                raise TimeoutError()
+            if day == 4:
+                raise ProbeFailure("identity_changed")
+            return day
+
+        result = parallel_reads(read, list(range(9)))
+        self.assertEqual([next(result) for _ in range(3)], [0, 1, 2])
+        with self.assertRaisesRegex(ProbeFailure, "identity_changed"):
+            next(result)
+        self.assertEqual(sorted(visited), list(range(6)))
+
+    def test_account_failure_keeps_verified_data_and_never_reuses_another_login(self):
+        with tempfile.TemporaryDirectory() as directory:
+            out, version, cred, state = [Path(directory) / n for n in ("courses.json", "version", "cred", "sync-state.json")]
+            cred.write_text("[]")
+            now = datetime(2026, 12, 20, 9, tzinfo=CST)
+
+            def refresh(step, failure=None, generation=1):
+                version.write_text(str(generation))
+                client = self.full_client()
+                client.check = Mock(return_value=((11, 7), 1))
+                responses = list(client.post_read.side_effect)
+                responses[4]["list"][0]["bookedNum"] = step
+                client.post_read.side_effect = responses
+                if failure:
+                    client.course_page.side_effect = failure
+                with patch("probe_schoolpal_session.Client", return_value=client), \
+                        patch("probe_schoolpal_session.datetime", wraps=datetime) as clock:
+                    clock.now.return_value = now + timedelta(minutes=10 * step)
+                    refresh_courses(cred, "2026-12-19", out, version)
+                return json.loads(out.read_text())
+
+            initial = refresh(1)
+            self.assertEqual(initial["accountStatus"], "success")
+            latest = refresh(2, TimeoutError())
+            self.assertEqual(latest["accountStatus"], "error")
+            self.assertEqual(latest["schedule"][0]["booked"], 2)
+            for field in ("accountAsOf", "packages", "records"):
+                self.assertEqual(latest[field], initial[field])
+            self.assertNotEqual(latest["dataAsOf"], initial["dataAsOf"])
+            self.assertEqual(json.loads(state.read_text())["status"], "success")
+            blocked = refresh(3, ProbeFailure("identity_changed"))
+            self.assertEqual(blocked["schedule"][0]["booked"], 3)
+            self.assertEqual(json.loads(state.read_text())["status"], "auth")
+            with self.assertRaisesRegex(ProbeFailure, "authentication_required"):
+                refresh(4)
+            reset = refresh(5, TimeoutError(), generation=2)
+            self.assertEqual((reset["records"], reset["packages"], reset["accountAsOf"]), ([], [], None))
+
+    def test_old_attendance_is_rechecked_daily_and_recent_attendance_every_time(self):
+        def account(day, previous, status):
+            client = self.full_client(status)
+            schedule_snapshot(client, (11, 7), "2026-12-19", date(2026, 12, 20), full=True)
+            with patch("probe_schoolpal_session.datetime", wraps=datetime) as clock:
+                clock.now.return_value = day
+                return read_account(client, (11, 7), "2026-12-19", previous)["records"]
+
+        now = datetime(2026, 12, 27, 10, tzinfo=CST)
+        old = account(now, [], "上课")
+        self.assertEqual(account(now + timedelta(hours=23), old, "请假"), old)
+        corrected = account(now + timedelta(days=1), old, "请假")
+        self.assertEqual(corrected[0]["attendanceStatus"], "unconfirmed")
+        recent = now - timedelta(days=5)
+        old = account(recent, [], "上课")
+        self.assertEqual(account(recent, old, "请假")[0]["attendanceStatus"], "unconfirmed")
+        account_cache = {}
+        copy_account(dict(records=[dict(old[0], studentName="private")], packages=[], dataAsOf=now.isoformat()), account_cache)
+        self.assertFalse(account_cache)
+
     def test_courses_publish_before_details_and_survive_errors_or_supersession(self):
         for result in ("success", "timeout", "auth", "replaced"):
             with self.subTest(result=result), tempfile.TemporaryDirectory() as directory:
@@ -217,6 +324,9 @@ class SchoolPalProbeTests(unittest.TestCase):
 
                 def ready():
                     first.append(json.loads(out.read_text()))
+                    client.course_page.assert_not_called()
+                    self.assertEqual(first[0]["accountStatus"], "pending")
+                    self.assertIsNone(first[0]["accountAsOf"])
                     self.assertTrue(first[0]["topicsPending"])
                     self.assertEqual(first[0]["timetable"][0]["booked"], 2)
                     self.assertEqual(first[0]["schedule"][0]["lessonTopic"], "站气")
@@ -245,6 +355,12 @@ class SchoolPalProbeTests(unittest.TestCase):
                     self.assertEqual(final, {"dataAsOf": "new", "booked": 7})
                     continue
                 first[0].pop("topicsPending")
+                self.assertEqual(final["accountStatus"], "success")
+                self.assertEqual(final["records"][0]["attendanceStatus"], "attended")
+                self.assertEqual(len(final["packages"]), 2)
+                for key in ("packages", "records", "accountStatus", "accountAsOf"):
+                    first[0].pop(key)
+                    final.pop(key)
                 if result == "success":
                     self.assertEqual(final["timetable"][0].pop("lessonTopic"), "三圆")
                     final["timetable"][0].pop("topicCheckedAt")
@@ -254,6 +370,8 @@ class SchoolPalProbeTests(unittest.TestCase):
         client = self.full_client()
         data = schedule_snapshot(client, (11, 7), "2026-12-19", date(2026, 12, 20), full=True)
         self.assertEqual(client.post_read.call_count, 5)
+        client.course_page.assert_not_called()
+        data.update(read_account(client, (11, 7), "2026-12-19", []))
         self.assertNotIn("lessonTopic", data["timetable"][0])
         update_topics(client, client.topic_rows)
         client.post_read.assert_called_with("/sphcapi/Class/GetClassScheduleDetail",
@@ -321,13 +439,17 @@ class SchoolPalProbeTests(unittest.TestCase):
                 snapshot(**changes)
 
     def test_deduction_does_not_imply_attendance(self):
-        data = schedule_snapshot(self.full_client("请假"), (11, 7), "2026-12-19", date(2026, 12, 20), full=True)
+        client = self.full_client("请假")
+        schedule_snapshot(client, (11, 7), "2026-12-19", date(2026, 12, 20), full=True)
+        data = read_account(client, (11, 7), "2026-12-19", [])
         self.assertEqual(data["records"][0]["attendanceStatus"], "unconfirmed")
         self.assertEqual(data["records"][0]["consumed"], 1)
 
     def test_unrelated_package_and_non_read_pages_rejected(self):
+        client = self.full_client(name="其他人")
+        schedule_snapshot(client, (11, 7), "2026-12-19", date(2026, 12, 20), full=True)
         with self.assertRaisesRegex(ProbeFailure, "identity_changed"):
-            schedule_snapshot(self.full_client(name="其他人"), (11, 7), "2026-12-19", date(2026, 12, 20), full=True)
+            read_account(client, (11, 7), "2026-12-19", [])
         client = self.client()
         client.opener = Mock()
         for page in ("RenewalCourse", "ClassAssess", "https://example.org"):
