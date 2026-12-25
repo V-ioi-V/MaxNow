@@ -2932,11 +2932,35 @@ function getBalletBookingSnapshotRecords() {
   );
 }
 
-function getBalletPlanActualRecords() {
+// Only join a personal record to a single slot in that studio's snapshot.
+function uniqueDanceSlots(records, keyFor) {
+  const slots = new Map();
+  for (const record of records) {
+    const key = keyFor(record);
+    if (key) slots.set(key, slots.has(key) ? null : record);
+  }
+  return slots;
+}
+
+function balletTimetableIndex() {
+  const slots = getBalletTimetableDays().flatMap(day =>
+    (Array.isArray(day.records) ? day.records : []).map(item => ({ ...item, date: day.date })));
+  return { slots, byVenue: uniqueDanceSlots(slots, balletTimetableCourseAndVenueKey) };
+}
+
+function withBalletSlotCounts(record, byVenue) {
+  const slot = byVenue.get(balletTimetableCourseAndVenueKey(record));
+  if (!slot || (balletTeacher(record) && balletTeacher(slot) && balletTeacher(record) !== balletTeacher(slot))) {
+    return record;
+  }
+  const { bookedCount, capacity, waitlistCount, bookedAvatarUrls } = slot;
+  return { ...record, bookedCount, capacity, waitlistCount, bookedAvatarUrls };
+}
+
+function getBalletPlanActualRecords({ slots, byVenue } = balletTimetableIndex()) {
   const records = [];
   const transfers = Array.isArray(balletData.transferredRecords) ? balletData.transferredRecords : [];
   const transferredKeys = new Set(transfers.map(balletTimetableCourseAndVenueKey));
-  const timetableByCourse = new Map();
   const add = (record, source) => {
     const date = balletRecordDate(record);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
@@ -2944,17 +2968,11 @@ function getBalletPlanActualRecords() {
   };
   (Array.isArray(balletData.records) ? balletData.records : []).forEach((record) => add(record, "history"));
   getBalletUpcomingRecords().forEach((record) => add(record, "upcoming"));
-  const timetableDays = Array.isArray(balletData.timetable?.days) ? balletData.timetable.days : [];
-  timetableDays.forEach((day) => {
-    (Array.isArray(day.records) ? day.records : []).forEach((record) => {
-      const course = { ...record, date: day.date };
-      const key = balletTimetableCourseAndVenueKey(course);
-      if (key) timetableByCourse.set(key, timetableByCourse.has(key) ? null : course);
-      if (["booked", "waitlist", "attended"].includes(String(record.availability || "").toLowerCase())) {
-        add(course, "timetable");
-      }
-    });
-  });
+  for (const course of slots) {
+    if (["booked", "waitlist", "attended"].includes(String(course.availability || "").toLowerCase())) {
+      add(course, "timetable");
+    }
+  }
   const lastRecords = Array.isArray(balletBookingFastData?.lastRun?.records)
     ? balletBookingFastData.lastRun.records
     : [];
@@ -2977,12 +2995,8 @@ function getBalletPlanActualRecords() {
       unique.set(key, record);
     }
   });
-  return [...unique.values(), ...transfers].map((record) => {
-    const timetable = timetableByCourse.get(balletTimetableCourseAndVenueKey(record));
-    if (!timetable || record._planSource === "timetable") return record;
-    const { bookedCount, capacity, waitlistCount, bookedAvatarUrls } = timetable;
-    return { ...record, bookedCount, capacity, waitlistCount, bookedAvatarUrls };
-  });
+  return [...unique.values(), ...transfers].map(record =>
+    record._planSource === "timetable" ? record : withBalletSlotCounts(record, byVenue));
 }
 
 function createBalletPlanWeekCourse(record = {}, options = {}) {
@@ -2995,7 +3009,7 @@ function createBalletPlanWeekCourse(record = {}, options = {}) {
         durationMinutes: record.durationMinutes || (interval ? interval.end - interval.start : undefined),
       },
       false,
-      { showCountsOnCard: false, getStatus: options.getStatus },
+      { showCountsOnCard: Boolean(record.overview), getStatus: options.getStatus },
     );
     course.classList.add("is-plan");
     course.tabIndex = 0;
@@ -3161,7 +3175,7 @@ function renderBalletPlanWeekTimeline(container, weekDates, actualRecords, {
     const hasUnknownRoom = day.records.some((record) => roomKey(record) === "unknown");
     return rooms.map((room) => {
       const matches = day.records.filter((record) => roomKey(record) === room.key);
-      if (!hasUnknownRoom && !matches.length) return "minmax(var(--ballet-plan-empty-room-width), 0.34fr)";
+      if (!hasUnknownRoom && !matches.length) return "minmax(var(--ballet-plan-empty-room-width), var(--ballet-plan-empty-flex, 0.34fr))";
       if (!minLaneWidth) return "minmax(var(--ballet-plan-active-room-width), 1fr)";
       const lanes = layoutBalletTimetableRecords(matches).laneCount;
       return "minmax(" + (lanes * minLaneWidth) + "px, " + lanes + "fr)";
@@ -5387,7 +5401,8 @@ function getBalletTimetableCounts(record = {}) {
   const bookedCount = Number(record.bookedCount);
   const capacity = Number(record.capacity);
   if (
-    !Number.isInteger(bookedCount)
+    record.bookedCount == null || String(record.bookedCount).trim() === ""
+    || !Number.isInteger(bookedCount)
     || bookedCount < 0
     || !Number.isInteger(capacity)
     || capacity <= 0
@@ -5533,11 +5548,12 @@ function createBalletTimetableCourse(record, mobile = false, options = {}) {
   detail.textContent = record.school === "yiruiyun" && options.showCountsOnCard === false
     ? [balletTeacher(record) || "老师待确认", timeText].join("\n") : detailText;
   if (record.overview) {
-    article.setAttribute("aria-label", [DANCE_STUDIOS[record.school], record.date, title.textContent, detailText, record.venue, status.label].filter(Boolean).join(" · "));
+    article.dataset.short = String(Number(record.durationMinutes) < 60);
     article.dataset.school = record.school;
     article.dataset.mine = String(record.mine);
     article.dataset.clash = String(record.clash);
-    detail.textContent = [timeText, balletTeacher(record), record.venue].filter(Boolean).join("\n");
+    const location = [balletTeacher(record), record.venue].filter(Boolean).join(" · ");
+    detail.textContent = [timeText, location].filter(Boolean).join("\n");
   }
   const counts = getBalletTimetableCounts(record);
   const showCountsOnCard = counts && options.showCountsOnCard !== false;
@@ -5546,7 +5562,7 @@ function createBalletTimetableCourse(record, mobile = false, options = {}) {
     capacity.className = "ballet-timetable-capacity";
     capacity.textContent = counts.capacity;
     meta.append(capacity);
-    if (counts.waitlist) {
+    if (counts.waitlist && !record.overview) {
       const waitlist = document.createElement("span");
       waitlist.className = "ballet-timetable-waitlist";
       waitlist.textContent = counts.waitlist;
@@ -5561,11 +5577,13 @@ function createBalletTimetableCourse(record, mobile = false, options = {}) {
   foot.append(state);
   article.append(title, detail);
   if (showCountsOnCard) {
-    article.append(meta);
+    if (record.overview) foot.append(meta);
+    else article.append(meta);
   }
   article.append(foot);
   const tooltipText = [
     record.overview && DANCE_STUDIOS[record.school],
+    record.overview && record.date,
     title.textContent,
     timeText,
     balletTeacher(record),
@@ -5573,6 +5591,7 @@ function createBalletTimetableCourse(record, mobile = false, options = {}) {
     counts?.accessible,
     status.label,
   ].filter(Boolean).join(" · ");
+  if (record.overview) article.setAttribute("aria-label", tooltipText);
   article.addEventListener("pointerenter", (event) => {
     if (event.pointerType === "mouse") {
       showBalletCourseTooltip(article, tooltipText, record, { x: event.clientX, y: event.clientY });
@@ -6157,22 +6176,22 @@ function danceRows(studio, full = false) {
         personal.set(balletPlanCourseKey(row), { ...row, school: "lijun", label, mine: true });
       }
     };
-    for (const row of balletData.manualPlans || []) add(row, "待上课");
-    for (const row of getBalletPlanActualRecords()) {
+    const index = balletTimetableIndex();
+    for (const row of balletData.manualPlans || []) add(withBalletSlotCounts(row, index.byVenue), "待上课");
+    for (const row of getBalletPlanActualRecords(index)) {
       const state = getBalletPlanRecordStatus(row);
       if (["booked", "already_booked", "waitlist", "waitlisted", "already_waitlisted"].includes(state.key)) {
         add(row, state.label);
       }
     }
-    for (const row of getBalletCompletedTrainingRecords(Date.now())) add(row, "已上课");
+    for (const row of getBalletCompletedTrainingRecords(Date.now())) {
+      add(withBalletSlotCounts(row, index.byVenue), "已上课");
+    }
     if (full) {
-      for (const day of getBalletTimetableDays()) {
-        for (const item of day.records || []) {
-          const row = { ...item, date: day.date };
-          const other = personal.get(balletPlanCourseKey(row));
-          if (other && (!row.venue || !other.venue || row.venue === other.venue)) continue;
-          rows.push({ ...row, school: "lijun", label: getBalletTimetableStatus(row).label, mine: false });
-        }
+      for (const row of index.slots) {
+        const other = personal.get(balletPlanCourseKey(row));
+        if (other && (!row.venue || !other.venue || row.venue === other.venue)) continue;
+        rows.push({ ...row, school: "lijun", label: getBalletTimetableStatus(row).label, mine: false });
       }
     }
     rows.push(...personal.values());
@@ -6181,14 +6200,18 @@ function danceRows(studio, full = false) {
     const key = row => JSON.stringify([row.date, row.startTime, row.endTime, row.courseName, row.teacher, row.venue]);
     const attended = schoolAttendance().filter(r => r.startTime && r.endTime);
     const done = new Set(attended.map(key));
-    for (const row of attended) rows.push({ ...row, school: "yiruiyun", label: "已上课", mine: true });
+    const scheduled = uniqueDanceSlots(yiruiyunData?.schedule || [], key);
+    for (const row of attended) {
+      const slot = scheduled.get(key(row));
+      rows.push({ ...slot, ...row, school: "yiruiyun", label: "已上课", mine: true });
+    }
     for (const row of yiruiyunData?.schedule || []) {
       if (!done.has(key(row))) rows.push({ ...row, school: "yiruiyun", label: "已排课", mine: true });
     }
     if (full) {
       for (const row of yiruiyunData?.timetable || []) {
         const phase = schoolTimetablePhase(row);
-        const label = phase.label || (row.capacity > 0 ? `${row.booked}/${row.capacity} 人` : "场馆排课");
+        const label = schoolTimetableStatus({ ...row, phase, bookedCount: row.booked }).label;
         rows.push({ ...row, school: "yiruiyun", phase, label, mine: false });
       }
     }
@@ -6397,8 +6420,9 @@ function renderDanceCalendar() {
   const hasTimetable = getBalletTimetableDays().some(day => dates.includes(day.date));
   const notes = [];
   if (full && danceStudio === "all") notes.push(hasTimetable ? "李俊芭蕾展示场馆课表" : "该周暂无李俊场馆课表，仅展示已知安排");
+  if (!isSchool || yiruiyunData?.timetable) notes.push("人数为已约 / 总名额");
   notes.push(!hasSchoolpal ? "怡睿韵暂无该周数据" : !yiruiyunData.timetable ? "怡睿韵仅有个人排课"
-    : full ? "怡睿韵含校宝开放的场馆课表，人数为已约 / 名额" : "仅展示个人安排，切换到「全部课程」查看场馆课表");
+    : full ? "怡睿韵含校宝开放的场馆课表" : "仅展示个人安排，切换到「全部课程」查看场馆课表");
   if (isSchool && yiruiyunData?.timetableAsOf) notes.push(`场馆课表更新 ${formatBalletSessionTimestamp(yiruiyunData.timetableAsOf).slice(5)}`);
   setText("#dance-caption", notes.join(" · "));
   const calendar = qs("#dance-calendar");
@@ -6418,7 +6442,7 @@ function renderDanceCalendar() {
   renderBalletPlanWeekTimeline(calendar, days, records, {
     rooms: ["lijun", "yiruiyun"].map(key => ({ key, label: DANCE_STUDIOS[key] })),
     roomKey: row => row.school,
-    minLaneWidth: 108,
+    minLaneWidth: 116,
     getStatus: row => {
       const key = row.school === "yiruiyun" ? schoolTimetableStatus(row).key
         : row.label === "已上课" ? "attended"

@@ -8781,7 +8781,8 @@ body[data-view="ballet"][data-studio="yiruiyun"] .topbar-school-status { display
   border-radius: 10px;
 }
 #dance-calendar[data-mode="timeline"] {
-  --ballet-plan-minute-height: 1.75px;
+  --ballet-plan-minute-height: 1.2px;
+  --ballet-plan-empty-flex: 0.8fr;
   --ballet-plan-empty-room-width: 48px;
   grid-template-rows: 42px 24px var(--ballet-plan-time-rows);
 }
@@ -8812,8 +8813,8 @@ body[data-view="ballet"][data-studio="yiruiyun"] .topbar-school-status { display
   --card-color: var(--tone);
   border: 1px solid color-mix(in srgb, var(--tone) 32%, white);
   background: white;
-  padding: 5px 6px;
-  gap: 3px;
+  padding: 3px 5px;
+  gap: 1px;
   transition: border-color 160ms ease, box-shadow 160ms ease;
 }
 #dance-calendar .is-plan[data-mine="true"] {
@@ -8822,10 +8823,42 @@ body[data-view="ballet"][data-studio="yiruiyun"] .topbar-school-status { display
 }
 #dance-calendar .is-plan:is(:hover, :focus-visible) { border-color: var(--tone); box-shadow: var(--shadow-soft); }
 #dance-calendar .is-plan[data-clash="true"] { border-color: #df922e; }
-#dance-calendar .is-plan strong { font-size: 13px; line-height: 1.2; }
-#dance-calendar .is-plan .ballet-timetable-meta-detail { font-size: 11px; line-height: 1.23; white-space: pre-line; }
-#dance-calendar .is-plan .ballet-timetable-state { min-height: 16px; font-size: 10px; padding-inline: 5px; }
+#dance-calendar .is-plan strong {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 14px;
+}
+#dance-calendar .is-plan[data-compact="true"] strong {
+  display: block;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#dance-calendar .is-plan .ballet-timetable-meta-detail {
+  font-size: 11px;
+  line-height: 12px;
+  white-space: pre;
+}
+#dance-calendar .is-plan > div {
+  flex-direction: row;
+  align-items: center;
+  gap: 2px;
+}
+#dance-calendar .is-plan .ballet-timetable-state {
+  min-height: 15px;
+  font-size: 10px;
+  padding-inline: 3px;
+}
 #dance-calendar .is-plan[data-mine="true"] .ballet-timetable-state { background: var(--tone); color: white; }
+#dance-calendar .is-plan .ballet-timetable-meta {
+  font-size: 11px;
+  line-height: 14px;
+  color: var(--text);
+}
+#dance-calendar .is-plan[data-short="true"] { padding-block: 1px; }
+#dance-calendar .is-plan[data-short="true"] .ballet-timetable-meta-detail { flex-shrink: 1; }
 #school-course-types {
   display: flex;
   flex-wrap: wrap;

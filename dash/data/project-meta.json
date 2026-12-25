@@ -1,14 +1,19 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-25 23:31",
-  "version": "1.0.12.70",
-  "versionLabel": "v1.0.12.70",
-  "branch": "feature/dance-panel-parity",
-  "commit": "010e49c0",
+  "updatedAt": "2026-12-25 23:42",
+  "version": "1.0.12.71",
+  "versionLabel": "v1.0.12.71",
+  "branch": "bugfix/dance-card-density",
+  "commit": "f8e608c2",
   "dirty": true,
   "dirtyLevel": "code",
-  "deployNote": "feature/dance-panel-parity · commit 010e49c0 · 有未提交代码改动",
+  "deployNote": "bugfix/dance-card-density · commit f8e608c2 · 有未提交代码改动",
   "recentUpdates": [
+    {
+      "date": "2026-12-25",
+      "title": "缩小舞蹈总览课卡，显示已约人数和总名额",
+      "summary": "「我的安排」和「全部课程」都在课卡底部并排显示状态和人数。缩小时间刻度和宽屏课卡宽度，老师与教室合为一行。"
+    },
     {
       "date": "2026-12-25",
       "title": "对齐两家舞蹈机构的课程计划、训练记录和周安排",
@@ -28,11 +33,6 @@
       "date": "2026-12-25",
       "title": "怡睿韵先更新课表和报名人数",
       "summary": "刷新时无需等待逐节查询曲目和动作。已有内容先显示，后台查到变更后自动更新标题，保留当前周次和筛选。"
-    },
-    {
-      "date": "2026-12-25",
-      "title": "怡睿韵已排课卡片显示人数",
-      "summary": "场馆课表里的「已排课」卡片同时显示报名人数和名额。个人安排与场馆列表中的同一节课只展示一次，保留原有曲目或动作。"
     }
   ]
 }
