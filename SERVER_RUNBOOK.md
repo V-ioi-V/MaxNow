@@ -1,5 +1,12 @@
 # MaxNow 服务器操作说明
 
+## 2026-12-26 怡睿韵取消晚间补查
+
+版本 1.0.12.74。预约定时器与脚本的 book 入口仅允许北京时间周三 19:10、周六 12:00、周日 12:30，目标为七天后的同一节课。12 月 26 日一次性放课观察已结束，保留 samples 和防重复提交记录。
+
+- 在预约单元空闲、远离三个触发时刻时，备份原定时器和固定脚本，核对受信提交。分别以 root 所有、0644 原子替换 `/usr/local/lib/maxnow-yiruiyun-booking/book_yiruiyun.py` 与 `/etc/systemd/system/maxnow-yiruiyun-booking.timer`。不替换预约单元的只读客户端。
+- 执行 `sudo systemd-analyze verify maxnow-yiruiyun-booking.timer maxnow-yiruiyun-booking@book.service`、`sudo systemctl daemon-reload`，仅重启 `maxnow-yiruiyun-booking.timer`。检查 TimersCalendar 只有三行且下一次时间正确，核对预约状态和课表未变。禁止启动 book 实例验收。异常时先停预约定时器，恢复备份并重载配置，确认已排除晚间时段后再启用。
+
 ## 2026-12-26 怡睿韵软开分类与训练记录课名
 
 版本 1.0.12.73，app.js?v=329、styles.css?v=340。仅发布静态资源和项目元数据，保留运行数据与软链。复用已同步的 lessonTopic 验收，预约、观察和同步脚本保持不变。
@@ -18,7 +25,7 @@
 
 - 对照受信提交，备份运行数据、软链和旧文件。创建同名无登录系统用户和组 maxnow-yiruiyun-booking。将 scripts/book_yiruiyun.py 和 scripts/probe_schoolpal_session.py 以 root 所有、0644 安装到 /usr/local/lib/maxnow-yiruiyun-booking/。第二个文件是复用的只读客户端。将 server/maxnow-yiruiyun-booking@.service、maxnow-yiruiyun-booking.timer、maxnow-yiruiyun-observation.timer 安装到 /etc/systemd/system/，systemd-analyze verify 后 daemon-reload。
 - 首次启动 sudo systemctl start maxnow-yiruiyun-booking@check.service。仅核对最近三节，不提交，不计入自动预约。确认状态 health=ok 和目标后，只把 /var/lib/maxnow-yiruiyun-booking/yiruiyun-booking.json 链到 dash/data/yiruiyun-booking.json，在服务器 .git/info/exclude 排除，核对匿名 401。目录 0711，状态 state.json 0600 不映射、不提交。不得删除或回退防重复提交记录。网页只读脱敏状态。
-- 启用 sudo systemctl enable --now maxnow-yiruiyun-booking.timer maxnow-yiruiyun-observation.timer，用 systemctl list-timers --all 'maxnow-yiruiyun-*' 检查下次时间。北京时间每周三 19:10、周六 12:00、周日 12:30 各看七天后同一课。未提交且未确认已有排课才在同晚 21:00 和 21:03 补查。非持久，不补跑。禁止手动触发 book 实例做验收。停用自动预约用 sudo systemctl disable --now maxnow-yiruiyun-booking.timer，已启动的操作需先只读核对实际结果。
+- 启用 sudo systemctl enable --now maxnow-yiruiyun-booking.timer，用 systemctl list-timers --all 'maxnow-yiruiyun-*' 检查下次时间。北京时间每周三 19:10、周六 12:00、周日 12:30 各看七天后同一课。非持久，不补跑。禁止手动触发 book 实例做验收。停用自动预约用 sudo systemctl disable --now maxnow-yiruiyun-booking.timer，已启动的操作需先只读核对实际结果。
 - 仅 2026-12-26 20:59 和 21:01 运行 observe 实例，实时检查 2027-01-02 的开放标记、列表数量、开始时间和软开课27，结果保留在 samples。两次都不提交。以实际时间为准，缺失或超时不可补造。若中间有自动预约，区分已排课导致的余位变化。到期不重复。回退时停用两只 timer，保留状态及预约，恢复原页面和旧单元。
 - 使用单元专属加密凭据与业务同步状态副本，核对登录代次、机构、固定检查日及学员绑定。改登录时先按下文更新并成功同步，再启动 check 核验。认证失败同代次停止。日期、时段、课名、老师、教室唯一匹配，个人课表无冲突、列表与详情有余位才向学员端固定 BookClass 提交一次。提交前持久化日期，回读同一排课的个人课表和详情。明确拒绝或未知结果均不重试。未知时人工核对。成功后只向本机校宝刷新代理请求更新个人课表。无候补、支付、激活或取消行为。
 

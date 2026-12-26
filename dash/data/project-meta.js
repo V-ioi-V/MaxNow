@@ -1,14 +1,19 @@
 window.MAXNOW_PROJECT_META_DATA = {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-26 13:56",
-  "version": "1.0.12.73",
-  "versionLabel": "v1.0.12.73",
-  "branch": "bugfix/yiruiyun-training-titles",
-  "commit": "117090d1",
+  "updatedAt": "2026-12-26 23:20",
+  "version": "1.0.12.74",
+  "versionLabel": "v1.0.12.74",
+  "branch": "bugfix/yiruiyun-booking-time",
+  "commit": "6e1390a9",
   "dirty": true,
   "dirtyLevel": "code",
-  "deployNote": "bugfix/yiruiyun-training-titles · commit 117090d1 · 有未提交代码改动",
+  "deployNote": "bugfix/yiruiyun-booking-time · commit 6e1390a9 · 有未提交代码改动",
   "recentUpdates": [
+    {
+      "date": "2026-12-26",
+      "title": "怡睿韵只在提前 7 天的开课时刻抢课",
+      "summary": "取消 21:00 和 21:03 的补查。每周三 19:10、周六 12:00、周日 12:30 各尝试预约一节指定软开课，保留已有预约与放课观察记录。"
+    },
     {
       "date": "2026-12-26",
       "title": "怡睿韵软开课型合并，训练记录显示当节动作",
@@ -28,11 +33,6 @@ window.MAXNOW_PROJECT_META_DATA = {
       "date": "2026-12-25",
       "title": "对齐两家舞蹈机构的课程计划、训练记录和周安排",
       "summary": "怡睿韵采用李俊的两组约课指标卡和三栏训练排行，点右上角可查看三条预约规则。总览每天按机构并排显示课程，同一时段上下对齐，保留撞课提示。"
-    },
-    {
-      "date": "2026-12-25",
-      "title": "怡睿韵每周预约三节软开课",
-      "summary": "课程计划新增抢课助手、本次约课和每周三节目标。提前一周检查，晚九点补查。已排课跳过，预约提交后核对个人课表。另安排 12 月 26 日 20:59 和 21:01 只读对比下周六课程。"
     }
   ]
 };

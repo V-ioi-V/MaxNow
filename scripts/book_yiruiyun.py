@@ -43,7 +43,7 @@ def due(mode, now):
         return sorted(day + timedelta(days=(w - day.weekday()) % 7 or 7) for w in RULES)
     if mode == "observe" and day.isoformat() == EXPERIMENT and hhmm in SAMPLES:
         return [day + timedelta(days=7)]
-    if mode == "book" and day.weekday() in RULES and hhmm in (RULES[day.weekday()][1], "21:00", "21:03"):
+    if mode == "book" and day.weekday() in RULES and hhmm == RULES[day.weekday()][1]:
         return [day + timedelta(days=7)]
     raise ValueError("outside schedule")
 

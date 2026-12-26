@@ -1,5 +1,6 @@
 import json
 from datetime import datetime, date
+from pathlib import Path
 import unittest
 from unittest.mock import Mock, patch
 
@@ -34,6 +35,24 @@ class WeeklyTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 b.due(mode, time)
 
+    def test_timer_only_targets_the_three_class_starts(self):
+        timer = Path(__file__).resolve().parents[1] / "server/maxnow-yiruiyun-booking.timer"
+        self.assertCountEqual(
+            [line for line in timer.read_text(encoding="utf-8").splitlines() if line.startswith("OnCalendar=")],
+            ["OnCalendar=Wed *-*-* 19:10:00 Asia/Shanghai",
+             "OnCalendar=Sat *-*-* 12:00:00 Asia/Shanghai",
+             "OnCalendar=Sun *-*-* 12:30:00 Asia/Shanghai"])
+
+    def test_evening_windows_rejected_before_connecting(self):
+        connect, save = Mock(), Mock()
+        for day in (26, 27, 30):
+            for minute in (0, 3):
+                now = self.now.replace(day=day, hour=21, minute=minute)
+                with self.subTest(now=now), self.assertRaisesRegex(ValueError, "outside schedule"):
+                    b.run("book", now, self.state, save, connect)
+        connect.assert_not_called()
+        save.assert_not_called()
+
     def test_exact_rules(self):
         self.assertEqual(b.RULES, {2: ("软开课5", "19:10", "20:10", "昊昊老师", "教室2"),
                                    5: ("软开课27", "12:00", "13:00", "若彤老师", "教室2"),
@@ -65,7 +84,7 @@ class WeeklyTest(unittest.TestCase):
         self.api.personal.return_value = [("private-slot", self.row)]
         self.run_at()
         self.api.personal.return_value = []
-        self.run_at(hour=21)
+        self.run_at()
         self.api.submit.assert_not_called()
         self.assertEqual(self.state["last"]["status"], "existing")
 
@@ -75,22 +94,26 @@ class WeeklyTest(unittest.TestCase):
         self.assertEqual(self.state["last"]["status"], "conflict")
         self.api.personal.return_value = []
         self.api.detail.return_value.update(bookedNum=9)
-        self.run_at(hour=21)
+        self.run_at()
         self.api.submit.assert_not_called()
         self.assertEqual(self.state["last"]["status"], "full")
 
-    def test_missing_then_booked_once(self):
-        self.api.available.side_effect = [(False, []), (True, [(self.item, self.row)])]
-        self.api.personal.side_effect = [[], [], [("private-slot", self.row)]]
+    def test_missing_does_not_book(self):
+        self.api.available.return_value = False, []
+        self.run_at()
+        self.assertEqual(self.state["last"]["status"], "missing")
+        self.api.submit.assert_not_called()
+
+    def test_booked_once(self):
+        self.api.personal.side_effect = [[], [("private-slot", self.row)]]
         self.api.detail.side_effect = [self.item, dict(self.item, bookStatus=True)]
         self.api.submit.return_value = "accepted"
         self.run_at()
-        self.run_at(hour=21)
-        self.run_at(hour=21, minute=3)
+        self.run_at()
         self.api.submit.assert_called_once_with("private-slot")
         self.assertEqual(self.state["booked"], 1)
         self.assertEqual(self.state["last"]["status"], "booked")
-        self.assertEqual(json.loads(self.saves[1])["closed"]["2027-01-02"], "unknown")
+        self.assertEqual(json.loads(self.saves[0])["closed"]["2027-01-02"], "unknown")
         for key in ("private-slot", "generation", "closed", "classScheduleId"):
             self.assertNotIn(key, json.dumps(b.projection(self.state)))
 
@@ -100,7 +123,7 @@ class WeeklyTest(unittest.TestCase):
             self.api.submit.reset_mock()
             self.api.submit.side_effect = [result]
             self.run_at()
-            self.run_at(hour=21)
+            self.run_at()
             self.api.submit.assert_called_once()
             self.assertIn(self.state["last"]["status"], ("unknown", "rejected"))
 
