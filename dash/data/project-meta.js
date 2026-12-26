@@ -1,14 +1,19 @@
 window.MAXNOW_PROJECT_META_DATA = {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-26 13:43",
-  "version": "1.0.12.72",
-  "versionLabel": "v1.0.12.72",
-  "branch": "bugfix/yiruiyun-attendance",
-  "commit": "9db7df7b",
+  "updatedAt": "2026-12-26 13:56",
+  "version": "1.0.12.73",
+  "versionLabel": "v1.0.12.73",
+  "branch": "bugfix/yiruiyun-training-titles",
+  "commit": "117090d1",
   "dirty": true,
   "dirtyLevel": "code",
-  "deployNote": "bugfix/yiruiyun-attendance · commit 9db7df7b · 有未提交代码改动",
+  "deployNote": "bugfix/yiruiyun-training-titles · commit 117090d1 · 有未提交代码改动",
   "recentUpdates": [
+    {
+      "date": "2026-12-26",
+      "title": "怡睿韵软开课型合并，训练记录显示当节动作",
+      "summary": "体验课、软开基本功和普通软开合并统计为「软开」，课表同步使用同一筛选和颜色。课程名称和扣课明细沿用当节课表标题，例如「基训课1 · 小踢腿」。校宝未提供教学内容时只显示原课名。"
+    },
     {
       "date": "2026-12-26",
       "title": "修复怡睿韵连堂课漏计，区分训练时长和扣课数",
@@ -28,11 +33,6 @@ window.MAXNOW_PROJECT_META_DATA = {
       "date": "2026-12-25",
       "title": "怡睿韵每周预约三节软开课",
       "summary": "课程计划新增抢课助手、本次约课和每周三节目标。提前一周检查，晚九点补查。已排课跳过，预约提交后核对个人课表。另安排 12 月 26 日 20:59 和 21:01 只读对比下周六课程。"
-    },
-    {
-      "date": "2026-12-25",
-      "title": "怡睿韵课时包和出勤转入后台更新",
-      "summary": "个人课表和场馆课表按日期并发读取，报名人数就绪后即可查看。课时包和出勤先展示上次结果，后台核对后自动更新余额、出勤和训练统计。"
     }
   ]
 };

@@ -8929,7 +8929,6 @@ body[data-view="ballet"][data-studio="yiruiyun"] .topbar-school-status { display
 #dance-dashboard [data-course-type="soft_open"] { --course-fill: #ffecd4; --course-border: #b76921; }
 #dance-dashboard [data-course-type="advanced_soft"] { --course-fill: #ffdcd8; --course-border: #c14342; }
 #dance-dashboard [data-course-type="basic_soft"] { --course-fill: #fff4be; --course-border: #aa8516; }
-#dance-dashboard [data-course-type="soft_drills"] { --course-fill: #f2e3d5; --course-border: #8e6048; }
 #dance-dashboard [data-course-type="rhythm"] { --course-fill: #d7f4ea; --course-border: #148066; }
 #dance-dashboard [data-course-type="phrase"] { --course-fill: #dcecff; --course-border: #397bc2; }
 #dance-dashboard [data-course-type="technique"] { --course-fill: #e9e1ff; --course-border: #8051c0; }

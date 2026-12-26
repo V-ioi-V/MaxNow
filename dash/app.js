@@ -6262,11 +6262,10 @@ function schoolTimetableRoomKey(record) {
   return SCHOOL_TIMETABLE_ROOMS.find(room => venue === room.label)?.key || "unknown";
 }
 
-// More specific names take priority, e.g. 软开基本功 and 芭蕾基训.
+// Match named levels before the general 软开 group, and 芭蕾 before 基训.
 const SCHOOL_COURSE_TYPES = [
   ["advanced_soft", "高级软开", /高级软开|软开高级/],
   ["basic_soft", "基础软开", /基础软开|软开基础/],
-  ["soft_drills", "软开基本功", /软开基本功/],
   ["soft_open", "软开", /软开|^体验课$/],
   ["rhythm", "身韵", /身韵/],
   ["phrase", "小舞段", /小舞段/],
@@ -6549,7 +6548,7 @@ function renderSchoolRecords(completed) {
   const labels = new Map(SCHOOL_COURSE_TYPES);
   aggregate.byCourseType = schoolTrainingGroups(selected, row => labels.get(schoolTimetableCourseType(balletCourseName(row))));
   const breakdowns = {
-    levels: schoolTrainingGroups(selected, balletCourseName),
+    levels: schoolTrainingGroups(selected, danceCourseTitle),
     teachers: schoolTrainingGroups(selected, row => balletTeacher(row) || "老师待确认"),
   };
   let trend = null;
@@ -6567,7 +6566,7 @@ function renderSchoolRecords(completed) {
   const records = (yiruiyunData?.records || []).filter(row => row.date.startsWith(prefix))
     .sort((a, b) => b.date.localeCompare(a.date));
   const attended = new Set(selected);
-  const history = records.map(row => danceDetail(`${row.date} · ${row.courseName}`,
+  const history = records.map(row => danceDetail(`${row.date} · ${danceCourseTitle(row)}`,
     [attended.has(row) ? "已上课" : "出勤待确认", row.teacher, row.durationMinutes && `${row.durationMinutes} 分钟`,
       `消耗 ${row.consumed} 课时`].filter(Boolean).join(" · "))).join("");
   qs("#school-history .school-records").innerHTML = history || (schoolAccountTime() ? "暂无上课记录" : "等待同步");
