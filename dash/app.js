@@ -5545,8 +5545,10 @@ function createBalletTimetableCourse(record, mobile = false, options = {}) {
   detail.className = "ballet-timetable-meta-detail ballet-timetable-teacher";
   const timeText = [balletStartTime(record), balletEndTime(record)].filter(Boolean).join("–") || "时间待确认";
   const detailText = [balletTeacher(record) || "老师待确认", timeText].join(" · ");
-  detail.textContent = record.school === "yiruiyun" && options.showCountsOnCard === false
-    ? [balletTeacher(record) || "老师待确认", timeText].join("\n") : detailText;
+  const creditText = schoolCreditText(record);
+  const showCredits = creditText && !record.overview && options.showCountsOnCard !== false;
+  const splitDetails = record.school === "yiruiyun" && (options.showCountsOnCard === false || (showCredits && !mobile));
+  detail.textContent = splitDetails ? [teacher || "老师待确认", timeText].join("\n") : detailText;
   if (record.overview) {
     article.dataset.short = String(Number(record.durationMinutes) < 60);
     article.dataset.school = record.school;
@@ -5580,6 +5582,12 @@ function createBalletTimetableCourse(record, mobile = false, options = {}) {
     if (record.overview) foot.append(meta);
     else article.append(meta);
   }
+  if (showCredits) {
+    const credits = document.createElement("small");
+    credits.className = "ballet-timetable-meta";
+    credits.textContent = creditText;
+    article.append(credits);
+  }
   article.append(foot);
   const tooltipText = [
     record.overview && DANCE_STUDIOS[record.school],
@@ -5589,6 +5597,7 @@ function createBalletTimetableCourse(record, mobile = false, options = {}) {
     balletTeacher(record),
     record.venue,
     counts?.accessible,
+    creditText,
     status.label,
   ].filter(Boolean).join(" · ");
   if (record.overview) article.setAttribute("aria-label", tooltipText);
@@ -6258,7 +6267,7 @@ const SCHOOL_COURSE_TYPES = [
   ["advanced_soft", "高级软开", /高级软开|软开高级/],
   ["basic_soft", "基础软开", /基础软开|软开基础/],
   ["soft_drills", "软开基本功", /软开基本功/],
-  ["soft_open", "软开", /软开/],
+  ["soft_open", "软开", /软开|^体验课$/],
   ["rhythm", "身韵", /身韵/],
   ["phrase", "小舞段", /小舞段/],
   ["technique", "技巧", /技巧|跳转翻/],
@@ -6278,6 +6287,12 @@ const SCHOOL_COURSE_TYPES = [
 function schoolTimetableCourseType(name) {
   const title = name.replace(/\s+/g, "");
   return SCHOOL_COURSE_TYPES.find(([, , pattern]) => pattern.test(title))[0];
+}
+
+function schoolCreditText(row) {
+  if (row.school !== "yiruiyun" || row.durationMinutes !== 90) return "";
+  if (Number.isFinite(row.consumed)) return `实扣 ${row.consumed} 课时`;
+  return row.mine ? "预计扣 2 课时" : "每节 2 课时";
 }
 
 function filterSchoolTimetable(week) {
@@ -6553,7 +6568,8 @@ function renderSchoolRecords(completed) {
     .sort((a, b) => b.date.localeCompare(a.date));
   const attended = new Set(selected);
   const history = records.map(row => danceDetail(`${row.date} · ${row.courseName}`,
-    [attended.has(row) ? "已上课" : "出勤待确认", row.teacher, `消耗 ${row.consumed} 课时`].filter(Boolean).join(" · "))).join("");
+    [attended.has(row) ? "已上课" : "出勤待确认", row.teacher, row.durationMinutes && `${row.durationMinutes} 分钟`,
+      `消耗 ${row.consumed} 课时`].filter(Boolean).join(" · "))).join("");
   qs("#school-history .school-records").innerHTML = history || (schoolAccountTime() ? "暂无上课记录" : "等待同步");
 }
 
@@ -6651,7 +6667,7 @@ function renderSchoolDashboard() {
   setText("#school-plan-count", (yiruiyunData ? upcoming.length : "—") + " 约 · " + (schoolBooking?.rules.length ?? "—") + " 规则");
   setText("#school-upcoming-count", `${upcoming.length} 节`);
   qs("#school-upcoming").innerHTML = upcoming.map(row => danceDetail(
-    `${formatBalletWeekDate(row.date)} ${row.startTime}–${row.endTime}`, [danceCourseTitle(row), row.teacher].filter(Boolean).join(" · ")
+    `${formatBalletWeekDate(row.date)} ${row.startTime}–${row.endTime}`, [danceCourseTitle(row), row.teacher, schoolCreditText(row)].filter(Boolean).join(" · ")
   )).join("") || empty(yiruiyunData ? "本周和下周暂无后续个人安排" : "等待同步");
   renderSchoolPlanWeek();
   renderDanceCalendar();

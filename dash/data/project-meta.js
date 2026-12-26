@@ -1,14 +1,19 @@
 window.MAXNOW_PROJECT_META_DATA = {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-25 23:42",
-  "version": "1.0.12.71",
-  "versionLabel": "v1.0.12.71",
-  "branch": "bugfix/dance-card-density",
-  "commit": "f8e608c2",
+  "updatedAt": "2026-12-26 13:43",
+  "version": "1.0.12.72",
+  "versionLabel": "v1.0.12.72",
+  "branch": "bugfix/yiruiyun-attendance",
+  "commit": "9db7df7b",
   "dirty": true,
   "dirtyLevel": "code",
-  "deployNote": "bugfix/dance-card-density · commit f8e608c2 · 有未提交代码改动",
+  "deployNote": "bugfix/yiruiyun-attendance · commit 9db7df7b · 有未提交代码改动",
   "recentUpdates": [
+    {
+      "date": "2026-12-26",
+      "title": "修复怡睿韵连堂课漏计，区分训练时长和扣课数",
+      "summary": "同一位老师的连堂课按开课时间逐节核对，确认上完后当天就能看到课名与训练时长。「体验课」归入「软开」，保留原课名。"
+    },
     {
       "date": "2026-12-25",
       "title": "缩小舞蹈总览课卡，显示已约人数和总名额",
@@ -28,11 +33,6 @@ window.MAXNOW_PROJECT_META_DATA = {
       "date": "2026-12-25",
       "title": "怡睿韵课时包和出勤转入后台更新",
       "summary": "个人课表和场馆课表按日期并发读取，报名人数就绪后即可查看。课时包和出勤先展示上次结果，后台核对后自动更新余额、出勤和训练统计。"
-    },
-    {
-      "date": "2026-12-25",
-      "title": "怡睿韵先更新课表和报名人数",
-      "summary": "刷新时无需等待逐节查询曲目和动作。已有内容先显示，后台查到变更后自动更新标题，保留当前周次和筛选。"
     }
   ]
 };

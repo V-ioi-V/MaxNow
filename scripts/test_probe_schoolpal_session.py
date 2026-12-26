@@ -14,7 +14,7 @@ from probe_schoolpal_session import (Client, NoRedirect, ProbeFailure, cookie_ja
                                     schedule_snapshot, publish_schedule, refresh_courses,
                                     lesson_topic, previous_slots, retain_started_slots, CST,
                                     pending_topics, update_topics, course_unit_state, read_account,
-                                    parallel_reads, copy_account, HOST)
+                                    parallel_reads, copy_account, attendance_records, timetable_snapshot, HOST)
 
 
 class SchoolPalProbeTests(unittest.TestCase):
@@ -290,6 +290,54 @@ class SchoolPalProbeTests(unittest.TestCase):
                 refresh(4)
             reset = refresh(5, TimeoutError(), generation=2)
             self.assertEqual((reset["records"], reset["packages"], reset["accountAsOf"]), ([], [], None))
+
+    def paired_lessons(self, times, *, historical=False, duplicate_slot=False, status="上课", previous=()):
+        client = self.full_client(status)
+        day = "2026-12-26"
+        slots = [dict(client.checked_courses[0], className=name, classScheduleId=i,
+                      timeStart=f"{day}T{start}:00+08:00", timeEnd=f"{day}T{end}:00+08:00")
+                 for i, (name, start, end) in enumerate([
+                     ("基训课1", "10:30", "12:00"), ("软开课27", "12:00", "13:00")], 1)]
+        if duplicate_slot:
+            slots.append(dict(slots[0], classScheduleId=3))
+        client.courses = Mock(return_value=slots)
+        client.post_read = Mock(return_value={"isOpenBookClass": False})
+        timetable_snapshot(client, ["2027-01-04"] if historical else [day],
+                           [] if historical else [(day, s) for s in slots])
+        history = [("12", dict(date=day, teacher="测试老师", courseName="集体课", consumed=1),
+                    dict(dateTime=stamp)) for stamp in times]
+        return attendance_records(client, (11, 7), "2026-12-19", history, {"12": "集体课"}, previous)
+
+    def test_same_teacher_double_session_uses_lesson_start_not_order_or_cost(self):
+        for historical in (False, True):
+            rows = self.paired_lessons(["12/26/2026 12:00:00", "12/26/2026 10:30:00"], historical=historical)
+            self.assertEqual([(r["courseName"], r["startTime"], r["endTime"], r["durationMinutes"]) for r in rows],
+                             [("软开课27", "12:00", "13:00", 60), ("基训课1", "10:30", "12:00", 90)])
+            for row in rows:
+                self.assertEqual(row["packageName"], "集体课")
+                self.assertEqual(row["attendanceStatus"], "attended")
+                self.assertNotIn("dateTime", row)
+                self.assertNotIn("stuDocId", row)
+        single = self.paired_lessons(["2026-12-26 10:30:00"], status="请假")[0]
+        self.assertEqual((single["courseName"], single["attendanceStatus"]), ("基训课1", "unconfirmed"))
+
+    def test_conflicting_or_ambiguous_times_cannot_assign_a_session(self):
+        start = "12/26/2026 10:30:00"
+        for times, duplicate_slot in [([start, start], False), ([start], True),
+                                      (["12/26/2026 00:00:00"], False), (["12/25/2026 10:30:00"], False),
+                                      (["12/26/2026 11:00:00"], False)]:
+            for row in self.paired_lessons(times, duplicate_slot=duplicate_slot):
+                self.assertEqual(row["courseName"], "集体课")
+                self.assertNotIn("startTime", row)
+                self.assertNotIn("durationMinutes", row)
+
+    def test_changed_lesson_time_invalidates_historical_match(self):
+        with patch("probe_schoolpal_session.datetime", wraps=datetime) as clock:
+            clock.now.return_value = datetime(2027, 1, 5, 12, tzinfo=CST)
+            old = self.paired_lessons(["12/26/2026 10:30:00"], historical=True)
+            changed = self.paired_lessons(["12/26/2026 12:00:00"], historical=True, previous=old)
+        self.assertEqual(old[0]["courseName"], "基训课1")
+        self.assertEqual(changed[0]["courseName"], "软开课27")
 
     def test_old_attendance_is_rechecked_daily_and_recent_attendance_every_time(self):
         def account(day, previous, status):

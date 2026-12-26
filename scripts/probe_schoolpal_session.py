@@ -450,6 +450,19 @@ def personal_row(course, day, anchor):
     return row
 
 
+def lesson_start(day, value):
+    """Read the local start from the lesson link. Midnight is a date-only placeholder."""
+    for fmt in ("%m/%d/%Y %H:%M:%S", "%Y-%m-%d %H:%M:%S"):
+        try:
+            stamp = datetime.strptime(value, fmt)
+        except ValueError:
+            continue
+        if stamp.date().isoformat() != day or stamp.second:
+            return None
+        return "" if not (stamp.hour or stamp.minute) else stamp.strftime("%H:%M")
+    return None
+
+
 def attendance_records(client, identity, check_day, history, docs, previous):
     anchor = client.checked_courses[0]
     student = anchor["studentName"].strip()
@@ -466,20 +479,33 @@ def attendance_records(client, identity, check_day, history, docs, previous):
     old = {key(row): row for row in previous}
     counts = Counter(key(row) for row in previous)
     current = Counter(key(row) for _, row, _ in history)
+    # A teacher can teach consecutive lessons on the same package. Neither the
+    # deduction amount nor the order of entries identifies a slot.
+    lessons = [(doc, row, params, lesson_start(row["date"], params["dateTime"]))
+               for doc, row, params in history]
+    matches = {}
+    for doc, row, _, start in lessons:
+        matches.setdefault((row["date"], doc, row["teacher"]), Counter())[start] += 1
+
+    def unique_lesson(doc, row, start):
+        times = matches[row["date"], doc, row["teacher"]]
+        return start is not None and times[start] == 1 and (bool(start) or times.total() == 1)
+
     records, pending = [], []
-    for doc, row, params in history:
+    for doc, row, params, start in lessons:
         signature = key(row)
         cached = old.get(signature)
         if (row["date"] < recent and counts[signature] == current[signature] == 1
                 and cached["attendanceStatus"] == "attended" and "startTime" in cached
+                and unique_lesson(doc, row, start) and start in ("", cached["startTime"])
                 and cutoff < cached.get("verifiedAt", "") <= now.isoformat()):
             records.append(cached)
         else:
-            pending.append((doc, row, params))
+            pending.append((doc, row, params, start))
             records.append(row)
 
     def assess(item):
-        _, row, params = item
+        _, row, params, _ = item
         page = LessonPage(client.course_page("ClassAssess", **params))
         if page_field(page.text, "学员") != student:
             raise ProbeFailure("identity_changed")
@@ -493,7 +519,7 @@ def attendance_records(client, identity, check_day, history, docs, previous):
         courses = client.checked_courses if day == check_day else client.courses(day, identity)
         return day, courses
 
-    past_days = sorted({row["date"] for _, row, _ in pending} - set(client.schedule_days))
+    past_days = sorted({row["date"] for _, row, _, _ in pending} - set(client.schedule_days))
     by_day = {}
     courses = list(client.personal_rows)
     for day, past in parallel_reads(read_past, past_days):
@@ -505,10 +531,13 @@ def attendance_records(client, identity, check_day, history, docs, previous):
             courses.append((doc, row))
     for doc, row in courses:
         by_day.setdefault((row["date"], doc, row["teacher"]), []).append(row)
-    matches = Counter((doc, row["date"], row["teacher"]) for doc, row, _ in history)
-    for doc, row, _ in pending:
+    for doc, row, _, start in pending:
+        if not unique_lesson(doc, row, start):
+            continue
         slots = by_day.get((row["date"], doc, row["teacher"]), [])
-        if len(slots) == 1 and matches[doc, row["date"], row["teacher"]] == 1:
+        if start:
+            slots = [slot for slot in slots if slot["startTime"] == start]
+        if len(slots) == 1:
             if slots[0]["courseName"] != row["courseName"]:
                 row["packageName"] = row["courseName"]
             row.update(slots[0])
