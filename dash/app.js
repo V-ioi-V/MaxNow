@@ -5531,6 +5531,7 @@ function createBalletTimetableCourse(record, mobile = false, options = {}) {
     article.setAttribute("role", "button");
     article.tabIndex = 0;
   }
+  if (record.school) article.dataset.school = record.school;
   article.dataset.courseType = String(record.courseType || "other").toLowerCase();
   article.dataset.level = String(record.level || "none").toLowerCase();
   article.dataset.compact = Number(record.durationMinutes) <= 60 ? "true" : "false";
@@ -5551,7 +5552,6 @@ function createBalletTimetableCourse(record, mobile = false, options = {}) {
   detail.textContent = splitDetails ? [teacher || "老师待确认", timeText].join("\n") : detailText;
   if (record.overview) {
     article.dataset.short = String(Number(record.durationMinutes) < 60);
-    article.dataset.school = record.school;
     article.dataset.mine = String(record.mine);
     article.dataset.clash = String(record.clash);
     const location = [balletTeacher(record), record.venue].filter(Boolean).join(" · ");
@@ -6206,22 +6206,29 @@ function danceRows(studio, full = false) {
     rows.push(...personal.values());
   }
   if (studio !== "lijun") {
+    const add = (row, state) => {
+      const course = {
+        ...row, ...state, school: "yiruiyun",
+        courseType: schoolTimetableCourseType(balletCourseName(row)),
+        bookedCount: row.bookedCount ?? row.booked,
+      };
+      if (!course.mine) course.label = schoolTimetableStatus(course).label;
+      rows.push(course);
+    };
     const key = row => JSON.stringify([row.date, row.startTime, row.endTime, row.courseName, row.teacher, row.venue]);
     const attended = schoolAttendance().filter(r => r.startTime && r.endTime);
     const done = new Set(attended.map(key));
     const scheduled = uniqueDanceSlots(yiruiyunData?.schedule || [], key);
     for (const row of attended) {
       const slot = scheduled.get(key(row));
-      rows.push({ ...slot, ...row, school: "yiruiyun", label: "已上课", mine: true });
+      add({ ...slot, ...row }, { label: "已上课", mine: true });
     }
     for (const row of yiruiyunData?.schedule || []) {
-      if (!done.has(key(row))) rows.push({ ...row, school: "yiruiyun", label: "已排课", mine: true });
+      if (!done.has(key(row))) add(row, { label: "已排课", mine: true });
     }
     if (full) {
       for (const row of yiruiyunData?.timetable || []) {
-        const phase = schoolTimetablePhase(row);
-        const label = schoolTimetableStatus({ ...row, phase, bookedCount: row.booked }).label;
-        rows.push({ ...row, school: "yiruiyun", phase, label, mine: false });
+        add(row, { phase: schoolTimetablePhase(row), mine: false });
       }
     }
   }
@@ -6294,19 +6301,15 @@ function schoolCreditText(row) {
   return row.mine ? "预计扣 2 课时" : "每节 2 课时";
 }
 
-function filterSchoolTimetable(week) {
+function filterSchoolTimetable(rows) {
   const group = qs("#school-course-types");
-  const rows = week.map(row => ({
-    ...row,
-    bookedCount: row.booked,
-    courseType: schoolTimetableCourseType(balletCourseName(row)),
-  }));
   const present = new Set(rows.map(row => row.courseType));
   if (!present.has(schoolCourseType)) schoolCourseType = "";
   if (!group.childElementCount) {
     for (const [key, label] of [["", "全部课型"], ...SCHOOL_COURSE_TYPES]) {
       const button = document.createElement("button");
       button.type = "button";
+      button.dataset.school = "yiruiyun";
       button.dataset.courseType = key;
       button.textContent = label;
       group.append(button);
@@ -6451,7 +6454,7 @@ function renderDanceCalendar() {
   calendar.replaceChildren();
   const days = dates.map((date, index) => ({ date, weekday: BALLET_PLAN_WEEKDAYS[index] }));
   const records = week.map(row => ({
-    ...row, overview: true, clash: overlaps.has(row), bookedCount: row.bookedCount ?? row.booked,
+    ...row, overview: true, clash: overlaps.has(row),
   }));
   renderBalletPlanWeekTimeline(calendar, days, records, {
     rooms: ["lijun", "yiruiyun"].map(key => ({ key, label: DANCE_STUDIOS[key] })),
@@ -6633,10 +6636,7 @@ function renderSchoolPlanWeek() {
   if (container.contains(balletTooltipCard)) hideBalletCourseTooltip();
   const dates = danceDates(schoolPlanWeek);
   const days = dates.map((date, index) => ({ date, weekday: BALLET_PLAN_WEEKDAYS[index] }));
-  const records = danceRows("yiruiyun").filter(row => dates.includes(row.date)).map(row => ({
-    ...row,
-    courseType: schoolTimetableCourseType(balletCourseName(row)),
-  }));
+  const records = danceRows("yiruiyun").filter(row => dates.includes(row.date));
   const available = yiruiyunData && dates[0] >= yiruiyunData.from && dates[6] <= yiruiyunData.through;
   setText("#school-plan-label", getBalletPlanWeekLabel(schoolPlanWeek));
   setText("#school-plan-range", dates[0].slice(5).replace("-", "/") + "–" + dates[6].slice(5).replace("-", "/"));

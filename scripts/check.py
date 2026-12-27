@@ -1655,6 +1655,14 @@ def check_secondary_view_style():
         or ".ballet-booking-result-summary {" not in dashboard_css
     ):
         raise ValueError("secondary views: ballet five-week course plan contract is incomplete")
+    overview_card_styles = re.findall(r'#dance-calendar \.is-plan[^{]*\{([^}]*)\}', dashboard_css)
+    if (
+        'courseType: schoolTimetableCourseType(balletCourseName(row))' not in dashboard_js
+        or '[data-school="yiruiyun"][data-course-type="soft_open"]' not in dashboard_css
+        or '#dance-dashboard [data-course-type=' in dashboard_css
+        or any('var(--tone)' in rule or 'background:' in rule for rule in overview_card_styles)
+    ):
+        raise ValueError("dance overview: course cards must keep their studio course and status colors")
     if (
         'id="ballet-upcoming-list"' in ballet_view_markup
         or 'id="ballet-manual-plans"' not in ballet_view_markup
@@ -1821,9 +1829,9 @@ def check_secondary_view_style():
         if not classes.is_file() or not hours.is_file() or classes.read_bytes() == hours.read_bytes():
             raise ValueError(f"ballet achievements: {emblem} requires separate class and hour illustrations")
     if (
-        "styles.css?v=340" not in dashboard_html
+        "styles.css?v=341" not in dashboard_html
         or "styles.css?v=127" not in login_html
-        or "app.js?v=329" not in dashboard_html
+        or "app.js?v=330" not in dashboard_html
     ):
         raise ValueError("secondary views: stylesheet cache version is stale")
     if (
@@ -2080,7 +2088,7 @@ def check_data_health_contract():
     )
     if any(value not in dashboard_js for value in required_frontend):
         raise ValueError("data health: frontend state or last-good fallback is incomplete")
-    if "app.js?v=329" not in dashboard_html:
+    if "app.js?v=330" not in dashboard_html:
         raise ValueError("data health: script cache version is stale")
     if (
         'cache: force ? "no-store" : "default"' not in dashboard_js

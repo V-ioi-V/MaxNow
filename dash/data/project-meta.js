@@ -1,14 +1,19 @@
 window.MAXNOW_PROJECT_META_DATA = {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-26 23:20",
-  "version": "1.0.12.74",
-  "versionLabel": "v1.0.12.74",
-  "branch": "bugfix/yiruiyun-booking-time",
-  "commit": "6e1390a9",
+  "updatedAt": "2026-12-27 19:17",
+  "version": "1.0.12.75",
+  "versionLabel": "v1.0.12.75",
+  "branch": "bugfix/dance-overview-colors",
+  "commit": "d4da5996",
   "dirty": true,
   "dirtyLevel": "code",
-  "deployNote": "bugfix/yiruiyun-booking-time · commit 6e1390a9 · 有未提交代码改动",
+  "deployNote": "bugfix/dance-overview-colors · commit d4da5996 · 有未提交代码改动",
   "recentUpdates": [
+    {
+      "date": "2026-12-27",
+      "title": "舞蹈总览与机构课表配色统一",
+      "summary": "「我的安排」和「全部课程」沿用各机构的课型、级别和预约状态配色。机构表头保留粉色和青绿色，时间冲突的课仍有橙色描边。"
+    },
     {
       "date": "2026-12-26",
       "title": "怡睿韵只在提前 7 天的开课时刻抢课",
@@ -28,11 +33,6 @@ window.MAXNOW_PROJECT_META_DATA = {
       "date": "2026-12-25",
       "title": "缩小舞蹈总览课卡，显示已约人数和总名额",
       "summary": "「我的安排」和「全部课程」都在课卡底部并排显示状态和人数。缩小时间刻度和宽屏课卡宽度，老师与教室合为一行。"
-    },
-    {
-      "date": "2026-12-25",
-      "title": "对齐两家舞蹈机构的课程计划、训练记录和周安排",
-      "summary": "怡睿韵采用李俊的两组约课指标卡和三栏训练排行，点右上角可查看三条预约规则。总览每天按机构并排显示课程，同一时段上下对齐，保留撞课提示。"
     }
   ]
 };
