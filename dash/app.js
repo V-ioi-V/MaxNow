@@ -6470,10 +6470,52 @@ function renderDanceCalendar() {
   positionDanceWeek(calendar, viewKey);
 }
 
-function danceMetric(label, value, detail, tone, ratio = null) {
-  const bar = ratio === null ? "" : `<progress max="1" value="${ratio}" aria-label="${label}"></progress>`;
-  return `<article class="panel dance-metric" data-tone="${tone}"><span>${label}</span>
-    <strong>${escapeHtml(value)}</strong><small>${escapeHtml(detail)}</small>${bar}</article>`;
+function danceMetric(label, value, detail, tone, { hint = "", direction = "" } = {}) {
+  const title = hint ? ` title="${escapeHtml(hint)}"` : "";
+  const trend = direction ? ` data-direction="${direction}"` : "";
+  return `<article class="panel dance-metric" data-tone="${tone}"${title}><span>${label}</span>
+    <strong>${escapeHtml(value)}</strong><small${trend}>${escapeHtml(detail)}</small></article>`;
+}
+
+// Keep prices and differences in fen, including the separately purchased trial.
+function danceLessonCostFen(row) {
+  if (row.school === "lijun") return row.specialAnnualCard === true ? 11100 : 12000;
+  if (row.date === "2026-12-19" && (row.packageName || balletCourseName(row)) === "体验课") return 1;
+  const credits = Number.isFinite(row.consumed) ? row.consumed : balletMinutes(row) === 90 ? 2 : 1;
+  return Math.round(credits * (540000 / 96));
+}
+
+function danceWeekCost(rows, dates) {
+  const cost = { lijun: 0, yiruiyun: 0 };
+  for (const row of rows) {
+    if (row.mine && dates.includes(row.date)) cost[row.school] += danceLessonCostFen(row);
+  }
+  return { ...cost, total: cost.lijun + cost.yiruiyun };
+}
+
+function danceCostMetric(rows, dates, ready) {
+  if (!ready || !schoolAccountTime() || yiruiyunData.from > dates[0] || yiruiyunData.through < dates[6]) {
+    return danceMetric("本周耗费", "—", "等待两家课程数据", "purple");
+  }
+  const yuan = fen => `${(fen / 100).toLocaleString("zh-CN", { maximumFractionDigits: 2 })} 元`;
+  // Confirmed deductions without a time cannot appear on the calendar. Include
+  // them unless a personal slot for that teacher and day is already budgeted.
+  const untimed = schoolAttendance().filter(item => (!item.startTime || !item.endTime)
+    && !rows.some(row => row.school === "yiruiyun" && row.label === "已排课"
+      && row.date === item.date && row.teacher === item.teacher));
+  const personal = rows.concat(untimed.map(row => ({ ...row, school: "yiruiyun", mine: true })));
+  const current = danceWeekCost(personal, dates);
+  const previous = danceWeekCost(personal, danceDates(-1));
+  const change = current.total - previous.total;
+  const direction = change > 0 ? "up" : change < 0 ? "down" : "";
+  let comparison = "与上周持平";
+  if (change) {
+    const amount = Math.abs(change);
+    const percent = previous.total ? `（${(amount * 100 / previous.total).toFixed(1)}%）` : "";
+    comparison = `比上周${direction === "up" ? "上涨" : "下降"} ${yuan(amount)}${percent}`;
+  }
+  const hint = `李俊芭蕾 ${yuan(current.lijun)} · 怡睿韵 ${yuan(current.yiruiyun)}\n含已上、待上及候补课程的估算费用。上周 ${yuan(previous.total)}`;
+  return danceMetric("本周耗费", yuan(current.total), comparison, "purple", { hint, direction });
 }
 
 function dancePanel(title, eyebrow, body) {
@@ -6690,12 +6732,9 @@ function renderDanceDashboard() {
         : "仅显示已同步的课程", "rose"),
     danceMetric("本周已上", ready ? `${week.length} 节` : "—", ready ? danceDuration(week) : "等待课程数据", "blue"),
     danceMetric("累计已上", ready ? `${completed.length} 节` : "—", ready ? danceDuration(completed) : "等待出勤记录", "jade"),
+    danceCostMetric(rows, dates, ready),
   ];
   const details = [];
-  const growth = getBalletGrowthLevelState(completed);
-  metrics.push(danceMetric("舞蹈成长", ready ? `Lv.${growth.current.level}` : "—",
-      !ready ? "等待出勤记录" : growth.next ? `距 Lv.${growth.next.level} 还差 ${growth.remaining} 节` : "已达到最高等级",
-      "purple", ready ? growth.levelCompleted / growth.levelTarget : null));
   const achievements = ["classes", "hours"].map(metric => {
     const progress = getBalletAchievementProgress(completed, metric, ready);
     const unit = metric === "hours" ? "小时" : "节";

@@ -1,14 +1,19 @@
 window.MAXNOW_PROJECT_META_DATA = {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-27 19:17",
-  "version": "1.0.12.75",
-  "versionLabel": "v1.0.12.75",
-  "branch": "bugfix/dance-overview-colors",
-  "commit": "d4da5996",
+  "updatedAt": "2026-12-27 19:37",
+  "version": "1.0.12.76",
+  "versionLabel": "v1.0.12.76",
+  "branch": "feature/dance-weekly-spend",
+  "commit": "46373a29",
   "dirty": true,
   "dirtyLevel": "code",
-  "deployNote": "bugfix/dance-overview-colors · commit d4da5996 · 有未提交代码改动",
+  "deployNote": "feature/dance-weekly-spend · commit 46373a29 · 有未提交代码改动",
   "recentUpdates": [
+    {
+      "date": "2026-12-27",
+      "title": "舞蹈总览新增本周耗费",
+      "summary": "右上角显示两家机构本周已上和待上课程的合计费用。与上周相比，上涨用红色 ↑，下降用绿色 ↓，同时列出差额和百分比。悬停可查看两家分项和上周合计。各机构的成长等级保留。"
+    },
     {
       "date": "2026-12-27",
       "title": "舞蹈总览与机构课表配色统一",
@@ -28,11 +33,6 @@ window.MAXNOW_PROJECT_META_DATA = {
       "date": "2026-12-26",
       "title": "修复怡睿韵连堂课漏计，区分训练时长和扣课数",
       "summary": "同一位老师的连堂课按开课时间逐节核对，确认上完后当天就能看到课名与训练时长。「体验课」归入「软开」，保留原课名。"
-    },
-    {
-      "date": "2026-12-25",
-      "title": "缩小舞蹈总览课卡，显示已约人数和总名额",
-      "summary": "「我的安排」和「全部课程」都在课卡底部并排显示状态和人数。缩小时间刻度和宽屏课卡宽度，老师与教室合为一行。"
     }
   ]
 };

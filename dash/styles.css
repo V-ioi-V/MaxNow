@@ -8754,6 +8754,13 @@ body[data-view="ballet"][data-studio="yiruiyun"] .topbar-school-status { display
 .dance-metric span { font-size: 13px; font-weight: 700; color: var(--card-color); }
 .dance-metric strong { display: block; font-size: clamp(20px, 1.5vw, 26px); margin: 8px 0 4px; }
 .dance-metric small, #dance-caption, .dance-trend small { color: #596c82; font-size: 12px; }
+.dance-metric[data-tone="purple"] { font-variant-numeric: tabular-nums; }
+.dance-metric small[data-direction] { display: inline-flex; max-width: 100%; align-items: baseline; gap: 4px; font-weight: 600; }
+.dance-metric small[data-direction]::before { font: bold 16px/1 Arial, sans-serif; -webkit-text-stroke: 0.5px; }
+.dance-metric small[data-direction="up"] { color: #cc342b; }
+.dance-metric small[data-direction="up"]::before { content: "↑"; }
+.dance-metric small[data-direction="down"] { color: #087a45; }
+.dance-metric small[data-direction="down"]::before { content: "↓"; }
 #dance-dashboard progress {
   display: block;
   width: 100%;
@@ -8768,7 +8775,6 @@ body[data-view="ballet"][data-studio="yiruiyun"] .topbar-school-status { display
 #dance-dashboard progress::-webkit-progress-bar { background: #ebf0f6; }
 #dance-dashboard progress::-webkit-progress-value { background: var(--card-color); border-radius: 6px; }
 #dance-dashboard progress::-moz-progress-bar { background: var(--card-color); }
-.dance-metric progress { margin-top: 10px; }
 #dance-dashboard .eyebrow { color: var(--dance-accent); }
 .dance-week .panel-head { flex-wrap: wrap; gap: 12px; }
 #dance-mode { box-shadow: none; padding: 3px; border-radius: 11px; }

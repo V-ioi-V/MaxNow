@@ -1829,9 +1829,19 @@ def check_secondary_view_style():
         if not classes.is_file() or not hours.is_file() or classes.read_bytes() == hours.read_bytes():
             raise ValueError(f"ballet achievements: {emblem} requires separate class and hour illustrations")
     if (
-        "styles.css?v=341" not in dashboard_html
+        'danceCostMetric(rows, dates, ready)' not in dashboard_js
+        or 'danceMetric("本周耗费"' not in dashboard_js
+        or 'danceMetric("舞蹈成长"' in dashboard_js
+        or 'danceWeekCost(personal, danceDates(-1))' not in dashboard_js
+        or 'row.specialAnnualCard === true' not in dashboard_js
+        or '.dance-metric small[data-direction="up"]::before { content: "↑"; }' not in dashboard_css
+        or '.dance-metric small[data-direction="down"]::before { content: "↓"; }' not in dashboard_css
+    ):
+        raise ValueError("dance overview: weekly cost or previous-week comparison missing")
+    if (
+        "styles.css?v=342" not in dashboard_html
         or "styles.css?v=127" not in login_html
-        or "app.js?v=330" not in dashboard_html
+        or "app.js?v=331" not in dashboard_html
     ):
         raise ValueError("secondary views: stylesheet cache version is stale")
     if (
@@ -2088,7 +2098,7 @@ def check_data_health_contract():
     )
     if any(value not in dashboard_js for value in required_frontend):
         raise ValueError("data health: frontend state or last-good fallback is incomplete")
-    if "app.js?v=330" not in dashboard_html:
+    if "app.js?v=331" not in dashboard_html:
         raise ValueError("data health: script cache version is stale")
     if (
         'cache: force ? "no-store" : "default"' not in dashboard_js

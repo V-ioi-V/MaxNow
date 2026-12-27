@@ -1305,6 +1305,10 @@ def parse_detail(text: str, source_record_id: str) -> dict[str, Any]:
         "cancelDeadline": ("取消时间",),
     }
     result: dict[str, Any] = {"sourceRecordId": source_record_id}
+    # Only the per-lesson card can establish the special rate. Never infer it
+    # from the cards currently in the wallet or publish the raw field.
+    if [value for label, value in parser.cells if label == "卡项名称"] == ["2026特别年卡"]:
+        result["specialAnnualCard"] = True
     for target, candidates in aliases.items():
         result[target] = next(
             (fields[candidate] for candidate in candidates if candidate in fields),
@@ -1563,6 +1567,7 @@ def normalize_attendance(
         "venue": normalize_space(detail.get("venue", "")),
         "studio": normalize_space(detail.get("studio", "")),
         "attendanceStatus": "attended",
+        "specialAnnualCard": detail.get("specialAnnualCard") is True,
         "bookedAt": normalize_space(detail.get("bookedAt", "")),
         "attendedAt": normalize_space(detail.get("attendedAt", "")),
         "firstSeenAt": (existing or {}).get("firstSeenAt") or observed_at,
@@ -1694,6 +1699,7 @@ def normalize_upcoming(detail: dict[str, Any]) -> dict[str, Any] | None:
         "venue": normalize_space(detail.get("venue", "")),
         "studio": normalize_space(detail.get("studio", "")),
         "bookingStatus": normalized_status,
+        "specialAnnualCard": detail.get("specialAnnualCard") is True,
         "waitlistPosition": (
             int(queue_match.group(1))
             if normalized_status == "waitlist" and queue_match
@@ -2038,6 +2044,7 @@ def _cache_state(last_success: str | None, now: datetime) -> str:
 
 def _public_record(record: dict[str, Any]) -> dict[str, Any]:
     return {
+        "specialAnnualCard": record.get("specialAnnualCard") is True,
         "courseName": record["courseName"],
         "courseType": record["courseType"],
         "level": record["level"],
@@ -2057,6 +2064,7 @@ def _public_record(record: dict[str, Any]) -> dict[str, Any]:
 
 def _public_upcoming(record: dict[str, Any]) -> dict[str, Any]:
     return {
+        "specialAnnualCard": record.get("specialAnnualCard") is True,
         "courseName": record["courseName"],
         "courseType": record["courseType"],
         "level": record["level"],

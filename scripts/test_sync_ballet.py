@@ -468,6 +468,27 @@ class BalletSyncTests(unittest.TestCase):
             ("ballet", "L5"),
         )
 
+    def test_special_annual_card_is_matched_per_lesson_and_only_publishes_a_flag(self):
+        for names, expected in [
+            ([], False), (["半年卡-40次"], False), (["2026特别年卡"], True),
+            (["2026特别年卡赠品"], False), (["2026特别年卡", "另一张卡"], False),
+        ]:
+            cells = "".join(
+                '<div class="weui-cell"><div class="weui-cell__bd">卡项名称</div>'
+                f'<div class="weui-cell__ft">{name}</div></div>' for name in names
+            )
+            for status in ("已上课", "已预约", "排队中"):
+                with self.subTest(names=names, status=status):
+                    page = detail_html(course="芭蕾L2", day="2026-07-26", status=status)
+                    detail = ballet.parse_detail(page.replace("</body>", cells + "</body>"), "10001")
+                    if status == "已上课":
+                        row = ballet._public_record(ballet.normalize_attendance(detail, NOW.isoformat()))
+                    else:
+                        row = ballet._public_upcoming(ballet.normalize_upcoming(detail))
+                    self.assertIs(row["specialAnnualCard"], expected)
+                    for name in names:
+                        self.assertNotIn(name, json.dumps([row, detail], ensure_ascii=False))
+
     def test_waitlist_detail_status_with_queue_position_is_included(self):
         detail = ballet.parse_detail(
             detail_html(
