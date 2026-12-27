@@ -22,13 +22,13 @@ scripts/book_yiruiyun.py 独立于原有校宝只读入口，固定三节按星�
 
 怡睿韵在同一隔离进程内先发布课表和人数，通知 systemd 就绪后代理即返回成功。校宝业务查询按日期分批并发，最多三路，复用本次 HTTPS 连接。后台先更新课时包和出勤，accountStatus 与 accountAsOf 分别表示状态和最后成功时间，失败保留同一登录代次的旧数据。超过七天的确认出勤只在日期、课时包名称、老师和扣课时数唯一匹配且核对未满一天时复用。排课与学员编号仍只在内存中使用。见[课表优先刷新验收记录](qa-concerns.md#怡睿韵课表优先刷新)。
 
-场馆教学内容按日期、时间、教室、课程和老师唯一匹配，沿用旧标题，按每节的 topicCheckedAt 独立缓存一小时。后台补齐后移除 topicsPending，不修改 dataAsOf 或 timetableAsOf。页面只对同一次刷新重绘课表。见[异步更新验收记录](qa-concerns.md#怡睿韵后台更新教学内容)和 SERVER_RUNBOOK.md。
+场馆教学内容和难度按日期、时间、教室、课程和老师唯一匹配，按每节的 lessonCheckedAt 独立缓存一小时。旧 topicCheckedAt 只能沿用标题，仍在可约列表的场次重新核对难度。后台补齐后移除 topicsPending，不修改 dataAsOf 或 timetableAsOf。页面只对同一次刷新重绘课表。见[异步更新验收记录](qa-concerns.md#怡睿韵后台更新教学内容)和 SERVER_RUNBOOK.md。
 
 怡睿韵按需同步在场馆列表去重前，用校宝排课编号把报名人数和名额补入个人排课。列表缺少人数时读取同一排课的详情并校验，编号只在内存中匹配。人数沿用场馆列表的五分钟缓存，个人安排有变动时重新读取。见[已排课人数验收记录](qa-concerns.md#怡睿韵已排课人数)。
 
 怡睿韵楼上是教室2，楼下是教室1。按校宝的教室编号分列，不按人数推断楼层。
 
-校宝按需同步从个人排课的 classTheme 和场馆单节详情的 theme 提取可选 lessonTopic。课表使用 danceCourseTitle 拼接标题，不把教学内容写进 courseName 或当作分类依据。未提供的曲目不按图片或班名推断。见[课表验收记录](qa-concerns.md#怡睿韵课表教学内容)。
+校宝按需同步用 lesson_fields 从个人排课的 classTheme 和场馆单节详情的 theme 分别提取可选 lessonTopic 和 difficultyStars。课表使用 danceCourseTitle 拼接标题，createBalletTimetableCourse 单独绘制难度星。教学内容和星数不写进 courseName，也不按图片或班名推断。见[课表验收记录](qa-concerns.md#怡睿韵课表教学内容)。
 
 校宝业务刷新用 `previous_slots` 区分场馆余位短缓存和历史排课。同一登录代次内，`retain_started_slots` 从上次成功快照的 `timetable` 保留本周已开始的场馆课。新场馆数据和个人排课优先，不回填 `schedule` 或 `records`。页面按北京时间切换上课中和已结束，沿用李俊的 `past` 样式。没有历史快照的课程无法回补。
 

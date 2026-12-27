@@ -5577,7 +5577,19 @@ function createBalletTimetableCourse(record, mobile = false, options = {}) {
   state.textContent = status.label;
   state.dataset.availability = status.key;
   foot.append(state);
-  article.append(title, detail);
+  article.append(title);
+  const stars = record.difficultyStars;
+  let difficulty = "";
+  if (record.school === "yiruiyun" && Number.isInteger(stars) && stars > 0 && stars <= 64) {
+    difficulty = `难度 ${stars} 星`;
+    const rating = document.createElement("span");
+    rating.className = "school-difficulty";
+    rating.setAttribute("role", "img");
+    rating.setAttribute("aria-label", difficulty);
+    for (let i = 0; i < stars; i++) rating.append(document.createElement("i"));
+    article.append(rating);
+  }
+  article.append(detail);
   if (showCountsOnCard) {
     if (record.overview) foot.append(meta);
     else article.append(meta);
@@ -5593,6 +5605,7 @@ function createBalletTimetableCourse(record, mobile = false, options = {}) {
     record.overview && DANCE_STUDIOS[record.school],
     record.overview && record.date,
     title.textContent,
+    difficulty,
     timeText,
     balletTeacher(record),
     record.venue,

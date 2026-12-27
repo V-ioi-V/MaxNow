@@ -1,14 +1,19 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-27 19:41",
-  "version": "1.0.12.77",
-  "versionLabel": "v1.0.12.77",
-  "branch": "feature/dance-next-week-cost",
-  "commit": "f9f62c94",
+  "updatedAt": "2026-12-27 21:32",
+  "version": "1.0.12.78",
+  "versionLabel": "v1.0.12.78",
+  "branch": "feature/yiruiyun-stars",
+  "commit": "f54ef045",
   "dirty": true,
   "dirtyLevel": "code",
-  "deployNote": "feature/dance-next-week-cost · commit f9f62c94 · 有未提交代码改动",
+  "deployNote": "feature/yiruiyun-stars · commit f54ef045 · 有未提交代码改动",
   "recentUpdates": [
+    {
+      "date": "2026-12-27",
+      "title": "怡睿韵课表显示难度星级",
+      "summary": "舞蹈总览、个人周安排和场馆课表在课名下方显示金色小星，数量跟随校宝标注。没有曲目也能显示难度，未标星的课程保持原样。"
+    },
     {
       "date": "2026-12-27",
       "title": "舞蹈总览显示下周预计消费",
@@ -28,11 +33,6 @@
       "date": "2026-12-26",
       "title": "怡睿韵只在提前 7 天的开课时刻抢课",
       "summary": "取消 21:00 和 21:03 的补查。每周三 19:10、周六 12:00、周日 12:30 各尝试预约一节指定软开课，保留已有预约与放课观察记录。"
-    },
-    {
-      "date": "2026-12-26",
-      "title": "怡睿韵软开课型合并，训练记录显示当节动作",
-      "summary": "体验课、软开基本功和普通软开合并统计为「软开」，课表同步使用同一筛选和颜色。课程名称和扣课明细沿用当节课表标题，例如「基训课1 · 小踢腿」。校宝未提供教学内容时只显示原课名。"
     }
   ]
 }

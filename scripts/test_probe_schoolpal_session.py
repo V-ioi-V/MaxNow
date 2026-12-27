@@ -12,7 +12,7 @@ from unittest.mock import Mock, call, patch
 
 from probe_schoolpal_session import (Client, NoRedirect, ProbeFailure, cookie_jar, run,
                                     schedule_snapshot, publish_schedule, refresh_courses,
-                                    lesson_topic, previous_slots, retain_started_slots, CST,
+                                    lesson_fields, valid_saved_slot, previous_slots, retain_started_slots, CST,
                                     pending_topics, update_topics, course_unit_state, read_account,
                                     parallel_reads, copy_account, attendance_records, timetable_snapshot, HOST)
 
@@ -138,16 +138,35 @@ class SchoolPalProbeTests(unittest.TestCase):
                 self.assertEqual(factory.call_count, expected)
                 self.assertEqual(state.read_text(), "previous")
 
-    def test_topic_strips_progress_and_difficulty_without_inventing_titles(self):
+    def test_difficulty_is_independent_of_title_and_progress(self):
         for theme, expected in [
-            ("新开课 难度：⭐⭐枕着光的她", "《枕着光的她》"),
-            ("第四次课⭐⭐⭐⭐⭐⭐《空城》", "《空城》"),
-            ("新开课 难度：⭐⭐", ""), ("第一节课 难度：⭐⭐", ""),
-            ("学员甲", ""), ("<隐私>", ""), (None, ""), ("", ""),
+            ("新开课 难度：⭐⭐枕着光的她", dict(lessonTopic="《枕着光的她》", difficultyStars=2)),
+            ("第四次课⭐⭐⭐⭐⭐⭐《空城》", dict(lessonTopic="《空城》", difficultyStars=6)),
+            ("新开课 难度：⭐⭐", dict(difficultyStars=2)),
+            ("第一节课 难度: ⭐️ ★ ☆ 🌟", dict(difficultyStars=4)),
+            ("第一节课《空城》", dict(lessonTopic="《空城》")),
+            ("⭐学员甲", {}), ("⭐<隐私>", {}), (None, {}), ("", {}),
         ]:
-            self.assertEqual(lesson_topic(theme, "学员甲", "小舞段11"), expected)
-        self.assertEqual(lesson_topic("第二次课 难度：⭐⭐三圆", "学员甲", "身韵"), "三圆")
-        self.assertEqual(lesson_topic("《空城》", "学员甲", "剧目《空城》"), "")
+            self.assertEqual(lesson_fields(theme, "学员甲", "小舞段11"), expected)
+        self.assertEqual(lesson_fields("第二次课 难度：⭐⭐三圆", "学员甲", "身韵"),
+                         dict(lessonTopic="三圆", difficultyStars=2))
+        self.assertEqual(lesson_fields("⭐《空城》", "学员甲", "剧目《空城》"), dict(difficultyStars=1))
+
+    def test_difficulty_cache_validation_and_removal(self):
+        for invalid in (0, -1, 65, True, "2", None):
+            self.assertFalse(valid_saved_slot(self.slot(difficultyStars=invalid)))
+        client = self.full_client(theme="三圆")
+        data = schedule_snapshot(client, (11, 7), "2026-12-19", date(2026, 12, 20), full=True)
+        row = data["timetable"][0]
+        now = datetime.now(CST)
+        legacy = dict(row, topicCheckedAt=now.isoformat(timespec="seconds"), lessonTopic="三圆")
+        self.assertTrue(valid_saved_slot(legacy))
+        self.assertEqual(pending_topics(client.topic_rows, [legacy], now), client.topic_rows)
+        row["difficultyStars"] = 3
+        update_topics(client, client.topic_rows)
+        self.assertEqual(row["lessonTopic"], "三圆")
+        self.assertNotIn("difficultyStars", row)
+        self.assertTrue(valid_saved_slot(row))
 
     def full_client(self, status="上课", name="学员甲", **detail):
         client = self.schedule_client()
@@ -188,11 +207,13 @@ class SchoolPalProbeTests(unittest.TestCase):
             else:
                 update_topics(client, client.topic_rows)
             self.assertNotIn("lessonTopic", data["timetable"][0])
-            self.assertNotIn("topicCheckedAt", data["timetable"][0])
+            self.assertNotIn("difficultyStars", data["timetable"][0])
+            self.assertNotIn("lessonCheckedAt", data["timetable"][0])
 
     def test_topic_cache_only_reuses_unique_matches_and_never_copies_counts(self):
         now = datetime(2026, 12, 21, 11, tzinfo=CST)
-        old = self.slot(lessonTopic="三圆", topicCheckedAt=now.isoformat())
+        old = self.slot(lessonTopic="三圆", difficultyStars=2, lessonCheckedAt=now.isoformat())
+        self.assertTrue(valid_saved_slot(old))
         row = self.slot(booked=7, capacity=10)
         self.assertEqual(pending_topics([(1, row)], [old], now + timedelta(minutes=59)), [])
         self.assertEqual(row, dict(old, booked=7, capacity=10))
@@ -204,6 +225,7 @@ class SchoolPalProbeTests(unittest.TestCase):
                               ([(2, self.slot()), (3, self.slot())], [old])]:
             self.assertEqual(pending_topics(rows, history, now), rows)
             self.assertTrue(all("lessonTopic" not in item for _, item in rows))
+            self.assertTrue(all("difficultyStars" not in item for _, item in rows))
 
     def test_notify_unit_releases_refresh_only_after_ready(self):
         for phase in ("activating", "failed", "inactive"):
@@ -411,7 +433,8 @@ class SchoolPalProbeTests(unittest.TestCase):
                     final.pop(key)
                 if result == "success":
                     self.assertEqual(final["timetable"][0].pop("lessonTopic"), "三圆")
-                    final["timetable"][0].pop("topicCheckedAt")
+                    self.assertEqual(final["timetable"][0].pop("difficultyStars"), 2)
+                    final["timetable"][0].pop("lessonCheckedAt")
                 self.assertEqual(first[0], final)
 
     def test_readonly_full_sync_matches_attendance_and_excludes_personal_duplicates(self):
@@ -425,6 +448,9 @@ class SchoolPalProbeTests(unittest.TestCase):
         client.post_read.assert_called_with("/sphcapi/Class/GetClassScheduleDetail",
                                             {"stuInfoId": 100, "classScheduleId": 322})
         self.assertEqual(data["schedule"][0]["lessonTopic"], "站气")
+        self.assertEqual(data["schedule"][0]["difficultyStars"], 2)
+        self.assertEqual(data["records"][0]["difficultyStars"], 2)
+        self.assertEqual(data["timetable"][0]["difficultyStars"], 2)
         self.assertEqual([(r["booked"], r["capacity"]) for r in data["schedule"]], [(2, 8)])
         self.assertEqual(data["timetable"][0]["lessonTopic"], "三圆")
         self.assertEqual(data["records"][0]["attendanceStatus"], "attended")

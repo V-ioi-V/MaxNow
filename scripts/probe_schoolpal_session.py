@@ -309,20 +309,25 @@ def read_packages(client, student):
     return packages, attendance, docs
 
 
-def lesson_topic(theme, student, course_name):
+def lesson_fields(theme, student, course_name):
     if not isinstance(theme, str):
-        return ""
+        return {}
     # 校宝把课次、难度和本次教学内容合在同一行。
     text = safe_label(theme, student)
     text = re.sub(r"^(?:新开课|第[一二三四五六七八九十百0-9]+[次节]课)\s*", "", text)
-    text = re.sub(r"^(?:难度\s*[:：]?\s*)?[⭐★☆🌟\ufe0f\s]+", "", text).strip()
+    fields = {}
+    prefix = re.match(r"^(?:难度\s*[:：]?\s*)?([⭐★☆🌟][⭐★☆🌟\ufe0f\s]*)", text)
+    if prefix:
+        fields["difficultyStars"] = sum(ch in "⭐★☆🌟" for ch in prefix[1])
+        text = text[prefix.end():].strip()
     if not re.fullmatch(r"[\u4e00-\u9fffA-Za-z0-9《》、·（）() ，]{1,32}", text):
-        return ""
+        return fields
     if text.strip("《》") in course_name or text.startswith("难度"):
-        return ""
+        return fields
     if "小舞段" in course_name and "《" not in text:
-        return f"《{text}》"
-    return text
+        text = f"《{text}》"
+    fields["lessonTopic"] = text
+    return fields
 
 
 def studio_row(item, day, student):
@@ -444,9 +449,7 @@ def personal_row(course, day, anchor):
     if course["stuInfoId"] != anchor["stuInfoId"] or course["studentName"].strip() != student:
         raise ProbeFailure("identity_changed")
     row = schedule_row(course, day)
-    topic = lesson_topic(course.get("classTheme"), student, row["courseName"])
-    if topic:
-        row["lessonTopic"] = topic
+    row.update(lesson_fields(course.get("classTheme"), student, row["courseName"]))
     return row
 
 
@@ -732,17 +735,27 @@ def run(args):
         return 1
 
 
+def valid_difficulty(row):
+    # safe_label limits the entire source theme to 64 characters.
+    stars = row.get("difficultyStars")
+    return "difficultyStars" not in row or (type(stars) is int and 1 <= stars <= 64)
+
+
 def valid_saved_slot(row):
+    if not isinstance(row, dict) or not valid_difficulty(row):
+        return False
+    row = row.copy()
+    row.pop("difficultyStars", None)
     labels = {"date", "startTime", "endTime", "courseName", "teacher", "venue"}
-    if isinstance(row, dict) and "lessonTopic" in row:
+    if "lessonTopic" in row:
         labels.add("lessonTopic")
-    if isinstance(row, dict) and "topicCheckedAt" in row:
-        row = row.copy()
-        stamp = row.pop("topicCheckedAt")
+    # Old topic-only snapshots can supply titles and history, but need a fresh difficulty check.
+    if "lessonCheckedAt" in row or "topicCheckedAt" in row:
+        stamp = row.pop("lessonCheckedAt" if "lessonCheckedAt" in row else "topicCheckedAt")
         if not isinstance(stamp, str) or not re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\+08:00", stamp):
             return False
     counts = {"durationMinutes", "booked", "capacity"}
-    if (not isinstance(row, dict) or row.keys() != labels | counts
+    if (row.keys() != labels | counts
             or any(not isinstance(row[k], str) or safe_label(row[k], "") != row[k] for k in labels)
             or any(type(row[k]) is not int or row[k] < 0 for k in counts)):
         return False
@@ -765,13 +778,15 @@ def copy_account(data, account):
                 or any(type(card[k]) not in (int, float) for k in ("remaining", "total"))):
             return
     required = {"date", "courseName", "teacher", "consumed", "attendanceStatus"}
-    allowed = required | {"startTime", "endTime", "durationMinutes", "venue", "lessonTopic", "verifiedAt", "packageName"}
+    allowed = required | {"startTime", "endTime", "durationMinutes", "venue", "lessonTopic",
+                          "difficultyStars", "verifiedAt", "packageName"}
     for row in records:
         if (not isinstance(row, dict) or not required <= row.keys() <= allowed
                 or row["attendanceStatus"] not in ("attended", "unconfirmed")
                 or type(row["consumed"]) not in (float, int)
+                or not valid_difficulty(row)
                 or any(not isinstance(v, str) or safe_label(v, "") != v
-                       for k, v in row.items() if k not in {"consumed", "durationMinutes", "verifiedAt"})
+                       for k, v in row.items() if k not in {"consumed", "durationMinutes", "difficultyStars", "verifiedAt"})
                 or type(row.get("durationMinutes", 0)) is not int
                 or ("verifiedAt" in row and not datetime.fromisoformat(row["verifiedAt"]).tzinfo)):
             return
@@ -821,7 +836,7 @@ def retain_started_slots(snapshot, previous):
 
 
 def pending_topics(rows, history, now):
-    """Reuse only unambiguous titles, never counts. Source IDs stay in this process."""
+    """Reuse only unambiguous lesson details, never counts. Source IDs stay in this process."""
     def slot(row):
         return tuple(row[k] for k in ("date", "startTime", "endTime", "venue", "courseName", "teacher"))
 
@@ -833,16 +848,17 @@ def pending_topics(rows, history, now):
         signature = slot(row)
         if before[signature] == current[signature] == 1:
             previous = old[signature]
-            if previous.get("lessonTopic"):
-                row["lessonTopic"] = previous["lessonTopic"]
-            stamp = previous.get("topicCheckedAt")
+            for field in ("lessonTopic", "difficultyStars"):
+                if field in previous:
+                    row[field] = previous[field]
+            stamp = previous.get("lessonCheckedAt")
             if stamp and stamp <= now.isoformat():
-                row["topicCheckedAt"] = stamp
+                row["lessonCheckedAt"] = stamp
                 if stamp > (now - timedelta(hours=1)).isoformat():
                     continue
         pending.append((key, row))
     # New and previously deferred classes go first on busy weeks.
-    return sorted(pending, key=lambda item: item[1].get("topicCheckedAt", ""))
+    return sorted(pending, key=lambda item: item[1].get("lessonCheckedAt", ""))
 
 
 def auth_failure(error):
@@ -858,7 +874,7 @@ def update_topics(client, pending):
 
     def lookup(key, row):
         detail = checked_detail(client, anchor["stuInfoId"], student, key, row)
-        return lesson_topic(detail.get("theme"), student, row["courseName"])
+        return lesson_fields(detail.get("theme"), student, row["courseName"])
 
     # Finish before the broker's 60s cooldown expires. Unchecked rows stay eligible.
     deadline = client.deadline or time.monotonic() + 45
@@ -870,16 +886,15 @@ def update_topics(client, pending):
             batch = [(row, pool.submit(lookup, key, row)) for key, row in pending[offset:offset + 3]]
             for row, result in batch:
                 try:
-                    topic = result.result()
+                    fields = result.result()
                 except Exception as error:
                     if auth_failure(error):
                         raise ProbeFailure("authentication_required") from None
                     continue
-                if topic:
-                    row["lessonTopic"] = topic
-                else:
-                    row.pop("lessonTopic", None)
-                row["topicCheckedAt"] = timestamp()
+                row.pop("lessonTopic", None)
+                row.pop("difficultyStars", None)
+                row.update(fields)
+                row["lessonCheckedAt"] = timestamp()
 
 
 def notify_courses_ready():

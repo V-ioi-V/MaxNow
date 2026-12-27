@@ -8923,6 +8923,49 @@ body[data-view="ballet"][data-studio="yiruiyun"] .topbar-school-status { display
 #school-plan-days .is-plan .ballet-timetable-meta-detail { white-space: pre-line; }
 #school-plan-days .is-plan strong { font-size: 11px; }
 #school-plan-days .is-plan small, #school-plan-days .is-plan .ballet-timetable-state { font-size: 9px; }
+
+.school-difficulty {
+  display: flex;
+  flex: none;
+  align-items: center;
+  height: 11px;
+  color: #b87505;
+}
+
+.school-difficulty i {
+  flex: 0 1 11px;
+  aspect-ratio: 1;
+  background: currentColor;
+  clip-path: polygon(50% 1%, 64% 33%, 99% 37%, 73% 61%, 80% 96%, 50% 78%, 20% 96%, 27% 61%, 1% 37%, 36% 33%);
+}
+
+:is([data-availability="booked"], [data-availability="attended"]) > .school-difficulty {
+  color: #ffda69;
+}
+
+#dance-calendar .is-plan[data-compact="true"]:has(.school-difficulty) {
+  padding-block: 1px;
+  gap: 0;
+}
+
+#school-plan-days .is-plan[data-compact="true"]:has(.school-difficulty) {
+  padding-block: 0;
+  gap: 0;
+}
+
+#school-plan-days .is-plan[data-compact="true"]:has(.school-difficulty) strong {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-height: 12px;
+  overflow: hidden;
+}
+
+#school-timetable-grid .ballet-timetable-course[data-compact="true"]:has(.school-difficulty) {
+  gap: 0;
+  padding-block: 2px;
+}
+
 [data-school="yiruiyun"][data-course-type="soft_open"] { --course-fill: #ffecd4; --course-border: #b76921; }
 [data-school="yiruiyun"][data-course-type="advanced_soft"] { --course-fill: #ffdcd8; --course-border: #c14342; }
 [data-school="yiruiyun"][data-course-type="basic_soft"] { --course-fill: #fff4be; --course-border: #aa8516; }
