@@ -8761,6 +8761,8 @@ body[data-view="ballet"][data-studio="yiruiyun"] .topbar-school-status { display
 .dance-metric small[data-direction="up"]::before { content: "↑"; }
 .dance-metric small[data-direction="down"] { color: #087a45; }
 .dance-metric small[data-direction="down"]::before { content: "↓"; }
+.dance-cost-forecast { display: block; margin-top: 4px; }
+.dance-cost-forecast b { color: var(--text); white-space: nowrap; }
 #dance-dashboard progress {
   display: block;
   width: 100%;

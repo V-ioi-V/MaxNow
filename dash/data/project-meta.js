@@ -1,14 +1,19 @@
 window.MAXNOW_PROJECT_META_DATA = {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-27 19:37",
-  "version": "1.0.12.76",
-  "versionLabel": "v1.0.12.76",
-  "branch": "feature/dance-weekly-spend",
-  "commit": "46373a29",
+  "updatedAt": "2026-12-27 19:41",
+  "version": "1.0.12.77",
+  "versionLabel": "v1.0.12.77",
+  "branch": "feature/dance-next-week-cost",
+  "commit": "f9f62c94",
   "dirty": true,
   "dirtyLevel": "code",
-  "deployNote": "feature/dance-weekly-spend · commit 46373a29 · 有未提交代码改动",
+  "deployNote": "feature/dance-next-week-cost · commit f9f62c94 · 有未提交代码改动",
   "recentUpdates": [
+    {
+      "date": "2026-12-27",
+      "title": "舞蹈总览显示下周预计消费",
+      "summary": "「本周耗费」卡片在涨跌下方列出下周预计消费，按两家机构的个人安排和现有课价计算。悬停可查看两家分项。下周课表尚未同步完整时显示「待同步」。"
+    },
     {
       "date": "2026-12-27",
       "title": "舞蹈总览新增本周耗费",
@@ -28,11 +33,6 @@ window.MAXNOW_PROJECT_META_DATA = {
       "date": "2026-12-26",
       "title": "怡睿韵软开课型合并，训练记录显示当节动作",
       "summary": "体验课、软开基本功和普通软开合并统计为「软开」，课表同步使用同一筛选和颜色。课程名称和扣课明细沿用当节课表标题，例如「基训课1 · 小踢腿」。校宝未提供教学内容时只显示原课名。"
-    },
-    {
-      "date": "2026-12-26",
-      "title": "修复怡睿韵连堂课漏计，区分训练时长和扣课数",
-      "summary": "同一位老师的连堂课按开课时间逐节核对，确认上完后当天就能看到课名与训练时长。「体验课」归入「软开」，保留原课名。"
     }
   ]
 };

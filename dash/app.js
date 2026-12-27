@@ -6165,6 +6165,10 @@ function danceDates(offset = 0) {
   return BALLET_PLAN_WEEKDAYS.map((_, i) => dateKeyFromUtcDay(monday + (offset * 7 + i) * 86400000));
 }
 
+function schoolWeekAvailable(dates) {
+  return dates[0] >= yiruiyunData?.from && dates[6] <= yiruiyunData?.through;
+}
+
 function schoolAttendance() {
   const cutoff = Math.min(Date.now(), Date.parse(schoolAccountTime()));
   return (yiruiyunData?.records || []).filter(row => row.attendanceStatus === "attended"
@@ -6433,7 +6437,7 @@ function renderDanceCalendar() {
   qs("#dance-next").disabled = danceWeek >= (danceStudio === "all" ? 2 : 1);
   setText("#dance-week-label", getBalletPlanWeekLabel(danceWeek));
   setText("#dance-range", dates[0].slice(5).replace("-", "/") + "–" + dates[6].slice(5).replace("-", "/"));
-  const hasSchoolpal = dates[0] >= yiruiyunData?.from && dates[6] <= yiruiyunData?.through;
+  const hasSchoolpal = schoolWeekAvailable(dates);
   const hasTimetable = getBalletTimetableDays().some(day => dates.includes(day.date));
   const notes = [];
   if (full && danceStudio === "all") notes.push(hasTimetable ? "李俊芭蕾展示场馆课表" : "该周暂无李俊场馆课表，仅展示已知安排");
@@ -6470,11 +6474,13 @@ function renderDanceCalendar() {
   positionDanceWeek(calendar, viewKey);
 }
 
-function danceMetric(label, value, detail, tone, { hint = "", direction = "" } = {}) {
+function danceMetric(label, value, detail, tone, { hint = "", direction = "", forecast = "" } = {}) {
   const title = hint ? ` title="${escapeHtml(hint)}"` : "";
   const trend = direction ? ` data-direction="${direction}"` : "";
+  const extra = forecast
+    ? `<small class="dance-cost-forecast">下周预计消费 <b>${escapeHtml(forecast)}</b></small>` : "";
   return `<article class="panel dance-metric" data-tone="${tone}"${title}><span>${label}</span>
-    <strong>${escapeHtml(value)}</strong><small${trend}>${escapeHtml(detail)}</small></article>`;
+    <strong>${escapeHtml(value)}</strong><small${trend}>${escapeHtml(detail)}</small>${extra}</article>`;
 }
 
 // Keep prices and differences in fen, including the separately purchased trial.
@@ -6494,7 +6500,7 @@ function danceWeekCost(rows, dates) {
 }
 
 function danceCostMetric(rows, dates, ready) {
-  if (!ready || !schoolAccountTime() || yiruiyunData.from > dates[0] || yiruiyunData.through < dates[6]) {
+  if (!ready || !schoolAccountTime() || !schoolWeekAvailable(dates)) {
     return danceMetric("本周耗费", "—", "等待两家课程数据", "purple");
   }
   const yuan = fen => `${(fen / 100).toLocaleString("zh-CN", { maximumFractionDigits: 2 })} 元`;
@@ -6506,6 +6512,8 @@ function danceCostMetric(rows, dates, ready) {
   const personal = rows.concat(untimed.map(row => ({ ...row, school: "yiruiyun", mine: true })));
   const current = danceWeekCost(personal, dates);
   const previous = danceWeekCost(personal, danceDates(-1));
+  const nextDates = danceDates(1);
+  const next = schoolWeekAvailable(nextDates) ? danceWeekCost(personal, nextDates) : null;
   const change = current.total - previous.total;
   const direction = change > 0 ? "up" : change < 0 ? "down" : "";
   let comparison = "与上周持平";
@@ -6514,8 +6522,11 @@ function danceCostMetric(rows, dates, ready) {
     const percent = previous.total ? `（${(amount * 100 / previous.total).toFixed(1)}%）` : "";
     comparison = `比上周${direction === "up" ? "上涨" : "下降"} ${yuan(amount)}${percent}`;
   }
-  const hint = `李俊芭蕾 ${yuan(current.lijun)} · 怡睿韵 ${yuan(current.yiruiyun)}\n含已上、待上及候补课程的估算费用。上周 ${yuan(previous.total)}`;
-  return danceMetric("本周耗费", yuan(current.total), comparison, "purple", { hint, direction });
+  const breakdown = cost => `李俊芭蕾 ${yuan(cost.lijun)} · 怡睿韵 ${yuan(cost.yiruiyun)}`;
+  const hint = [`本周 ${breakdown(current)}`, next ? `下周 ${breakdown(next)}` : "下周课表待同步",
+    `上周合计 ${yuan(previous.total)}。含已上、待上及候补课程的估算费用。`].join("\n");
+  const forecast = next ? yuan(next.total) : "待同步";
+  return danceMetric("本周耗费", yuan(current.total), comparison, "purple", { hint, direction, forecast });
 }
 
 function dancePanel(title, eyebrow, body) {
@@ -6679,7 +6690,7 @@ function renderSchoolPlanWeek() {
   const dates = danceDates(schoolPlanWeek);
   const days = dates.map((date, index) => ({ date, weekday: BALLET_PLAN_WEEKDAYS[index] }));
   const records = danceRows("yiruiyun").filter(row => dates.includes(row.date));
-  const available = yiruiyunData && dates[0] >= yiruiyunData.from && dates[6] <= yiruiyunData.through;
+  const available = schoolWeekAvailable(dates);
   setText("#school-plan-label", getBalletPlanWeekLabel(schoolPlanWeek));
   setText("#school-plan-range", dates[0].slice(5).replace("-", "/") + "–" + dates[6].slice(5).replace("-", "/"));
   qs("#school-plan-prev").disabled = schoolPlanWeek === 0;
