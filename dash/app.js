@@ -6598,13 +6598,19 @@ function danceAttendanceMetric(label, records, ready, tone) {
   });
 }
 
-function danceTotalMetric(cost, count, ready) {
+function danceTotalMetric(cost, completed, ready) {
   if (!ready) return danceMetric("累计消费", "—", "等待两家出勤数据", "rose");
+  const count = completed.length;
+  const first = completed[0]?.date;
+  const today = dateKeyInTimeZone();
+  const months = first ? trainingCalendarSpan(first, today).months : 0;
   const detail = count ? `课均 ${danceYuan((cost.total - cost.loss) / count)}` : "暂无已上课程";
   return danceMetric("累计消费", danceYuan(cost.total), detail, "rose", {
     split: { lijun: danceYuan(cost.lijun), yiruiyun: danceYuan(cost.yiruiyun) },
+    hint: months > 0 ? `${first} 至 ${today}，共 ${months} 个自然月，含未上课月份` : "",
     extra: `<footer class="dance-cost-footer">
       <small>${cost.net < 0 ? "净亏损" : "已节省"} <b data-loss="${cost.net < 0}">${danceYuan(Math.abs(cost.net))}</b></small>
+      <small class="dance-cost-average">平均月消费 <b>${months > 0 ? danceYuan(cost.total / months) : "—"}</b></small>
     </footer>`,
   });
 }
@@ -6893,7 +6899,7 @@ function renderDanceDashboard() {
     danceAttendanceMetric("本周已上", week, ready, "blue"),
     danceAttendanceMetric("累计已上", completed, ready, "jade"),
     danceWeeklyMetric(expenses, dates, bothReady),
-    danceTotalMetric(danceCost(expenses), completed.length, bothReady),
+    danceTotalMetric(danceCost(expenses), completed, bothReady),
   ];
   const details = [];
   const achievements = ["classes", "hours"].map(metric => {
