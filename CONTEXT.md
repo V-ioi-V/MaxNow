@@ -1,8 +1,8 @@
 # MaxNow 上下文总览
 
-## 舞蹈本周耗费（2026-12-27）
+## 舞蹈消费统计（2026-12-29）
 
-总览第四张卡由 danceCostMetric 按北京时间自然周汇总两家个人课，金额按分计算，价格与体验课例外见 SPEC.md。下周预计消费和本周耗费共用 danceWeekCost。schoolWeekAvailable 核对校宝日期覆盖，跨周后下一周未同步时保留本周统计并提示「待同步」。怡睿韵优先读取 consumed，待上按时长估算。李俊只对闻道明细明确标记 specialAnnualCard 的课程使用特别年卡价。旧快照无标记按普通价。前端不从余额、课卡有效期或激活状态推测单课用卡。费用估算不影响出勤、成长、抢课或扣卡。
+总览按分计价，单课定价和净节省规则见 SPEC.md。danceExpenses 将两家已上课程与李俊 transferredRecords 合并，仅用于消费统计。未确认出勤的预约不能推断为转出或全额损失。danceWeeklyMetric 另计待上和候补，schoolWeekAvailable 核对校宝整周覆盖。怡睿韵优先读取 consumed，李俊按 recordOrigin、首节体验时间和 specialAnnualCard 计价，不从课卡余额推断。累计费用和曲线共用同一组记录，不影响训练统计和预约。见[舞蹈消费验收记录](qa-concerns.md#舞蹈消费统计)。
 
 ## 怡睿韵连堂课与扣课（2026-12-26）
 

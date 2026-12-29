@@ -8631,7 +8631,7 @@ body[data-view="ricky"] .topbar-ricky-status {
 #ballet-view[data-studio="all"] > :not(#dance-sources, #dance-dashboard, #school-alert),
 #ballet-view[data-studio="yiruiyun"] > :not(#dance-dashboard, #school-alert, .ballet-overview-grid, .ballet-achievements-panel, .ballet-training-panel),
 #ballet-view:not([data-studio="yiruiyun"]) .school-only,
-#ballet-view[data-studio="yiruiyun"] :is([aria-labelledby="ballet-course-level-title"], #dance-metrics, #dance-details),
+#ballet-view[data-studio="yiruiyun"] :is([aria-labelledby="ballet-course-level-title"], #dance-metrics, #dance-details, #dance-spending),
 #ballet-view[data-studio="lijun"] > #school-alert,
 #ballet-view[data-studio="lijun"] > #dance-dashboard,
 body[data-view="ballet"]:not([data-studio="lijun"]) .topbar-ballet-status,
@@ -8754,15 +8754,44 @@ body[data-view="ballet"][data-studio="yiruiyun"] .topbar-school-status { display
 .dance-metric span { font-size: 13px; font-weight: 700; color: var(--card-color); }
 .dance-metric strong { display: block; font-size: clamp(20px, 1.5vw, 26px); margin: 8px 0 4px; }
 .dance-metric small, #dance-caption, .dance-trend small { color: #596c82; font-size: 12px; }
-.dance-metric[data-tone="purple"] { font-variant-numeric: tabular-nums; }
+.dance-metric, #dance-spending { font-variant-numeric: tabular-nums; }
+.dance-metric small { display: block; line-height: 1.5; }
+.dance-metric small + small { margin-top: 4px; }
+.dance-metric .dance-split + small[data-direction] { margin-top: 8px; }
+.dance-metric .dance-split { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.dance-split::before, #dance-spending-detail span::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--tone);
+}
+.dance-split b { margin-left: auto; color: var(--text); white-space: nowrap; }
 .dance-metric small[data-direction] { display: inline-flex; max-width: 100%; align-items: baseline; gap: 4px; font-weight: 600; }
 .dance-metric small[data-direction]::before { font: bold 16px/1 Arial, sans-serif; -webkit-text-stroke: 0.5px; }
 .dance-metric small[data-direction="up"] { color: #cc342b; }
 .dance-metric small[data-direction="up"]::before { content: "↑"; }
 .dance-metric small[data-direction="down"] { color: #087a45; }
 .dance-metric small[data-direction="down"]::before { content: "↓"; }
-.dance-cost-forecast { display: block; margin-top: 4px; }
 .dance-cost-forecast b { color: var(--text); white-space: nowrap; }
+#dance-dashboard #dance-spending { --card-color: #8254c9; --tone: var(--card-color); }
+#dance-spending .panel-head { flex-wrap: wrap; gap: 10px; }
+#dance-spending .dance-select button { padding: 7px 12px; font-size: 13px; }
+#dance-spending-detail, #dance-savings { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--soft); }
+#dance-savings:not(:empty) { padding-bottom: 14px; border-bottom: 1px solid var(--line); margin-bottom: 16px; }
+#dance-savings strong { font-size: 20px; color: var(--dance-jade); }
+#dance-savings strong[data-loss="true"] { color: #cc342b; }
+#dance-spending-detail b { color: var(--text); }
+#dance-spending-detail span::before { margin-right: 6px; vertical-align: 1px; }
+#dance-spending-chart { overflow-x: auto; --chart-stroke: var(--card-color); }
+#dance-spending-chart .line-chart-svg { width: auto; height: auto; min-width: 100%; }
+#dance-spending-chart .chart-point-group { cursor: pointer; }
+#dance-spending-chart .chart-value-label { paint-order: stroke; stroke: white; stroke-width: 3px; }
+#dance-spending-chart .chart-point-group:focus-visible { outline: 2px solid var(--card-color); }
+#dance-spending-chart .is-selected .chart-point { fill: var(--card-color); r: 5px; }
+#dance-spending-chart .is-selected .chart-value-label { fill: var(--card-color); }
+#dance-spending-chart .empty-state { min-height: 160px; }
 #dance-dashboard progress {
   display: block;
   width: 100%;
@@ -9018,6 +9047,9 @@ body[data-view="ballet"][data-studio="yiruiyun"] .topbar-school-status { display
   .dance-metric strong { font-size: 18px; }
 }
 @media (max-width: 560px) {
+  #dance-spending-detail b, #dance-savings strong { flex-basis: 100%; }
+  #dance-spending-detail, #dance-savings { column-gap: 12px; font-size: 12px; }
+  #dance-spending-chart .chart-value-label { font-size: 9px; }
   body[data-view="ballet"] .topbar-heading { display: contents; }
   body[data-view="ballet"] .topbar-data-status { grid-column: 1 / -1; flex-wrap: wrap; }
   .topbar-dance-tabs { width: 100%; }

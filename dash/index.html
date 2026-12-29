@@ -6,8 +6,8 @@
     <title>MaxNow</title>
     <meta name="description" content="MaxNow personal dashboard maintained by OpenClaw data files." />
     <link rel="icon" type="image/png" href="./assets/maxnow-icon.png?v=1" />
-    <script src="./app.js?v=333" defer></script>
-    <link rel="stylesheet" href="./styles.css?v=344" />
+    <script src="./app.js?v=334" defer></script>
+    <link rel="stylesheet" href="./styles.css?v=345" />
   </head>
   <body>
     <div class="app-shell">
@@ -655,6 +655,19 @@
               <p id="dance-caption"></p>
             </section>
             <div id="dance-details"></div>
+            <article class="panel" id="dance-spending" aria-labelledby="dance-spending-title">
+              <header class="panel-head">
+                <div><p class="eyebrow">Spending</p><h2 id="dance-spending-title">消费统计</h2></div>
+                <div class="dance-select" role="group" aria-label="消费统计方式">
+                  <button type="button" data-spending="monthly" aria-pressed="true">每月消费</button>
+                  <button type="button" data-spending="cumulative" aria-pressed="false">累计消费</button>
+                </div>
+              </header>
+              <div id="dance-savings"></div>
+              <div id="dance-spending-detail"></div>
+              <div id="dance-spending-chart"></div>
+              <p class="item-copy">消费含已上课费和转出差价。李俊捡漏每节省 40 元，转出每节收回 80 元。体验课和年卡优惠不计入节省。</p>
+            </article>
           </div>
           <div class="ballet-sync-alert" id="ballet-sync-alert" role="status" aria-live="polite" hidden>
             <span class="ballet-sync-alert-icon" aria-hidden="true">!</span>

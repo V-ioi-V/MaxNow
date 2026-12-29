@@ -1,14 +1,19 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-27 21:32",
-  "version": "1.0.12.78",
-  "versionLabel": "v1.0.12.78",
-  "branch": "feature/yiruiyun-stars",
-  "commit": "f54ef045",
+  "updatedAt": "2026-12-29 10:08",
+  "version": "1.0.12.79",
+  "versionLabel": "v1.0.12.79",
+  "branch": "feature/dance-spending",
+  "commit": "160bd90d",
   "dirty": true,
   "dirtyLevel": "code",
-  "deployNote": "feature/yiruiyun-stars · commit f54ef045 · 有未提交代码改动",
+  "deployNote": "feature/dance-spending · commit 160bd90d · 有未提交代码改动",
   "recentUpdates": [
+    {
+      "date": "2026-12-29",
+      "title": "舞蹈总览区分本周预计消费与累计消费",
+      "summary": "首行移除下一节课，区分已上与待上金额，按机构列出本周预计消费和累计消费。底部新增每月和累计消费曲线，列出捡漏节省、转出亏损和净节省。"
+    },
     {
       "date": "2026-12-27",
       "title": "怡睿韵课表显示难度星级",
@@ -28,11 +33,6 @@
       "date": "2026-12-27",
       "title": "舞蹈总览与机构课表配色统一",
       "summary": "「我的安排」和「全部课程」沿用各机构的课型、级别和预约状态配色。机构表头保留粉色和青绿色，时间冲突的课仍有橙色描边。"
-    },
-    {
-      "date": "2026-12-26",
-      "title": "怡睿韵只在提前 7 天的开课时刻抢课",
-      "summary": "取消 21:00 和 21:03 的补查。每周三 19:10、周六 12:00、周日 12:30 各尝试预约一节指定软开课，保留已有预约与放课观察记录。"
     }
   ]
 }

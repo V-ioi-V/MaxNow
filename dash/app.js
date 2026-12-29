@@ -1993,8 +1993,8 @@ function createLineChart(records, options) {
   const yFormatter = options.yFormatter || ((value) => `${Math.round(value)}${unit}`);
   const xFormatter = options.xFormatter || ((record) => formatDateShort(record.date));
   const width = options.width || Math.max(920, records.length * 46 + 96);
-  const height = 340;
-  const padding = { top: 28, right: 26, bottom: 64, left: 56 };
+  const height = options.height || 340;
+  const padding = { top: 28, right: 26, bottom: 64, left: 56, ...options.padding };
   const chartWidth = width - padding.left - padding.right;
   const chartHeight = height - padding.top - padding.bottom;
   const values = records.map((record) => Number(record[key]) || 0);
@@ -2024,7 +2024,7 @@ function createLineChart(records, options) {
   if (!records.length) return `<p class="empty-state">${copy.noData}</p>`;
 
   return `
-    <svg class="line-chart-svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="${escapeHtml(options.title)}">
+    <svg class="line-chart-svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="${options.interactive ? "group" : "img"}" aria-label="${escapeHtml(options.title)}">
       <line class="chart-axis" x1="${padding.left}" y1="${padding.top}" x2="${padding.left}" y2="${padding.top + chartHeight}" />
       <line class="chart-axis" x1="${padding.left}" y1="${padding.top + chartHeight}" x2="${padding.left + chartWidth}" y2="${padding.top + chartHeight}" />
       ${yTicks
@@ -2040,6 +2040,7 @@ function createLineChart(records, options) {
         .map(
           (point, index) => `
             <g class="chart-point-group">
+              ${options.interactive ? `<rect x="${point.x - 22}" y="${padding.top - 16}" width="44" height="${chartHeight + 48}" fill="transparent" />` : ""}
               <circle class="chart-point" cx="${point.x.toFixed(1)}" cy="${point.y.toFixed(1)}" r="4">
                 <title>${escapeHtml(xFormatter(point.record))}: ${escapeHtml(formatter(point.value))}</title>
               </circle>
@@ -2323,7 +2324,7 @@ function balletMinutes(item = {}) {
 function formatBalletHours(minutes) {
   if (!Number.isFinite(Number(minutes))) return "--";
   const hours = Math.max(0, Number(minutes)) / 60;
-  return hours.toFixed(hours >= 100 ? 0 : hours >= 10 ? 1 : 2).replace(/\.?0+$/, "");
+  return String(Number(hours.toFixed(hours >= 100 ? 0 : hours >= 10 ? 1 : 2)));
 }
 
 const BALLET_SESSION_STATES = {
@@ -6189,8 +6190,10 @@ function schoolAttendance() {
 }
 
 function danceCompleted(studio = "all") {
-  return [...(studio === "yiruiyun" ? [] : getBalletCompletedTrainingRecords(Date.now())),
-    ...(studio === "lijun" ? [] : schoolAttendance())].sort((a, b) => a.date.localeCompare(b.date));
+  const lijun = studio === "yiruiyun" ? [] : getBalletCompletedTrainingRecords(Date.now());
+  const school = studio === "lijun" ? [] : schoolAttendance();
+  return [...lijun.map(row => ({ ...row, school: "lijun" })), ...school.map(row => ({ ...row, school: "yiruiyun" }))]
+    .sort((a, b) => a.date.localeCompare(b.date));
 }
 
 function danceRows(studio, full = false) {
@@ -6487,59 +6490,188 @@ function renderDanceCalendar() {
   positionDanceWeek(calendar, viewKey);
 }
 
-function danceMetric(label, value, detail, tone, { hint = "", direction = "", forecast = "" } = {}) {
+function danceMetric(label, value, detail, tone, { hint = "", split, extra = "" } = {}) {
   const title = hint ? ` title="${escapeHtml(hint)}"` : "";
-  const trend = direction ? ` data-direction="${direction}"` : "";
-  const extra = forecast
-    ? `<small class="dance-cost-forecast">下周预计消费 <b>${escapeHtml(forecast)}</b></small>` : "";
+  const studios = split ? Object.keys(DANCE_STUDIOS).map(key =>
+    `<small class="dance-split" data-school="${key}">${DANCE_STUDIOS[key]}<b>${escapeHtml(split[key])}</b></small>`
+  ).join("") : "";
   return `<article class="panel dance-metric" data-tone="${tone}"${title}><span>${label}</span>
-    <strong>${escapeHtml(value)}</strong><small${trend}>${escapeHtml(detail)}</small>${extra}</article>`;
+    <strong>${escapeHtml(value)}</strong><small>${escapeHtml(detail)}</small>${studios}${extra}</article>`;
 }
 
-// Keep prices and differences in fen, including the separately purchased trial.
+// Transfers affect spending, never attendance or achievements.
+function danceExpenses(completed) {
+  const transfers = (balletData.transferredRecords || []).map(row => ({ ...row, school: "lijun" }));
+  return completed.concat(transfers).sort((a, b) => a.date.localeCompare(b.date));
+}
+
+// Keep prices and differences in fen. The first trial is also a manual entry.
+const LIJUN_STANDARD_FEN = 12000;
+const LIJUN_TRANSFER_FEN = 8000;
+
+function isLijunTrial(row) {
+  return row.date === "2026-07-25" && row.startTime === "11:30";
+}
+
 function danceLessonCostFen(row) {
-  if (row.school === "lijun") return row.specialAnnualCard === true ? 11100 : 12000;
+  if (row.school === "lijun") {
+    const price = row.specialAnnualCard === true ? 11100 : LIJUN_STANDARD_FEN;
+    if (row.attendanceStatus === "transferred") return price - LIJUN_TRANSFER_FEN;
+    if (isLijunTrial(row)) return 6000;
+    return row.recordOrigin === "manual" ? LIJUN_TRANSFER_FEN : price;
+  }
   if (row.date === "2026-12-19" && (row.packageName || balletCourseName(row)) === "体验课") return 1;
   const credits = Number.isFinite(row.consumed) ? row.consumed : balletMinutes(row) === 90 ? 2 : 1;
   return Math.round(credits * (540000 / 96));
 }
 
-function danceWeekCost(rows, dates) {
-  const cost = { lijun: 0, yiruiyun: 0 };
+function danceYuan(fen) {
+  return `${(fen / 100).toLocaleString("zh-CN", { maximumFractionDigits: 2 })} 元`;
+}
+
+function danceCost(rows) {
+  const cost = { lijun: 0, yiruiyun: 0, bargains: 0, transfers: 0, loss: 0 };
   for (const row of rows) {
-    if (row.mine && dates.includes(row.date)) cost[row.school] += danceLessonCostFen(row);
+    const fee = danceLessonCostFen(row);
+    cost[row.school] += fee;
+    if (row.school !== "lijun") continue;
+    if (row.attendanceStatus === "transferred") {
+      cost.transfers++;
+      cost.loss += fee;
+    } else if (row.recordOrigin === "manual" && row.attendanceStatus === "attended" && !isLijunTrial(row)) {
+      cost.bargains++;
+    }
   }
   return { ...cost, total: cost.lijun + cost.yiruiyun };
 }
 
-function danceCostMetric(rows, dates, ready) {
-  if (!ready || !schoolAccountTime() || !schoolWeekAvailable(dates)) {
-    return danceMetric("本周耗费", "—", "等待两家课程数据", "purple");
+function danceWeeklyMetric(expenses, dates, ready) {
+  if (!ready || !schoolWeekAvailable(dates)) {
+    return danceMetric("本周预计消费", "—", "等待两家课程数据", "purple");
   }
-  const yuan = fen => `${(fen / 100).toLocaleString("zh-CN", { maximumFractionDigits: 2 })} 元`;
-  // Confirmed deductions without a time cannot appear on the calendar. Include
-  // them unless a personal slot for that teacher and day is already budgeted.
-  const untimed = schoolAttendance().filter(item => (!item.startTime || !item.endTime)
-    && !rows.some(row => row.school === "yiruiyun" && row.label === "已排课"
-      && row.date === item.date && row.teacher === item.teacher));
-  const personal = rows.concat(untimed.map(row => ({ ...row, school: "yiruiyun", mine: true })));
-  const current = danceWeekCost(personal, dates);
-  const previous = danceWeekCost(personal, danceDates(-1));
+  // An untimed deduction can overlap an existing slot. Count the confirmed fee once.
+  const untimed = expenses.filter(row => row.school === "yiruiyun" && (!row.startTime || !row.endTime));
+  const pending = danceRows("all").filter(row => {
+    if (!row.mine || row.label === "已上课") return false;
+    if (row.school !== "yiruiyun") return true;
+    const match = untimed.findIndex(item => item.date === row.date && item.teacher === row.teacher);
+    if (match < 0) return true;
+    untimed.splice(match, 1);
+    return false;
+  });
+  const personal = expenses.concat(pending);
+  const weekCost = days => danceCost(personal.filter(row => days.includes(row.date)));
+  const current = weekCost(dates);
+  const settled = danceCost(expenses.filter(row => dates.includes(row.date)));
+  const previous = weekCost(danceDates(-1));
   const nextDates = danceDates(1);
-  const next = schoolWeekAvailable(nextDates) ? danceWeekCost(personal, nextDates) : null;
+  const next = schoolWeekAvailable(nextDates) ? weekCost(nextDates) : null;
   const change = current.total - previous.total;
   const direction = change > 0 ? "up" : change < 0 ? "down" : "";
   let comparison = "与上周持平";
   if (change) {
     const amount = Math.abs(change);
-    const percent = previous.total ? `（${(amount * 100 / previous.total).toFixed(1)}%）` : "";
-    comparison = `比上周${direction === "up" ? "上涨" : "下降"} ${yuan(amount)}${percent}`;
+    const percent = previous.total ? ` · ${(amount * 100 / previous.total).toFixed(1)}%` : "";
+    comparison = `较上周 ${danceYuan(amount)}${percent}`;
   }
-  const breakdown = cost => `李俊芭蕾 ${yuan(cost.lijun)} · 怡睿韵 ${yuan(cost.yiruiyun)}`;
+  const breakdown = cost => `李俊芭蕾 ${danceYuan(cost.lijun)} · 怡睿韵 ${danceYuan(cost.yiruiyun)}`;
   const hint = [`本周 ${breakdown(current)}`, next ? `下周 ${breakdown(next)}` : "下周课表待同步",
-    `上周合计 ${yuan(previous.total)}。含已上、待上及候补课程的估算费用。`].join("\n");
-  const forecast = next ? yuan(next.total) : "待同步";
-  return danceMetric("本周耗费", yuan(current.total), comparison, "purple", { hint, direction, forecast });
+    `上周合计 ${danceYuan(previous.total)}。待上含候补。`].join("\n");
+  const extra = `<small data-direction="${direction}">${comparison}</small>
+    <small class="dance-cost-forecast">下周预计消费 <b>${next ? danceYuan(next.total) : "待同步"}</b></small>`;
+  const detail = `${settled.loss ? "已消费" : "已上"} ${danceYuan(settled.total)} · 待上 ${danceYuan(current.total - settled.total)}`;
+  return danceMetric("本周预计消费", danceYuan(current.total), detail, "purple", {
+    split: { lijun: danceYuan(current.lijun), yiruiyun: danceYuan(current.yiruiyun) }, hint, extra,
+  });
+}
+
+function danceAttendanceMetric(label, records, ready, tone) {
+  if (!ready) return danceMetric(label, "—", "等待出勤记录", tone);
+  const count = key => records.filter(row => row.school === key).length + " 节";
+  return danceMetric(label, records.length + " 节", danceDuration(records), tone, {
+    split: { lijun: count("lijun"), yiruiyun: count("yiruiyun") },
+  });
+}
+
+function danceTotalMetric(cost, count, ready) {
+  if (!ready) return danceMetric("累计消费", "—", "等待两家出勤数据", "rose");
+  const detail = count ? `已上课均 ${danceYuan((cost.total - cost.loss) / count)}` : "暂无已上课程";
+  return danceMetric("累计消费", danceYuan(cost.total), detail, "rose", {
+    split: { lijun: danceYuan(cost.lijun), yiruiyun: danceYuan(cost.yiruiyun) },
+  });
+}
+
+function danceMonthlyCosts(expenses, cumulative) {
+  const months = new Map();
+  for (const row of expenses) {
+    const month = row.date.slice(0, 7);
+    if (!months.has(month)) months.set(month, []);
+    months.get(month).push(row);
+  }
+  const cursor = new Date(utcDayFromDateKey(expenses[0].date));
+  cursor.setUTCDate(1);
+  const through = [balletData.dataAsOf || balletData.sync?.lastSuccessAt, schoolAccountTime(), dateKeyInTimeZone()]
+    .map(date => date.slice(0, 7)).sort()[0];
+  const last = expenses.at(-1).date.slice(0, 7);
+  const end = utcDayFromDateKey((through > last ? through : last) + "-01");
+  const entries = [];
+  let lijun = 0, yiruiyun = 0;
+  while (cursor.getTime() <= end) {
+    const month = dateKeyFromUtcDay(cursor).slice(0, 7);
+    const cost = danceCost(months.get(month) || []);
+    lijun = cumulative ? lijun + cost.lijun : cost.lijun;
+    yiruiyun = cumulative ? yiruiyun + cost.yiruiyun : cost.yiruiyun;
+    entries.push({ month, lijun, yiruiyun, yuan: (lijun + yiruiyun) / 100 });
+    cursor.setUTCMonth(cursor.getUTCMonth() + 1);
+  }
+  return entries;
+}
+
+function renderDanceSpending(expenses = danceExpenses(danceCompleted())) {
+  const chart = qs("#dance-spending-chart");
+  const detail = qs("#dance-spending-detail");
+  const savings = qs("#dance-savings");
+  const ready = (balletData.dataAsOf || balletData.sync?.lastSuccessAt) && schoolAccountTime();
+  if (!ready || !expenses.length) {
+    detail.replaceChildren();
+    savings.replaceChildren();
+    chart.innerHTML = `<p class="empty-state">${ready ? "暂无消费记录" : "等待两家出勤数据"}</p>`;
+    return;
+  }
+  const cost = danceCost(expenses);
+  const saved = cost.bargains * (LIJUN_STANDARD_FEN - LIJUN_TRANSFER_FEN);
+  const net = saved - cost.loss;
+  savings.innerHTML = `<strong data-loss="${net < 0}">${net < 0 ? "净亏损" : "已节省"} ${danceYuan(Math.abs(net))}</strong>
+    <span>捡漏 ${cost.bargains} 节 · 省 ${danceYuan(saved)}</span>
+    <span>转出 ${cost.transfers} 节 · 亏 ${danceYuan(cost.loss)}</span>`;
+  const cumulative = qs('[data-spending="cumulative"]').getAttribute("aria-pressed") === "true";
+  const entries = danceMonthlyCosts(expenses, cumulative);
+  const compact = chart.clientWidth < 560;
+  const width = Math.max(chart.clientWidth, 80 + (entries.length - 1) * (compact ? 50 : 64));
+  chart.innerHTML = createLineChart(entries, {
+    key: "yuan", title: cumulative ? "累计消费（元）" : "每月消费（元）",
+    stroke: "var(--card-color)", width, height: compact ? 244 : 314, interactive: true,
+    padding: { left: compact ? 48 : 56, right: 32, bottom: 42 }, labelInterval: 1,
+    xFormatter: entry => compact ? entry.month.slice(2).replace("-", "/") : entry.month,
+    formatter: value => value.toLocaleString("zh-CN", { maximumFractionDigits: 2 }),
+    yFormatter: value => Number(value.toFixed(2)),
+  });
+  const points = chart.querySelectorAll(".chart-point-group");
+  const show = index => {
+    const entry = entries[index];
+    points.forEach((point, i) => point.classList.toggle("is-selected", i === index));
+    detail.innerHTML = `<b>${cumulative ? "截至 " : ""}${escapeHtml(entry.month)} · ${danceYuan(entry.lijun + entry.yiruiyun)}</b>
+      <span data-school="lijun">李俊芭蕾 ${danceYuan(entry.lijun)}</span>
+      <span data-school="yiruiyun">怡睿韵 ${danceYuan(entry.yiruiyun)}</span>`;
+  };
+  points.forEach((point, index) => {
+    point.setAttribute("tabindex", "0");
+    point.setAttribute("aria-label", `${entries[index].month}，${danceYuan(entries[index].lijun + entries[index].yiruiyun)}`);
+    point.addEventListener("focus", () => show(index));
+    point.addEventListener("pointerenter", () => show(index));
+  });
+  show(entries.length - 1);
+  chart.scrollLeft = chart.scrollWidth;
 }
 
 function dancePanel(title, eyebrow, body) {
@@ -6742,21 +6874,19 @@ function renderSchoolDashboard() {
 function renderDanceDashboard() {
   if (danceStudio === "yiruiyun") return renderSchoolDashboard();
   const dates = danceDates();
-  const rows = danceRows(danceStudio);
-  const next = danceNext(rows);
   const completed = danceCompleted(danceStudio);
+  const expenses = danceExpenses(completed);
   const ready = !!(balletData.dataAsOf || balletData.sync?.lastSuccessAt);
+  const bothReady = ready && !!schoolAccountTime();
   const week = completed.filter(row => dates.includes(row.date));
   const packages = schoolAccountTime() ? yiruiyunData?.packages : null;
   const credits = (packages || []).map(p => danceDetail("怡睿韵 · " + p.name,
     `余 ${p.remaining} / ${p.total} 课时`)).join("") || danceDetail("怡睿韵", packages ? "暂无课时包" : "等待同步");
   const metrics = [
-    danceMetric("下一节课", next ? balletCourseName(next) : "暂无个人安排",
-      next ? `${formatBalletWeekDate(next.date)} ${next.startTime} · ${DANCE_STUDIOS[next.school]} · ${next.label}`
-        : "仅显示已同步的课程", "rose"),
-    danceMetric("本周已上", ready ? `${week.length} 节` : "—", ready ? danceDuration(week) : "等待课程数据", "blue"),
-    danceMetric("累计已上", ready ? `${completed.length} 节` : "—", ready ? danceDuration(completed) : "等待出勤记录", "jade"),
-    danceCostMetric(rows, dates, ready),
+    danceAttendanceMetric("本周已上", week, ready, "blue"),
+    danceAttendanceMetric("累计已上", completed, ready, "jade"),
+    danceWeeklyMetric(expenses, dates, bothReady),
+    danceTotalMetric(danceCost(expenses), completed.length, bothReady),
   ];
   const details = [];
   const achievements = ["classes", "hours"].map(metric => {
@@ -6773,6 +6903,7 @@ function renderDanceDashboard() {
       + credits));
   qs("#dance-metrics").innerHTML = metrics.join("");
   qs("#dance-details").innerHTML = details.join("");
+  renderDanceSpending(expenses);
   renderDanceCalendar();
 }
 
@@ -8134,6 +8265,10 @@ qsa("[data-studio-choice]").forEach(button => button.addEventListener("click", (
   selectDanceStudio(button.dataset.studioChoice);
   renderBallet();
 }));
+qsa("[data-spending]").forEach(button => button.addEventListener("click", () => {
+  qsa("[data-spending]").forEach(option => option.setAttribute("aria-pressed", String(option === button)));
+  renderDanceSpending();
+}));
 qsa("[data-schedule]").forEach(button => button.addEventListener("click", () => {
   danceOverviewFull = button.dataset.schedule === "full";
   renderDanceCalendar();
@@ -8384,6 +8519,7 @@ window.addEventListener("resize", () => {
     if (qs("#ballet-view")?.classList.contains("is-active")) {
       if (danceStudio === "yiruiyun") renderSchoolRecords(danceCompleted("yiruiyun"));
       else if (danceStudio === "lijun") renderBalletTrend();
+      else renderDanceSpending();
     }
   }, 120);
 });
