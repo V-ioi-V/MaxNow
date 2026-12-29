@@ -8747,17 +8747,30 @@ body[data-view="ballet"][data-studio="yiruiyun"] .topbar-school-status { display
   box-shadow: 0 12px 28px color-mix(in srgb, var(--card-color) 14%, #1720330a);
   transform: translateY(-2px);
 }
-#dance-dashboard .dance-metric { padding: 18px 20px; overflow-wrap: anywhere; }
+#dance-dashboard .dance-metric { padding: 16px; overflow-wrap: anywhere; }
+@supports (grid-template-rows: subgrid) {
+  #dance-metrics .dance-metric {
+    display: grid;
+    grid-row: span 6;
+    grid-template-rows: subgrid;
+    row-gap: 0;
+    align-items: start;
+  }
+}
 #dance-dashboard .dance-metric[data-tone="jade"] { --card-color: var(--dance-jade); }
 #dance-dashboard .dance-metric[data-tone="rose"] { --card-color: var(--ballet); }
 #dance-dashboard .dance-metric[data-tone="purple"] { --card-color: #8254c9; }
 .dance-metric span { font-size: 13px; font-weight: 700; color: var(--card-color); }
-.dance-metric strong { display: block; font-size: clamp(20px, 1.5vw, 26px); margin: 8px 0 4px; }
+.dance-metric strong { display: block; font-size: clamp(20px, 1.5vw, 26px); margin: 6px 0 2px; }
 .dance-metric small, #dance-caption, .dance-trend small { color: #596c82; font-size: 12px; }
 .dance-metric, #dance-spending { font-variant-numeric: tabular-nums; }
 .dance-metric small { display: block; line-height: 1.5; }
-.dance-metric small + small { margin-top: 4px; }
-.dance-metric .dance-split + small[data-direction] { margin-top: 8px; }
+.dance-split + .dance-split { margin-top: 4px; }
+.dance-metric > small:first-of-type + .dance-split {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
 .dance-metric .dance-split { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .dance-split::before, #dance-spending-detail span::before {
   content: "";
@@ -8768,13 +8781,14 @@ body[data-view="ballet"][data-studio="yiruiyun"] .topbar-school-status { display
   background: var(--tone);
 }
 .dance-split b { margin-left: auto; color: var(--text); white-space: nowrap; }
-.dance-metric small[data-direction] { display: inline-flex; max-width: 100%; align-items: baseline; gap: 4px; font-weight: 600; }
-.dance-metric small[data-direction]::before { font: bold 16px/1 Arial, sans-serif; -webkit-text-stroke: 0.5px; }
-.dance-metric small[data-direction="up"] { color: #cc342b; }
-.dance-metric small[data-direction="up"]::before { content: "↑"; }
-.dance-metric small[data-direction="down"] { color: #087a45; }
-.dance-metric small[data-direction="down"]::before { content: "↓"; }
-.dance-cost-forecast b { color: var(--text); white-space: nowrap; }
+.dance-cost-footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 8px; margin-top: 8px; }
+.dance-cost-footer small { font-size: 11.5px; }
+.dance-cost-footer b { white-space: nowrap; }
+.dance-cost-forecast b { color: var(--text); }
+.dance-cost-footer [data-direction="up"], .dance-cost-footer [data-loss="true"] { color: #cc342b; }
+.dance-cost-footer [data-direction="down"], .dance-cost-footer [data-loss="false"] { color: #087a45; }
+.dance-cost-footer [data-direction="up"]::before { content: "↑"; }
+.dance-cost-footer [data-direction="down"]::before { content: "↓"; }
 #dance-dashboard #dance-spending { --card-color: #8254c9; --tone: var(--card-color); }
 #dance-spending .panel-head { flex-wrap: wrap; gap: 10px; }
 #dance-spending .dance-select button { padding: 7px 12px; font-size: 13px; }
@@ -9045,6 +9059,11 @@ body[data-view="ballet"][data-studio="yiruiyun"] .topbar-school-status { display
   #dance-sources span { font-size: 11px; gap: 4px; }
   #dance-dashboard .dance-metric { padding: 13px; }
   .dance-metric strong { font-size: 18px; }
+}
+@media (max-width: 359px) {
+  #dance-dashboard .dance-metric { padding: 12px 8px; }
+  .dance-metric small { font-size: 11px; }
+  .dance-metric .dance-split { gap: 4px; }
 }
 @media (max-width: 560px) {
   #dance-spending-detail b, #dance-savings strong { flex-basis: 100%; }

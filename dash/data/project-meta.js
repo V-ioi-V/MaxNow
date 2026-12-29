@@ -1,14 +1,19 @@
 window.MAXNOW_PROJECT_META_DATA = {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-29 10:08",
-  "version": "1.0.12.79",
-  "versionLabel": "v1.0.12.79",
-  "branch": "feature/dance-spending",
-  "commit": "160bd90d",
+  "updatedAt": "2026-12-29 10:17",
+  "version": "1.0.12.80",
+  "versionLabel": "v1.0.12.80",
+  "branch": "feature/dance-cost-cards",
+  "commit": "a07baad8",
   "dirty": true,
   "dirtyLevel": "code",
-  "deployNote": "feature/dance-spending · commit 160bd90d · 有未提交代码改动",
+  "deployNote": "feature/dance-cost-cards · commit a07baad8 · 有未提交代码改动",
   "recentUpdates": [
+    {
+      "date": "2026-12-29",
+      "title": "舞蹈消费卡精简环比并对齐机构明细",
+      "summary": "本周卡保留下周预计消费，环比金额移到悬停提示。累计卡同步显示净节省。首行按机构对齐，分隔线区分总额与明细。"
+    },
     {
       "date": "2026-12-29",
       "title": "舞蹈总览区分本周预计消费与累计消费",
@@ -28,11 +33,6 @@ window.MAXNOW_PROJECT_META_DATA = {
       "date": "2026-12-27",
       "title": "舞蹈总览新增本周耗费",
       "summary": "右上角显示两家机构本周已上和待上课程的合计费用。与上周相比，上涨用红色 ↑，下降用绿色 ↓，同时列出差额和百分比。悬停可查看两家分项和上周合计。各机构的成长等级保留。"
-    },
-    {
-      "date": "2026-12-27",
-      "title": "舞蹈总览与机构课表配色统一",
-      "summary": "「我的安排」和「全部课程」沿用各机构的课型、级别和预约状态配色。机构表头保留粉色和青绿色，时间冲突的课仍有橙色描边。"
     }
   ]
 };

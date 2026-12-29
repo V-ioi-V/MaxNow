@@ -6525,8 +6525,12 @@ function danceLessonCostFen(row) {
   return Math.round(credits * (540000 / 96));
 }
 
+function danceAmount(fen) {
+  return (fen / 100).toLocaleString("zh-CN", { maximumFractionDigits: 2 });
+}
+
 function danceYuan(fen) {
-  return `${(fen / 100).toLocaleString("zh-CN", { maximumFractionDigits: 2 })} 元`;
+  return `${danceAmount(fen)} 元`;
 }
 
 function danceCost(rows) {
@@ -6542,7 +6546,8 @@ function danceCost(rows) {
       cost.bargains++;
     }
   }
-  return { ...cost, total: cost.lijun + cost.yiruiyun };
+  const saved = cost.bargains * (LIJUN_STANDARD_FEN - LIJUN_TRANSFER_FEN);
+  return { ...cost, total: cost.lijun + cost.yiruiyun, saved, net: saved - cost.loss };
 }
 
 function danceWeeklyMetric(expenses, dates, ready) {
@@ -6568,18 +6573,18 @@ function danceWeeklyMetric(expenses, dates, ready) {
   const next = schoolWeekAvailable(nextDates) ? weekCost(nextDates) : null;
   const change = current.total - previous.total;
   const direction = change > 0 ? "up" : change < 0 ? "down" : "";
-  let comparison = "与上周持平";
-  if (change) {
-    const amount = Math.abs(change);
-    const percent = previous.total ? ` · ${(amount * 100 / previous.total).toFixed(1)}%` : "";
-    comparison = `较上周 ${danceYuan(amount)}${percent}`;
-  }
+  const amount = Math.abs(change);
+  const comparison = !change ? "持平" : previous.total
+    ? `${(amount * 100 / previous.total).toFixed(1)}%` : danceYuan(amount);
+  const difference = change ? `比上周${change > 0 ? "多" : "少"} ${danceYuan(amount)}` : "与上周持平";
   const breakdown = cost => `李俊芭蕾 ${danceYuan(cost.lijun)} · 怡睿韵 ${danceYuan(cost.yiruiyun)}`;
-  const hint = [`本周 ${breakdown(current)}`, next ? `下周 ${breakdown(next)}` : "下周课表待同步",
-    `上周合计 ${danceYuan(previous.total)}。待上含候补。`].join("\n");
-  const extra = `<small data-direction="${direction}">${comparison}</small>
-    <small class="dance-cost-forecast">下周预计消费 <b>${next ? danceYuan(next.total) : "待同步"}</b></small>`;
-  const detail = `${settled.loss ? "已消费" : "已上"} ${danceYuan(settled.total)} · 待上 ${danceYuan(current.total - settled.total)}`;
+  const hint = [`${difference}，上周合计 ${danceYuan(previous.total)}`, `本周 ${breakdown(current)}（待上含候补）`,
+    next ? `下周 ${breakdown(next)}` : "下周课表待同步"].join("\n");
+  const extra = `<footer class="dance-cost-footer">
+    <small>较上周 <b data-direction="${direction}">${comparison}</b></small>
+    <small class="dance-cost-forecast">下周预计消费 <b>${next ? danceYuan(next.total) : "待同步"}</b></small>
+  </footer>`;
+  const detail = `${settled.loss ? "已消费" : "已上"} ${danceAmount(settled.total)} · 待上 ${danceAmount(current.total - settled.total)}`;
   return danceMetric("本周预计消费", danceYuan(current.total), detail, "purple", {
     split: { lijun: danceYuan(current.lijun), yiruiyun: danceYuan(current.yiruiyun) }, hint, extra,
   });
@@ -6595,9 +6600,12 @@ function danceAttendanceMetric(label, records, ready, tone) {
 
 function danceTotalMetric(cost, count, ready) {
   if (!ready) return danceMetric("累计消费", "—", "等待两家出勤数据", "rose");
-  const detail = count ? `已上课均 ${danceYuan((cost.total - cost.loss) / count)}` : "暂无已上课程";
+  const detail = count ? `课均 ${danceYuan((cost.total - cost.loss) / count)}` : "暂无已上课程";
   return danceMetric("累计消费", danceYuan(cost.total), detail, "rose", {
     split: { lijun: danceYuan(cost.lijun), yiruiyun: danceYuan(cost.yiruiyun) },
+    extra: `<footer class="dance-cost-footer">
+      <small>${cost.net < 0 ? "净亏损" : "已节省"} <b data-loss="${cost.net < 0}">${danceYuan(Math.abs(cost.net))}</b></small>
+    </footer>`,
   });
 }
 
@@ -6639,8 +6647,7 @@ function renderDanceSpending(expenses = danceExpenses(danceCompleted())) {
     return;
   }
   const cost = danceCost(expenses);
-  const saved = cost.bargains * (LIJUN_STANDARD_FEN - LIJUN_TRANSFER_FEN);
-  const net = saved - cost.loss;
+  const { saved, net } = cost;
   savings.innerHTML = `<strong data-loss="${net < 0}">${net < 0 ? "净亏损" : "已节省"} ${danceYuan(Math.abs(net))}</strong>
     <span>捡漏 ${cost.bargains} 节 · 省 ${danceYuan(saved)}</span>
     <span>转出 ${cost.transfers} 节 · 亏 ${danceYuan(cost.loss)}</span>`;
