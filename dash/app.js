@@ -5548,7 +5548,8 @@ function createBalletTimetableCourse(record, mobile = false, options = {}) {
   const timeText = [balletStartTime(record), balletEndTime(record)].filter(Boolean).join("–") || "时间待确认";
   const detailText = [balletTeacher(record) || "老师待确认", timeText].join(" · ");
   const creditText = schoolCreditText(record);
-  const showCredits = creditText && !record.overview && options.showCountsOnCard !== false;
+  const showCredits = creditText && !record.overview && options.showCountsOnCard !== false
+    && (mobile || record.durationMinutes === 90);
   const splitDetails = record.school === "yiruiyun" && (options.showCountsOnCard === false || (showCredits && !mobile));
   detail.textContent = splitDetails ? [teacher || "老师待确认", timeText].join("\n") : detailText;
   if (record.overview) {
@@ -6315,10 +6316,22 @@ function schoolTimetableCourseType(name) {
   return SCHOOL_COURSE_TYPES.find(([, , pattern]) => pattern.test(title))[0];
 }
 
+function schoolLessonCredits(row) {
+  if (Number.isFinite(row.consumed)) return row.consumed;
+  const base = balletMinutes(row) === 90 ? 2 : 1;
+  const booked = row.bookedCount ?? row.booked;
+  if (booked === 2) return base * 1.5;
+  // Four students meet the downstairs minimum. Upstairs needs five.
+  if (booked === 3 || (booked === 4 && schoolTimetableRoomKey(row) === "two")) return base * 1.2;
+  return base;
+}
+
 function schoolCreditText(row) {
-  if (row.school !== "yiruiyun" || row.durationMinutes !== 90) return "";
+  if (row.school !== "yiruiyun") return "";
+  const credits = schoolLessonCredits(row);
+  if (row.durationMinutes !== 90 && credits === 1) return "";
   if (Number.isFinite(row.consumed)) return `实扣 ${row.consumed} 课时`;
-  return row.mine ? "预计扣 2 课时" : "每节 2 课时";
+  return row.mine || credits !== 2 ? `预计扣 ${credits} 课时` : "每节 2 课时";
 }
 
 function filterSchoolTimetable(rows) {
@@ -6521,8 +6534,7 @@ function danceLessonCostFen(row) {
     return row.recordOrigin === "manual" ? LIJUN_TRANSFER_FEN : price;
   }
   if (row.date === "2026-12-19" && (row.packageName || balletCourseName(row)) === "体验课") return 1;
-  const credits = Number.isFinite(row.consumed) ? row.consumed : balletMinutes(row) === 90 ? 2 : 1;
-  return Math.round(credits * (540000 / 96));
+  return Math.round(schoolLessonCredits(row) * (540000 / 96));
 }
 
 function danceAmount(fen) {

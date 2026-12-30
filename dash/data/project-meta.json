@@ -1,14 +1,19 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-29 10:25",
-  "version": "1.0.12.81",
-  "versionLabel": "v1.0.12.81",
-  "branch": "feature/dance-monthly-average",
-  "commit": "9a37efb2",
+  "updatedAt": "2026-12-30 09:54",
+  "version": "1.0.12.82",
+  "versionLabel": "v1.0.12.82",
+  "branch": "feature/dance-group-rates",
+  "commit": "233fafda",
   "dirty": true,
   "dirtyLevel": "code",
-  "deployNote": "feature/dance-monthly-average · commit 9a37efb2 · 有未提交代码改动",
+  "deployNote": "feature/dance-group-rates · commit 233fafda · 有未提交代码改动",
   "recentUpdates": [
+    {
+      "date": "2026-12-30",
+      "title": "怡睿韵集体课按报名人数预计扣课",
+      "summary": "本周、下周预计消费和课表提示共用同一套扣课规则。2 人按 1.5 倍，3 人及楼上 4 人按 1.2 倍。90 分钟课以 2 课时为基数，已上课按校宝实扣计算。"
+    },
     {
       "date": "2026-12-29",
       "title": "舞蹈累计消费卡增加平均月消费",
@@ -28,11 +33,6 @@
       "date": "2026-12-27",
       "title": "怡睿韵课表显示难度星级",
       "summary": "舞蹈总览、个人周安排和场馆课表在课名下方显示金色小星，数量跟随校宝标注。没有曲目也能显示难度，未标星的课程保持原样。"
-    },
-    {
-      "date": "2026-12-27",
-      "title": "舞蹈总览显示下周预计消费",
-      "summary": "「本周耗费」卡片在涨跌下方列出下周预计消费，按两家机构的个人安排和现有课价计算。悬停可查看两家分项。下周课表尚未同步完整时显示「待同步」。"
     }
   ]
 }
