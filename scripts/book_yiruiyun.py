@@ -15,7 +15,7 @@ import probe_schoolpal_session as school
 ROOT = Path("/var/lib/maxnow-yiruiyun-booking")
 VERSION = Path("/etc/maxnow-schoolpal/credential-version")
 RULES = {
-    2: ("软开课5", "19:10", "20:10", "昊昊老师", "教室2"),
+    2: ("软开课7", "19:10", "20:10", "佳佳老师", "教室1"),
     5: ("软开课27", "12:00", "13:00", "若彤老师", "教室2"),
     6: ("软开课13", "12:30", "13:30", "佳佳老师", "教室1"),
 }

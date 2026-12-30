@@ -54,7 +54,7 @@ class WeeklyTest(unittest.TestCase):
         save.assert_not_called()
 
     def test_exact_rules(self):
-        self.assertEqual(b.RULES, {2: ("软开课5", "19:10", "20:10", "昊昊老师", "教室2"),
+        self.assertEqual(b.RULES, {2: ("软开课7", "19:10", "20:10", "佳佳老师", "教室1"),
                                    5: ("软开课27", "12:00", "13:00", "若彤老师", "教室2"),
                                    6: ("软开课13", "12:30", "13:30", "佳佳老师", "教室1")})
         for k in self.expected:
@@ -65,6 +65,40 @@ class WeeklyTest(unittest.TestCase):
         self.run_at()
         self.api.submit.assert_not_called()
         self.assertEqual(self.state["last"]["status"], "ambiguous")
+
+    def test_wednesday_only_books_jiajia_without_fallback(self):
+        self.now = datetime(2027, 1, 6, 19, 10, tzinfo=b.school.CST)
+        new = b.target(date(2027, 1, 13))
+        old = dict(new, courseName="软开课5", teacher="昊昊老师", venue="教室2")
+        rows = [(dict(self.item, classScheduleId="old-slot"), old)]
+        self.api.available.return_value = True, rows
+        self.run_at()
+        self.api.submit.assert_not_called()
+        self.assertEqual(self.state["last"]["status"], "missing")
+
+        rows.append((self.item, new))
+        self.api.personal.side_effect = [[], [("private-slot", new)]]
+        self.api.detail.side_effect = [self.item, dict(self.item, bookStatus=True)]
+        self.api.submit.return_value = "accepted"
+        self.run_at()
+        self.api.submit.assert_called_once_with("private-slot")
+        self.assertEqual(self.state["last"]["status"], "booked")
+
+    def test_wednesday_existing_old_class_keeps_its_slot(self):
+        self.now = datetime(2026, 12, 31, tzinfo=b.school.CST)
+        new = b.target(date(2027, 1, 6))
+        old = dict(new, courseName="软开课5", teacher="昊昊老师", venue="教室2")
+        self.state["closed"][old["date"]] = "booked"
+        self.state["last"] = dict(old, status="booked")
+        self.api.available.return_value = True, [(self.item, new)]
+        self.api.personal.return_value = [("old-slot", old)]
+        self.run_at("check")
+        self.api.submit.assert_not_called()
+        self.assertEqual(self.state["latest"]["2"]["status"], "conflict")
+        self.assertEqual(self.state["closed"], {old["date"]: "booked"})
+        public = b.projection(self.state)
+        self.assertEqual(public["last"]["courseName"], "软开课5")
+        self.assertEqual(public["rules"][0]["courseName"], "软开课7")
 
     def test_check_no_booking(self):
         self.run_at("check")

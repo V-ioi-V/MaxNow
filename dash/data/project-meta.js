@@ -1,14 +1,19 @@
 window.MAXNOW_PROJECT_META_DATA = {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-30 09:54",
-  "version": "1.0.12.82",
-  "versionLabel": "v1.0.12.82",
-  "branch": "feature/dance-group-rates",
-  "commit": "233fafda",
+  "updatedAt": "2026-12-31 00:36",
+  "version": "1.0.12.83",
+  "versionLabel": "v1.0.12.83",
+  "branch": "feature/yiruiyun-wed-jiajia",
+  "commit": "5f8c0f27",
   "dirty": true,
   "dirtyLevel": "code",
-  "deployNote": "feature/dance-group-rates · commit 233fafda · 有未提交代码改动",
+  "deployNote": "feature/yiruiyun-wed-jiajia · commit 5f8c0f27 · 有未提交代码改动",
   "recentUpdates": [
+    {
+      "date": "2026-12-31",
+      "title": "怡睿韵周三改约佳佳老师的软开课7",
+      "summary": "每周三 19:10 只预约下周三 19:10–20:10 教室1的软开课7。若未开课或已满，直接跳过。1 月 6 日已约的软开课5和周末预约规则保持不变。"
+    },
     {
       "date": "2026-12-30",
       "title": "怡睿韵集体课按报名人数预计扣课",
@@ -28,11 +33,6 @@ window.MAXNOW_PROJECT_META_DATA = {
       "date": "2026-12-29",
       "title": "舞蹈总览区分本周预计消费与累计消费",
       "summary": "首行移除下一节课，区分已上与待上金额，按机构列出本周预计消费和累计消费。底部新增每月和累计消费曲线，列出捡漏节省、转出亏损和净节省。"
-    },
-    {
-      "date": "2026-12-27",
-      "title": "怡睿韵课表显示难度星级",
-      "summary": "舞蹈总览、个人周安排和场馆课表在课名下方显示金色小星，数量跟随校宝标注。没有曲目也能显示难度，未标星的课程保持原样。"
     }
   ]
 };
