@@ -1852,11 +1852,18 @@ def check_secondary_view_style():
     ):
         raise ValueError("dance overview: weekly cost or previous-week comparison missing")
     if (
-        "styles.css?v=347" not in dashboard_html
+        "styles.css?v=348" not in dashboard_html
         or "styles.css?v=127" not in login_html
-        or "app.js?v=337" not in dashboard_html
+        or "app.js?v=338" not in dashboard_html
     ):
         raise ValueError("secondary views: stylesheet cache version is stale")
+    if (
+        "const phase = balletAttendancePhase(row, now)" not in dashboard_js
+        or "attendance && balletAttendancePhase(attendance)" not in dashboard_js
+        or 'key: "ongoing", label: "上课中", next: end' not in dashboard_js
+        or '.ballet-timetable-state[data-availability="ongoing"]' not in dashboard_css
+    ):
+        raise ValueError("dance: checked-in classes must stay visible until completion")
     if (
         'const isUnactivated = cardStatus === "unactivated";'
         not in dashboard_js
@@ -2111,7 +2118,7 @@ def check_data_health_contract():
     )
     if any(value not in dashboard_js for value in required_frontend):
         raise ValueError("data health: frontend state or last-good fallback is incomplete")
-    if "app.js?v=337" not in dashboard_html:
+    if "app.js?v=338" not in dashboard_html:
         raise ValueError("data health: script cache version is stale")
     if (
         'cache: force ? "no-store" : "default"' not in dashboard_js

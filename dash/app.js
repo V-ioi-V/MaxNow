@@ -3828,8 +3828,7 @@ function balletTrainingLevelLabel(record = {}) {
 
 function getBalletBreakdownRecords(aggregate = {}) {
   const period = String(aggregate.period || "");
-  return (Array.isArray(balletData.records) ? balletData.records : []).filter((record) => {
-    if (!isBalletCompletedRecord(record)) return false;
+  return getBalletCompletedTrainingRecords().filter((record) => {
     const date = balletRecordDate(record);
     if (activeBalletPeriod === "all") return true;
     return Boolean(period && date.startsWith(period));
@@ -3921,37 +3920,18 @@ function getBalletSelectedAggregate() {
   const now = new Date();
   const year = String(now.getFullYear());
   const month = `${year}-${String(now.getMonth() + 1).padStart(2, "0")}`;
-  if (activeBalletPeriod === "month") {
-    return (aggregates.monthly || []).find((item) => String(item.period || "") === month) || {
-      period: month,
-      classes: 0,
-      minutes: 0,
-      byCourseType: [],
-      byLevel: [],
-      byLevelDisplay: [],
-      byTeacher: [],
+  // The source aggregates include check-ins. Rebuild only while they differ from completed classes.
+  const period = activeBalletPeriod === "month" ? month : activeBalletPeriod === "year" ? year : "all";
+  const completed = getBalletBreakdownRecords({ period });
+  const source = activeBalletPeriod === "all" ? balletData.summary
+    : (activeBalletPeriod === "month" ? aggregates.monthly : aggregates.yearly)?.find(item => item.period === period);
+  if (Array.isArray(balletData.records) && completed.length !== (source?.classes ?? 0)) {
+    return {
+      period, ...summarizeBalletTraining(completed),
+      byCourseType: trainingGroups(completed, row => BALLET_COURSE_TYPE_LABELS[row.courseType] || "其他"),
     };
   }
-  if (activeBalletPeriod === "year") {
-    return (aggregates.yearly || []).find((item) => String(item.period || "") === year) || {
-      period: year,
-      classes: 0,
-      minutes: 0,
-      byCourseType: [],
-      byLevel: [],
-      byLevelDisplay: [],
-      byTeacher: [],
-    };
-  }
-  return balletData.summary || {
-    period: "all",
-    classes: 0,
-    minutes: 0,
-    byCourseType: [],
-    byLevel: [],
-    byLevelDisplay: [],
-    byTeacher: [],
-  };
+  return source || { period, classes: 0, minutes: 0, byCourseType: [], byLevelDisplay: [], byTeacher: [] };
 }
 
 function normalizeBalletTrendEntries(source, granularity) {
@@ -4005,7 +3985,7 @@ function fillBalletDays(entries, month) {
 }
 
 function getBalletTrend() {
-  const aggregates = balletData.aggregates || {};
+  const completed = getBalletCompletedTrainingRecords();
   const today = localDateKey();
   const year = today.slice(0, 4);
   const month = today.slice(0, 7);
@@ -4016,15 +3996,13 @@ function getBalletTrend() {
   let chartType = "line";
 
   if (activeBalletPeriod === "month") {
-    const daily = normalizeBalletTrendEntries(aggregates.daily, "day");
-    entries = daily.length ? daily.filter((entry) => entry.date.startsWith(month)) : aggregateBalletRecords("day").filter((entry) => entry.date.startsWith(month));
+    entries = aggregateBalletRecords("day", completed).filter((entry) => entry.date.startsWith(month));
     entries = fillBalletDays(entries, month);
     title = `${Number(month.slice(5, 7))} 月`;
     xFormatter = (record) => record.date.slice(8);
     chartType = "heatmap";
   } else if (activeBalletPeriod === "year") {
-    const monthly = normalizeBalletTrendEntries(aggregates.monthly, "month");
-    entries = monthly.length ? monthly.filter((entry) => entry.date.startsWith(year)) : aggregateBalletRecords("month").filter((entry) => entry.date.startsWith(year));
+    entries = aggregateBalletRecords("month", completed).filter((entry) => entry.date.startsWith(year));
     entries = fillBalletMonths(entries, year, Number(month.slice(5, 7)));
     title = `${year} 年`;
     xFormatter = (record) => `${Number(record.date.slice(5, 7))}月`;
@@ -4209,7 +4187,7 @@ function renderBalletTrainingAverages(aggregate, period, schoolRecords) {
   const allTime = period === "all";
   const averages = !allTime ? null : schoolRecords
     ? trainingAveragesAt(aggregate, schoolRecords, schoolAccountTime())
-    : getBalletTrainingAverages(aggregate);
+    : getBalletTrainingAverages(aggregate, getBalletCompletedTrainingRecords());
   if (averages && aggregate.minutes == null) {
     averages.monthlyHours = null;
     averages.weeklyHours = null;
@@ -4702,19 +4680,36 @@ function balletTrainingCompletedAt(record = {}) {
   return Date.parse(`${date}T${endTime}:00+08:00`);
 }
 
-function getBalletCompletedTrainingRecords(requestedCutoff = Number.POSITIVE_INFINITY) {
+function balletTrainingCutoff(requestedCutoff) {
   const sourceCutoff = Date.parse(String(balletData.dataAsOf || balletData.sync?.lastSuccessAt || ""));
-  if (!Number.isFinite(sourceCutoff)) return [];
-  const cutoff = Math.min(sourceCutoff, Number(requestedCutoff));
+  return Math.min(sourceCutoff, Number(requestedCutoff));
+}
+
+function hasBalletAttendance(record) {
+  const status = String(record.attendanceStatus || record.status || "").trim().toLowerCase();
+  return ["attended", "completed", "已上完", "已完成"].includes(status);
+}
+
+function getBalletCompletedTrainingRecords(requestedCutoff = Date.now()) {
+  const cutoff = balletTrainingCutoff(requestedCutoff);
+  if (!Number.isFinite(cutoff)) return [];
   return (Array.isArray(balletData.records) ? balletData.records : []).filter((record) => {
-    const status = String(record.attendanceStatus || record.status || "").trim().toLowerCase();
     const completedAt = balletTrainingCompletedAt(record);
-    return (
-      ["attended", "completed", "已上完", "已完成"].includes(status)
-      && Number.isFinite(completedAt)
-      && completedAt <= cutoff
-    );
+    return hasBalletAttendance(record) && Number.isFinite(completedAt) && completedAt <= cutoff;
   });
+}
+
+// Wenda moves a class from bookings into attendance at check-in, before it ends.
+function balletAttendancePhase(record, now = Date.now()) {
+  if (!hasBalletAttendance(record)) return null;
+  const end = balletTrainingCompletedAt(record);
+  const start = Date.parse(`${balletRecordDate(record)}T${balletStartTime(record)}:00+08:00`);
+  const cutoff = balletTrainingCutoff(now);
+  if (!(start < end) || !Number.isFinite(cutoff)) return null;
+  if (end <= cutoff) return { key: "attended", label: "已上完" };
+  if (end <= now) return { key: "past", label: "已结束" };
+  if (start <= now) return { key: "ongoing", label: "上课中", next: end };
+  return { key: "booked", label: "已签到", next: start };
 }
 
 const BALLET_ACHIEVEMENT_TIERS = [10, 20, 50, 100, 200];
@@ -5085,15 +5080,6 @@ function normalizeBalletLevel(value) {
   return BALLET_LEVEL_LABELS[key] || "";
 }
 
-function isBalletCompletedRecord(record = {}) {
-  const status = String(record.attendanceStatus || record.status || "").trim().toLowerCase();
-  return !["cancelled", "canceled", "absent", "no_show", "已取消", "未到课"].includes(status);
-}
-
-function getBalletGrowthRecords() {
-  return (Array.isArray(balletData.records) ? balletData.records : []).filter(isBalletCompletedRecord);
-}
-
 function getBalletPromotionLevelState(balletRecords, currentLevel) {
   const levelRecords = balletRecords.filter(
     (record) => normalizeBalletLevel(record.level) === currentLevel,
@@ -5217,7 +5203,7 @@ function updateBalletGrowthProgress(selector, fillSelector, value, maximum) {
 }
 
 function renderBalletGrowth() {
-  const records = getBalletGrowthRecords();
+  const records = getBalletCompletedTrainingRecords();
   const promotion = getBalletPromotionState(records);
   const growth = getBalletGrowthLevelState(records);
 
@@ -5359,17 +5345,6 @@ function getBalletTimetableDayState(dateText) {
   return dateText < today ? "past" : "future";
 }
 
-function isBalletTimetableAttended(record = {}) {
-  const courseName = balletCourseName(record).replace(/\s+/g, "").toLowerCase();
-  return (Array.isArray(balletData.records) ? balletData.records : []).some(
-    (item) =>
-      balletRecordDate(item) === balletRecordDate(record)
-      && balletStartTime(item) === balletStartTime(record)
-      && balletEndTime(item) === balletEndTime(record)
-      && balletCourseName(item).replace(/\s+/g, "").toLowerCase() === courseName,
-  );
-}
-
 function getBalletTimetableStatus(record = {}) {
   const labels = {
     available: "可约",
@@ -5386,9 +5361,17 @@ function getBalletTimetableStatus(record = {}) {
   const transfers = balletData.transferredRecords;
   const transferred = roomKey && Array.isArray(transfers)
     && transfers.some((item) => balletTimetableCourseAndVenueKey(item) === roomKey);
-  const key = transferred ? "transferred"
-    : isBalletTimetableAttended(record) ? "attended"
-      : String(record.availability || "available").toLowerCase();
+  if (transferred) return { key: "transferred", label: labels.transferred };
+  const key = String(record.availability || "available").toLowerCase();
+  if (key !== "cancelled") {
+    const attendance = (balletData.records || []).find(item =>
+      balletRecordDate(item) === balletRecordDate(record)
+      && (!item.venue || !record.venue || item.venue === record.venue)
+      && balletTimetableCourseKey(item) === balletTimetableCourseKey(record)
+      && hasBalletAttendance(item));
+    const phase = attendance && balletAttendancePhase(attendance);
+    if (phase) return phase;
+  }
   const waitlistPosition = key === "waitlist"
     ? getBalletTimetableWaitlistPosition(record)
     : null;
@@ -6069,6 +6052,8 @@ function renderStudioTimetable(days, grid, mobile, {
 
 function renderBalletTimetable() {
   hideBalletCourseTooltip();
+  const now = Date.now();
+  scheduleDanceTimetableUpdate((balletData.records || []).map(row => balletAttendancePhase(row, now)));
   const timetable = balletData.timetable || {};
   const days = getBalletTimetableDays().sort((a, b) => String(a.date).localeCompare(String(b.date)));
   const grid = qs("#ballet-timetable-grid");
@@ -6111,7 +6096,7 @@ let schoolPeriod = "all";
 const schoolDistributionSort = { ...balletDistributionSort };
 let schoolTeacher = "";
 let schoolCourseType = "";
-let schoolTimetableTimer;
+let danceTimetableTimer;
 let schoolBackgroundTimer;
 let schoolPlanWeek = 0;
 let schoolBooking = null;
@@ -6214,8 +6199,12 @@ function danceRows(studio, full = false) {
         add(row, state.label);
       }
     }
-    for (const row of getBalletCompletedTrainingRecords(Date.now())) {
-      add(withBalletSlotCounts(row, index.byVenue), "已上课");
+    const now = Date.now();
+    for (const row of balletData.records || []) {
+      const phase = balletAttendancePhase(row, now);
+      if (!phase) continue;
+      add({ ...withBalletSlotCounts(row, index.byVenue), phase },
+        phase.key === "attended" ? "已上课" : phase.label);
     }
     if (full) {
       for (const row of index.slots) {
@@ -6420,19 +6409,28 @@ function positionDanceWeek(container, viewKey) {
   container.scrollLeft = container.scrollWidth - container.clientWidth < gutter ? 0 : left;
 }
 
+function scheduleDanceTimetableUpdate(phases) {
+  clearTimeout(danceTimetableTimer);
+  const next = Math.min(...phases.map(phase => phase?.next ?? Infinity));
+  if (!Number.isFinite(next) || next - Date.now() > 2147483647) return;
+  danceTimetableTimer = setTimeout(() => {
+    if (getActiveView() !== "ballet") return;
+    if (danceStudio === "lijun") {
+      renderBalletPlanWeek();
+      renderBalletTimetable();
+    } else {
+      renderDanceCalendar();
+    }
+  }, Math.max(0, next - Date.now()));
+}
+
 function renderDanceCalendar() {
   const dates = danceDates(danceWeek);
   const isSchool = danceStudio === "yiruiyun";
   const full = isSchool || danceOverviewFull;
   const allRows = danceRows(danceStudio, full).filter(row => dates.includes(row.date));
   // Repaint at the next start/end even if the page stays open. No source refresh.
-  clearTimeout(schoolTimetableTimer);
-  const next = Math.min(...allRows.map(row => row.phase?.next ?? Infinity));
-  if (Number.isFinite(next)) {
-    schoolTimetableTimer = setTimeout(() => {
-      if (getActiveView() === "ballet" && danceStudio !== "lijun") renderDanceCalendar();
-    }, Math.max(0, next - Date.now()));
-  }
+  scheduleDanceTimetableUpdate(allRows.map(row => row.phase));
   const teacher = qs("#dance-teacher");
   teacher.hidden = !isSchool;
   if (isSchool) {
@@ -6495,7 +6493,7 @@ function renderDanceCalendar() {
     minLaneWidth: 116,
     getStatus: row => {
       const key = row.school === "yiruiyun" ? schoolTimetableStatus(row).key
-        : row.label === "已上课" ? "attended"
+        : row.phase ? row.phase.key
         : row.mine ? getBalletPlanAvailability(row) : getBalletTimetableStatus(row).key;
       return { key, label: row.label };
     },
@@ -6748,7 +6746,7 @@ function schoolAchievements(records) {
   })));
 }
 
-function schoolTrainingGroups(records, labelFor) {
+function trainingGroups(records, labelFor) {
   const groups = new Map();
   for (const row of records) {
     const label = labelFor(row);
@@ -6772,10 +6770,10 @@ function renderSchoolRecords(completed) {
       : selected.reduce((sum, row) => sum + balletMinutes(row), 0),
   };
   const labels = new Map(SCHOOL_COURSE_TYPES);
-  aggregate.byCourseType = schoolTrainingGroups(selected, row => labels.get(schoolTimetableCourseType(balletCourseName(row))));
+  aggregate.byCourseType = trainingGroups(selected, row => labels.get(schoolTimetableCourseType(balletCourseName(row))));
   const breakdowns = {
-    levels: schoolTrainingGroups(selected, danceCourseTitle),
-    teachers: schoolTrainingGroups(selected, row => balletTeacher(row) || "老师待确认"),
+    levels: trainingGroups(selected, danceCourseTitle),
+    teachers: trainingGroups(selected, row => balletTeacher(row) || "老师待确认"),
   };
   let trend = null;
   if (prefix) {

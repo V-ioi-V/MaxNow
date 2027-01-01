@@ -1,5 +1,9 @@
 # MaxNow 上下文总览
 
+## 李俊芭蕾签到与下课（2027-01-01）
+
+闻道在上课期间就可能把课程从活动预约移到出勤记录。前端用 balletAttendancePhase 判断已签到、上课中、已结束和已上完。课卡在起止时间本地重绘，不发起额外同步。训练记录、成长和总览统一按 getBalletCompletedTrainingRecords 的截止时间统计，源汇总提前包含签到时按已完成明细重算。课表匹配还要核对教室，避免把同时段另一节课标为本人出勤。
+
 ## 舞蹈消费统计（2026-12-29）
 
 总览按分计价，单课定价和净节省规则见 SPEC.md。danceExpenses 将两家已上课程与李俊 transferredRecords 合并，仅用于消费统计。未确认出勤的预约不能推断为转出或全额损失。danceWeeklyMetric 另计待上和候补，schoolWeekAvailable 核对校宝整周覆盖。怡睿韵通过 schoolLessonCredits 统一课表与消费估算，优先读取 consumed，待上按时长、教室编号与报名人数估算，不用容量判断楼层。李俊按 recordOrigin、首节体验时间和 specialAnnualCard 计价，不从课卡余额推断。累计费用和曲线共用同一组记录，不影响训练统计和预约。见[舞蹈消费验收记录](qa-concerns.md#舞蹈消费统计)。

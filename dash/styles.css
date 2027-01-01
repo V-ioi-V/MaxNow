@@ -6307,7 +6307,8 @@ body[data-view="ricky"] .topbar-ricky-status {
   background: var(--course-fill);
 }
 
-.ballet-timetable-course[data-availability="booked"] {
+.ballet-timetable-course[data-availability="booked"],
+.ballet-timetable-course[data-availability="ongoing"]:not([data-school="yiruiyun"]) {
   --course-ink: #fffdf9;
   --course-muted: #fffdf9;
   --course-detail: rgba(255, 253, 249, 0.84);
@@ -6430,6 +6431,13 @@ body[data-view="ricky"] .topbar-ricky-status {
 .ballet-timetable-legend [data-availability="full"],
 .ballet-timetable-state[data-availability="full"] {
   --availability-color: #5b5467;
+  border-color: var(--availability-color);
+  background: var(--availability-color);
+  color: #ffffff;
+}
+
+.ballet-timetable-course:not([data-school="yiruiyun"]) .ballet-timetable-state[data-availability="ongoing"] {
+  --availability-color: #1268a5;
   border-color: var(--availability-color);
   background: var(--availability-color);
   color: #ffffff;

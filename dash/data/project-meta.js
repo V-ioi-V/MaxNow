@@ -1,14 +1,19 @@
 window.MAXNOW_PROJECT_META_DATA = {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-31 00:36",
-  "version": "1.0.12.83",
-  "versionLabel": "v1.0.12.83",
-  "branch": "feature/yiruiyun-wed-jiajia",
-  "commit": "5f8c0f27",
+  "updatedAt": "2027-01-01 10:42",
+  "version": "1.0.12.84",
+  "versionLabel": "v1.0.12.84",
+  "branch": "feature/ballet-in-progress",
+  "commit": "21bfb02e",
   "dirty": true,
   "dirtyLevel": "code",
-  "deployNote": "feature/yiruiyun-wed-jiajia · commit 5f8c0f27 · 有未提交代码改动",
+  "deployNote": "feature/ballet-in-progress · commit 21bfb02e · 有未提交代码改动",
   "recentUpdates": [
+    {
+      "date": "2027-01-01",
+      "title": "李俊芭蕾签到后保留课卡",
+      "summary": "已签到的课程在总览和李俊芭蕾课表中显示「上课中」。下课后同步成功，再计入已上课次、训练时长、成长和累计消费。"
+    },
     {
       "date": "2026-12-31",
       "title": "怡睿韵周三改约佳佳老师的软开课7",
@@ -28,11 +33,6 @@ window.MAXNOW_PROJECT_META_DATA = {
       "date": "2026-12-29",
       "title": "舞蹈消费卡精简环比并对齐机构明细",
       "summary": "本周卡保留下周预计消费，环比金额移到悬停提示。累计卡同步显示净节省。首行按机构对齐，分隔线区分总额与明细。"
-    },
-    {
-      "date": "2026-12-29",
-      "title": "舞蹈总览区分本周预计消费与累计消费",
-      "summary": "首行移除下一节课，区分已上与待上金额，按机构列出本周预计消费和累计消费。底部新增每月和累计消费曲线，列出捡漏节省、转出亏损和净节省。"
     }
   ]
 };
